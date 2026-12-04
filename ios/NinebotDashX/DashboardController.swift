@@ -774,13 +774,15 @@ final class DashboardController: ObservableObject {
             updateStockReadout(s)
         }
         let fix = fusion.speedFix(at: now)
-        if speedMode == .bluetooth {
-            s.speedKph = stock.speedKph ?? 0
-            s.speedSource = stock.speedKph == nil ? .waiting : .bluetooth
+        if speedMode == .bluetooth, let wheelSpeed = stock.speedKph {
+            (s.speedKph, s.speedSource) = (wheelSpeed, .bluetooth)
         } else {
+            let directGPSFallback = speedMode == .bluetooth
+            let gpsSpeed = fix?.kph ?? 0
+            let fallbackSpeed = gpsSpeed <= 1.5 ? 0 : (directGPSFallback ? gpsSpeed : fusion.speedKph)
             (s.speedKph, s.speedSource) = speedSelector.select(bluetooth: speedMode == .hybrid ? stock.speedKph : nil,
-                gps: fix?.kph, fixTime: fix?.time, phoneSpeed: (fix?.kph ?? 0) <= 1.5 ? 0 : fusion.speedKph,
-                compensatedGPSSpeed: speedSensitivityEnabled ? fusion.speedKph : nil,
+                gps: fix?.kph, fixTime: fix?.time, phoneSpeed: fallbackSpeed,
+                compensatedGPSSpeed: speedSensitivityEnabled && !directGPSFallback ? fusion.speedKph : nil,
                 wheelRequestAt: stock.speedRequestAt, now: uptime)
         }
 

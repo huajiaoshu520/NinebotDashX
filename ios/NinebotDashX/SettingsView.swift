@@ -60,6 +60,10 @@ struct SettingsView: View {
                         Text("蓝牙＋GPS").tag(DashboardSpeedMode.hybrid)
                         Text("仅蓝牙").tag(DashboardSpeedMode.bluetooth)
                     }.pickerStyle(.segmented)
+                    if controller.speedMode == .bluetooth {
+                        Text("优先使用车辆蓝牙，车速数据不可用时使用 GPS。")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                     Toggle(isOn: $controller.speedSensitivityEnabled) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("车速灵敏度优化")
