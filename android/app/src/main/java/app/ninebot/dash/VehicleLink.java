@@ -15,7 +15,7 @@ final class VehicleLink {
     private static final long GEN2_TRIP_INTERVAL=2_500;
     private static final int NOS_TIMEOUT=350;
     private static final long NOS_INTERVAL=250, NOS_RETRY_DELAY=125;
-    private static final long WHEEL_INTERVAL=500, WHEEL_RETRY_DELAY=4000;
+    private static final long WHEEL_INTERVAL=500, FAST_WHEEL_INTERVAL=150, WHEEL_RETRY_DELAY=4000;
     private static final long IDLE_TICK_INTERVAL=125, NOS_TICK_INTERVAL=75;
     static UUID uart(int i){return UUID.fromString("6e40000"+i+"-b5a3-f393-e0a9-e50e24dcca9e");}
     interface Events {void status(String s);CastSession.StatusSample statusSample();void projection(boolean active);void paired();void ended(boolean retry,String why);}
@@ -230,7 +230,7 @@ final class VehicleLink {
     }
     private void requestWheelSpeed(long time)throws Exception{
         reading=Ride.WHEEL_SPEED_REGISTER;
-        next[reading]=time+WHEEL_INTERVAL;
+        next[reading]=time+(ride.usesFastWheel()?FAST_WHEEL_INTERVAL:WHEEL_INTERVAL);
         send(DISPLAY_BOARD,1,reading,(byte)2);
         readAt=writeAt;
     }
@@ -263,6 +263,7 @@ final class VehicleLink {
                     int[] fields={0xb5,precise?0xaf:0x25,0xbd,Ride.WHEEL_SPEED_REGISTER,TIRE_REGISTER,Ride.GEN2_TRIP_DISTANCE,Ride.GEN2_RUNNING_TIME,Ride.NOS_REGISTER};
                     DashboardStatusTheme.Mode mode=sample!=null&&reading<0?statusTheme.pending(t):null;
                     if(reading<0&&t>=wheelRetryAt&&ride.takeBrakeWheelRefresh(t))requestWheelSpeed(t);
+                    else if(reading<0&&ride.usesFastWheel()&&t>=next[Ride.WHEEL_SPEED_REGISTER])requestWheelSpeed(t);
                     else if(mode!=null)sendStatusTheme(mode);
                     else if(reading<0)for(int n=0;n<fields.length;n++){int f=fields[(slot+n)%fields.length];if(t<next[f] || (f==Ride.WHEEL_SPEED_REGISTER && !ride.usesWheel()))continue;
                         slot=(slot+n+1)%fields.length;
@@ -287,7 +288,7 @@ final class VehicleLink {
         }catch(Exception e){end(false,e.getMessage());return;}
         if(phase!=Phase.CLOSED){
             boolean activeNos=phase==Phase.ACTIVE&&ride.nosPercent(t)!=null;
-            h.postDelayed(this,activeNos?NOS_TICK_INTERVAL:IDLE_TICK_INTERVAL);
+            h.postDelayed(this,activeNos||(phase==Phase.ACTIVE&&ride.usesFastWheel())?NOS_TICK_INTERVAL:IDLE_TICK_INTERVAL);
         }
     }};
     void close(){phase=Phase.CLOSED;statusTheme.reset();h.removeCallbacks(tick);queue.clear();ride.clearVehicle();

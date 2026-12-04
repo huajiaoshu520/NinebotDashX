@@ -120,7 +120,7 @@ public final class RideService extends Service {
             wants = true;
             retry = !pair && settings.getBoolean("reconnect", true);
             ride = new Ride();
-            ride.setHybrid(settings.getBoolean("hybridSpeed", true));
+            ride.setSpeedMode(Ride.SpeedMode.fromPreference(settings.getInt("speedMode", settings.getBoolean("hybridSpeed", true) ? 1 : 0)));
             epoch++;
             if (!pair) {
                 if (batteries != null) batteries.close();

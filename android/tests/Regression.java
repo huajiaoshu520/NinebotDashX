@@ -80,7 +80,7 @@ public final class Regression {
         motionDisabled.clearBrakeAssist();
         check(!motionDisabled.takeBrakeWheelRefresh(1690), "disabling motion clears a pending request");
         Ride gpsOnly = movingBrakeFixture(true, true);
-        gpsOnly.setHybrid(false);
+        gpsOnly.setSpeedMode(Ride.SpeedMode.GPS);
         sampleBrake(gpsOnly, 1600, 1720, -.55, .2);
         check(!gpsOnly.takeBrakeWheelRefresh(1720), "GPS-only mode cannot trigger priority");
         Ride staleWheel = movingBrakeFixture(true, true);
@@ -363,6 +363,17 @@ public final class Regression {
                 && fallback.snapshot(2500, 80).speed == 0
                 && fallback.snapshot(2500, 80).field("source").equals("GPS 车速"),
               "stale wheel reverts to stationary GPS filtering");
+        Ride bluetoothOnly = new Ride();
+        bluetoothOnly.setSpeedMode(Ride.SpeedMode.BLUETOOTH);
+        bluetoothOnly.wheelReading(0, 1000, 990);
+        bluetoothOnly.gps(1100, 38, 0, 0);
+        check(bluetoothOnly.usesFastWheel() && bluetoothOnly.snapshot(1200, 80).speed == 0
+                && bluetoothOnly.speedSourceAt(1200).equals("蓝牙车速"), "valid zero wheel speed stays authoritative");
+        check(bluetoothOnly.snapshot(2500, 80).speed == 38
+                && bluetoothOnly.speedSourceAt(2500).equals("GPS 车速"), "expired wheel falls back to GPS");
+        check(bluetoothOnly.speedSourceAt(5000).equals("等待车速"), "no valid speed source");
+        bluetoothOnly.wheelReading(17, 5100, 5090);
+        check(bluetoothOnly.snapshot(5100, 80).speed == 17, "wheel recovery takes priority immediately");
         hybrid.gps(2000,24.5,0,0); hybrid.reading(0x26,24,2000);
         check(hybrid.snapshot(2100,80).speed==24.25,"fractional blend");
         hybrid.predictPhoneSpeed(26, 2100, 2000);
@@ -380,11 +391,11 @@ public final class Regression {
             check(hybrid.snapshot(t,80).speed==(t<6000?22:21),"low GPS hysteresis");
         }
         check(hybrid.km>0 && hybrid.peak==29,"mixed trip");
-        hybrid.setHybrid(false);
+        hybrid.setSpeedMode(Ride.SpeedMode.GPS);
         hybrid.reading(0x26,5,6100);
         check(hybrid.snapshot(6100,80).speed==22 && !hybrid.usesWheel(),"live switch GPS only");
         check(hybrid.snapshot(8500,80).speed==0,"stale GPS");
-        hybrid.setHybrid(true); hybrid.reading(0x26,12,8600); hybrid.heartbeat(8700);
+        hybrid.setSpeedMode(Ride.SpeedMode.HYBRID); hybrid.reading(0x26,12,8600); hybrid.heartbeat(8700);
         hybrid.reading(0x26,14,8900);
         check(hybrid.snapshot(9000,80).speed==14,"wheel without GPS");
         check(hybrid.snapshot(10400,80).field("source").equals("等待车速"),"wheel expiry");

@@ -256,13 +256,13 @@ public final class MainActivity extends Activity {
         }syncNavigationTheme();card();
         label("测速模式",16);
         Spinner speedMode=new Spinner(this);
-        speedMode.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"仅 GPS","蓝牙＋GPS"}));
+        speedMode.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"仅 GPS","蓝牙＋GPS","仅蓝牙"}));
         root.addView(speedMode);
-        speedMode.setSelection(prefs.getBoolean("hybridSpeed",true)?1:0);
+        speedMode.setSelection(Ride.SpeedMode.fromPreference(prefs.getInt("speedMode",prefs.getBoolean("hybridSpeed",true)?1:0)).ordinal());
         speedMode.setOnItemSelectedListener(listener(i->{
-            boolean hybrid=i==1;
-            prefs.edit().putBoolean("hybridSpeed",hybrid).apply();
-            RideService.ride.setHybrid(hybrid);
+            Ride.SpeedMode mode=Ride.SpeedMode.fromPreference(i);
+            prefs.edit().putInt("speedMode",mode.ordinal()).apply();
+            RideService.ride.setSpeedMode(mode);
         }));
         speedSource=label("",14);
         addSpeedSensitivitySettings();
