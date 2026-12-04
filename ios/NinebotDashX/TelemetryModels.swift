@@ -300,6 +300,10 @@ struct TripStats {
     }
 }
 
+enum DashboardSpeedMode: String {
+    case gps, hybrid, bluetooth
+}
+
 enum DashboardSpeedSource: String {
     case waiting = "等待车速"
     case bluetooth = "蓝牙车速"

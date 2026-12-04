@@ -728,7 +728,7 @@ final class NinebotVehicleConnection: NSObject, ObservableObject {
         statusTheme.observe(luminance: luminance, at: time)
     }
 
-    func pollStockTelemetry(at now: TimeInterval, includeSpeed: Bool,
+    func pollStockTelemetry(at now: TimeInterval, includeSpeed: Bool, fastSpeed: Bool = false,
                             canSyncStatusTheme: Bool, brakingSince: TimeInterval?) -> StockVehicleReadings {
         guard purpose == .projection, wantsSession, authenticated, !disconnecting,
               let peripheral, peripheral.state == .connected else { return StockVehicleReadings() }
@@ -755,7 +755,7 @@ final class NinebotVehicleConnection: NSObject, ObservableObject {
         }
         var message: String?
         let field = stockTelemetry.next(at: now, canSend: writable, includeSpeed: includeSpeed,
-                                        brakingSince: brakingSince) { message = $0 }
+                                        brakingSince: brakingSince, fastSpeed: fastSpeed) { message = $0 }
         if let message { logBLE(message) }
         if let field {
             let request = field.request

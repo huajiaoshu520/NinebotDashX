@@ -176,6 +176,8 @@ struct StockVehicleTelemetry {
     private var tireSample: (value: StockTires, time: TimeInterval)?
     private var due: [StockVehicleField: TimeInterval] = [:]
     private var failed: Set<StockVehicleField> = []
+    private var fastSpeedPolling = false
+    private static let fastSpeedInterval: TimeInterval = 0.15
     private var cursor = 0
     private var pending: (field: StockVehicleField, requestedAt: TimeInterval, deadline: TimeInterval)?
     private var expeditedBrakeAt: TimeInterval?
@@ -214,7 +216,7 @@ struct StockVehicleTelemetry {
 
     // One outstanding read. Each missing field backs off independently so the other fields still progress.
     mutating func next(at now: TimeInterval, canSend: Bool, includeSpeed: Bool = true,
-                       includeTires: Bool = true, brakingSince: TimeInterval? = nil,
+                       includeTires: Bool = true, brakingSince: TimeInterval? = nil, fastSpeed: Bool = false,
                        report: (String) -> Void) -> StockVehicleField? {
         if let request = pending {
             guard now >= request.deadline else { return nil }
@@ -233,9 +235,16 @@ struct StockVehicleTelemetry {
                 deferField(request.field, at: now, reason: "等待回包超时", report: report)
             }
         }
+        if fastSpeed != fastSpeedPolling {
+            fastSpeedPolling = fastSpeed
+            if !failed.contains(.speed) { due[.speed] = nil }
+        }
         guard canSend else { return nil }
         if includeSpeed, needsBrakeSpeedRead(since: brakingSince) {
             expeditedBrakeAt = brakingSince
+            return beginRead(.speed, at: now)
+        }
+        if includeSpeed, fastSpeedPolling, now >= due[.speed, default: 0] {
             return beginRead(.speed, at: now)
         }
         let fields: [StockVehicleField] = [.battery, rangeMode.field, .power, .speed, .tires,
@@ -253,7 +262,7 @@ struct StockVehicleTelemetry {
 
     private mutating func beginRead(_ field: StockVehicleField, at now: TimeInterval) -> StockVehicleField {
         pending = (field, now, now + field.timeout)
-        due[field] = now + field.interval
+        due[field] = now + (field == .speed && fastSpeedPolling ? Self.fastSpeedInterval : field.interval)
         return field
     }
 

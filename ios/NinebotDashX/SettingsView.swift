@@ -55,9 +55,10 @@ struct SettingsView: View {
                 }
 
                 Section("测速") {
-                    Picker("测速模式", selection: $controller.hybridSpeedEnabled) {
-                        Text("仅 GPS").tag(false)
-                        Text("蓝牙＋GPS").tag(true)
+                    Picker("测速模式", selection: $controller.speedMode) {
+                        Text("仅 GPS").tag(DashboardSpeedMode.gps)
+                        Text("蓝牙＋GPS").tag(DashboardSpeedMode.hybrid)
+                        Text("仅蓝牙").tag(DashboardSpeedMode.bluetooth)
                     }.pickerStyle(.segmented)
                     Toggle(isOn: $controller.speedSensitivityEnabled) {
                         VStack(alignment: .leading, spacing: 4) {
@@ -66,7 +67,8 @@ struct SettingsView: View {
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }
-                    if controller.speedSensitivityEnabled {
+                    .disabled(controller.speedMode == .bluetooth)
+                    if controller.speedSensitivityEnabled && controller.speedMode != .bluetooth {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("加速跟手度")
                             Picker("加速跟手度", selection: $controller.speedSensitivityLevel) {

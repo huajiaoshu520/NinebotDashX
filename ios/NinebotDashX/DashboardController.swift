@@ -105,9 +105,9 @@ final class DashboardController: ObservableObject {
     @Published var dialLimit = SpeedometerScale.defaultMaximum {
         didSet { UserDefaults.standard.set(dialLimit, forKey: "dashboard.dialLimit") }
     }
-    @Published var hybridSpeedEnabled = true {
+    @Published var speedMode: DashboardSpeedMode = .hybrid {
         didSet {
-            UserDefaults.standard.set(hybridSpeedEnabled, forKey: "dashboard.hybridSpeed")
+            UserDefaults.standard.set(speedMode.rawValue, forKey: "dashboard.speedMode")
             speedSelector = DashboardSpeedSelector()
         }
     }
@@ -282,7 +282,9 @@ final class DashboardController: ObservableObject {
             sizeRawValue: UserDefaults.standard.object(forKey: "antBMSCardSize") as? Int,
             positionRawValue: UserDefaults.standard.object(forKey: "antBMSPosition") as? Int,
             backgroundRawValue: UserDefaults.standard.object(forKey: "antBMSCardBackground") as? Int)
-        hybridSpeedEnabled = UserDefaults.standard.object(forKey: "dashboard.hybridSpeed") as? Bool ?? true
+        let previousHybrid = UserDefaults.standard.object(forKey: "dashboard.hybridSpeed") as? Bool ?? true
+        speedMode = UserDefaults.standard.string(forKey: "dashboard.speedMode").flatMap(DashboardSpeedMode.init(rawValue:))
+            ?? (previousHybrid ? .hybrid : .gps)
         speedSensitivityEnabled = UserDefaults.standard.object(forKey: "dashboard.speedSensitivity") as? Bool ?? true
         fusion.usesInertialSpeed = speedSensitivityEnabled
         speedSensitivityLevel = SpeedSensitivityLevel(
@@ -760,9 +762,10 @@ final class DashboardController: ObservableObject {
 
         let uptime = ProcessInfo.processInfo.systemUptime
         let brakingSince = speedSelector.brakingRead(for: fusion.brakingEventAt,
-            enabled: hybridSpeedEnabled && speedSensitivityEnabled && !demoMode && vehicle.phase == .active,
+            enabled: speedMode == .hybrid && speedSensitivityEnabled && !demoMode && vehicle.phase == .active,
             previousWheel: snapshot.stockVehicle.speedKph, at: uptime)
-        let stock = vehicle.pollStockTelemetry(at: uptime, includeSpeed: hybridSpeedEnabled,
+        let stock = vehicle.pollStockTelemetry(at: uptime, includeSpeed: speedMode != .gps,
+                                               fastSpeed: speedMode == .bluetooth && !demoMode,
                                                canSyncStatusTheme: streaming && !waitingForPower && streamer.state == .streaming,
                                                brakingSince: brakingSince)
         stock.apply(to: &s)
@@ -771,10 +774,15 @@ final class DashboardController: ObservableObject {
             updateStockReadout(s)
         }
         let fix = fusion.speedFix(at: now)
-        (s.speedKph, s.speedSource) = speedSelector.select(bluetooth: hybridSpeedEnabled ? stock.speedKph : nil,
-            gps: fix?.kph, fixTime: fix?.time, phoneSpeed: (fix?.kph ?? 0) <= 1.5 ? 0 : fusion.speedKph,
-            compensatedGPSSpeed: speedSensitivityEnabled ? fusion.speedKph : nil,
-            wheelRequestAt: stock.speedRequestAt, now: uptime)
+        if speedMode == .bluetooth {
+            s.speedKph = stock.speedKph ?? 0
+            s.speedSource = stock.speedKph == nil ? .waiting : .bluetooth
+        } else {
+            (s.speedKph, s.speedSource) = speedSelector.select(bluetooth: speedMode == .hybrid ? stock.speedKph : nil,
+                gps: fix?.kph, fixTime: fix?.time, phoneSpeed: (fix?.kph ?? 0) <= 1.5 ? 0 : fusion.speedKph,
+                compensatedGPSSpeed: speedSensitivityEnabled ? fusion.speedKph : nil,
+                wheelRequestAt: stock.speedRequestAt, now: uptime)
+        }
 
         trip.record(speed: s.speedKph, watts: s.vehiclePowerWatts, at: uptime)
         s.tripDistanceKm = trip.distanceKm

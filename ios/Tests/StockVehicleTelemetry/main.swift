@@ -532,3 +532,26 @@ status.observe(luminance: 0, at: 11)
 status.observe(luminance: 0, at: 12)
 precondition(status.pending(at: 12) == .night)
 print("PASS exact active-session color payload, hysteresis, stale samples and switch dwell")
+
+// Only Bluetooth-only mode requests a shorter wheel speed interval.
+func pollCounts(fast: Bool) -> [StockVehicleField: Int] {
+    var state = StockVehicleTelemetry()
+    var counts: [StockVehicleField: Int] = [:]
+    for tick in 0..<150 {
+        let at = Double(tick) / 15
+        guard let field = state.next(at: at, canSend: true, includeTires: false,
+                                     fastSpeed: fast, report: { _ in }) else { continue }
+        counts[field, default: 0] += 1
+        let payload: [UInt8] = field == .nos ? [50, 1] : [50, 0]
+        state.accept(VehicleBLEFrame(src: field.request.dst, dst: 0x3e, command: 4, index: field.rawValue,
+                                    payload: Data(payload)), at: at + 0.01) { _ in }
+    }
+    return counts
+}
+let normalCounts = pollCounts(fast: false)
+let fastCounts = pollCounts(fast: true)
+precondition(fastCounts[.speed, default: 0] > 2 * normalCounts[.speed, default: 0], "\(normalCounts) -> \(fastCounts)")
+for field: StockVehicleField in [.battery, .power, .nos, .tripDistance, .runningTime] {
+    precondition(fastCounts[field, default: 0] > 0, "High-rate speed polling starved \(field)")
+}
+print("PASS Bluetooth-only high-rate speed polling and telemetry fairness")
