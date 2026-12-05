@@ -8,6 +8,7 @@ struct GuidanceFrame {
     var arrow = "↑", road = "", next = 0.0, remaining = 0.0, eta: Date?
     var center = MapPoint(0,0), bearing = 0.0, line = [MapPoint]()
     var headingUp = true
+    var darkFullMap = false
     var travelHeading: Double?
     var mapCameraDegrees = 0.0
     var travelAngle: CGFloat { travelHeading.map { $0 * .pi / 180 } ?? bearing }
@@ -68,7 +69,7 @@ extension RidePanel {
         let ctx = c.ctx
         ctx.saveGState()
         ctx.addPath(UIBezierPath(roundedRect: box, cornerRadius: fullMap ? 0 : 8).cgPath); ctx.clip()
-        ctx.setFillColor(rgb(fullMap && !f.carPlay ? 0xf0eee7 : 0x0c151d).cgColor); ctx.fill(box)
+        ctx.setFillColor(rgb(fullMap && !f.carPlay && !f.darkFullMap ? 0xf0eee7 : 0x0c151d).cgColor); ctx.fill(box)
         if let image = f.carImage {
             let content = fullMap && f.carPlay
                 ? CGRect(x: box.minX + box.width * 0.32, y: box.minY, width: box.width * 0.68, height: box.height)

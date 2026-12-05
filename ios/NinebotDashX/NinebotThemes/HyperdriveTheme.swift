@@ -93,9 +93,6 @@ func drawHyperdriveTheme(
     // 1. Pure pitch-black outer canvas so every keepout zone stays strictly R+G+B == 0
     canvas.fillRect(rect: DashRect(x: 0.0, y: 0.0, width: sp.width, height: sp.height), color: pal.bgPrimary)
 
-    canvas.save()
-    canvas.clipOutKeepouts()
-
     let work = stage.workRect
     canvas.fillLinearGradient(
         rect: work,
@@ -103,6 +100,9 @@ func drawHyperdriveTheme(
         colors: [rgba(10.0, 4.0, 26.0), rgba(4.0, 3.0, 14.0), rgba(8.0, 3.0, 20.0)]
     )
     // DASHX-ANDROID-WALLPAPER
+
+    canvas.save()
+    canvas.clipOutKeepouts()
     canvas.drawNOSBackdrop()
 
     // Compute adaptive reactor center & outer radius across cruise <-> navigation and 4.3" / 5" / 7"

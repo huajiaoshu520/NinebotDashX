@@ -251,9 +251,9 @@ func drawLightDotsTheme(
     let sp = ctx.screen
 
     canvas.fillRect(rect: DashRect(x: 0.0, y: 0.0, width: sp.width, height: sp.height), color: pal.bgPrimary)
+    // DASHX-ANDROID-WALLPAPER
     canvas.save()
     canvas.clipOutKeepouts()
-    // DASHX-ANDROID-WALLPAPER
     canvas.drawNOSBackdrop()
 
     // Pure black canvas (no tinted work area): keep-outs blend in and the stream stays cheap to encode.

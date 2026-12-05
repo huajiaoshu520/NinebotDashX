@@ -31,14 +31,14 @@ final class NinebotThemeRenderer {
             let builtIn = storeDrawing == nil ? theme : nil
             let s = NinebotThemeTelemetry(snapshot, mapAccuracy: canvas.guidance?.accuracy,
                                           theme: builtIn, showsNavigation: showsNavigation)
-            let screen = DashScreenProfile.fiveInch
+            let screen = canvas.screen
             canvas.ctx.saveGState()
             defer { canvas.ctx.restoreGState() }
             if let wallpaper = canvas.wallpaper {
                 wallpaper.draw(in: CGRect(origin: .zero, size: canvas.size))
                 // Keep the wallpaper visible under the OEM status row so its sampled
                 // brightness controls the instrument's own icon and clock colors.
-                let headerHeight = CGFloat(NINEBOT_TOP_BAR.maxY)
+                let headerHeight = CGFloat(screen.topInset)
                 canvas.ctx.clip(to: CGRect(x: 0, y: headerHeight, width: canvas.size.width,
                                            height: canvas.size.height - headerHeight))
             }
@@ -63,7 +63,7 @@ final class NinebotThemeRenderer {
                 }
                 target.cachedPaths = cachedPaths.graphics
                 vector.draw(id: id, on: target, paths: cachedPaths.paths, powerFX: powerFX,
-                            reactiveFX: reactiveFX, telemetry: s)
+                            reactiveFX: reactiveFX, telemetry: s, darkBasemap: canvas.guidance?.darkFullMap == true)
                 return
             case nil:
                 break

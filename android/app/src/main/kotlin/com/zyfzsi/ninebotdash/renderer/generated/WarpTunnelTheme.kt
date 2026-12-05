@@ -88,8 +88,6 @@ fun drawWarpTunnelTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: R
     // 1. Pure pitch-black outer canvas so every keep-out zone stays strictly R+G+B == 0
     canvas.fillRect(rect = DashRect(x = 0.0, y = 0.0, width = sp.width, height = sp.height), color = pal.bgPrimary)
 
-    canvas.save()
-    canvas.clipOutNinebotKeepouts()
 
     // Compute adaptive core & vanishing-point coordinates clear of all vehicle keepouts
     val hero = stage.upperHeroSlot.rect
@@ -101,6 +99,9 @@ fun drawWarpTunnelTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: R
 
     // 2. Full 3D Hyperspace Warp Tunnel Scene
     drawWarpTunnelScene( canvas = canvas, coreCx = coreCx, coreCy = coreCy, stage = stage, ctx = ctx, wp = wp, idleBreath = idleBreath, redPulse = redPulse )
+
+    canvas.save()
+    canvas.clipOutNinebotKeepouts()
     canvas.drawNOSBackdrop()
 
     // 3. Pluggable OLED Navigation Viewport (seamless cyan HUD)

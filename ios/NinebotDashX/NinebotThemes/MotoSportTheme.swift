@@ -76,9 +76,6 @@ func drawMotoSportTheme(
         color: rgba(0.0, 0.0, 0.0)
     )
 
-    canvas.save()
-    canvas.clipOutKeepouts()
-
     let wr = stage.workRect
     canvas.fillLinearGradient(
         rect: wr,
@@ -86,6 +83,9 @@ func drawMotoSportTheme(
         colors: [rgba(14.0, 19.0, 26.0), rgba(8.0, 11.0, 16.0), rgba(12.0, 16.0, 23.0)]
     )
     // DASHX-ANDROID-WALLPAPER
+
+    canvas.save()
+    canvas.clipOutKeepouts()
     canvas.drawNOSBackdrop()
     canvas.drawRadialGlow(
         cx: stage.upperHeroSlot.rect.minX + stage.upperHeroSlot.rect.width * 0.50,

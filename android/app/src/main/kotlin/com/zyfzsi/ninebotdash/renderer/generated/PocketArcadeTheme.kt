@@ -409,12 +409,12 @@ fun drawPocketArcadeTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX:
     val rider = pocketSideSlot(work, footer, ctx.screen, stage.navDockedLeft)
     val readings = pocketSideSlot(work, footer, ctx.screen, !stage.navDockedLeft)
     canvas.fillRect(rect = DashRect(x = 0.0, y = 0.0, width = ctx.screen.width, height = ctx.screen.height), color = rgba(0.0, 0.0, 0.0))
-    canvas.save()
-    canvas.clipOutNinebotKeepouts()
     if (!canvas.hasWallpaper) {
         pocketBackdrop(canvas, work, footer, dMax(3.0, toDouble(roundInt(mPx(ctx.metrics, 7.0)))))
     }
     canvas.drawWallpaper()
+    canvas.save()
+    canvas.clipOutNinebotKeepouts()
     canvas.drawNOSBackdrop()
 
     val screen = pocketArcadeCabinet(canvas, pocketBox(work, 1.0 / 3.0, 0.014, 1.0 / 3.0, 0.798))

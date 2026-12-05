@@ -380,12 +380,13 @@ func drawMoonTheme(
     let reg = dClamp(ctx.fx.loadRegenFrac, 0.0, 1.0)
 
     canvas.fillRect(rect: DashRect(x: 0.0, y: 0.0, width: sp.width, height: sp.height), color: pal.bgPrimary)
-    canvas.save()
-    canvas.clipOutKeepouts()
     // DASHX-ANDROID-WALLPAPER
-    canvas.drawNOSBackdrop()
 
     drawMoonStars(canvas: canvas, wr: wr, m: m, now: now)
+
+    canvas.save()
+    canvas.clipOutKeepouts()
+    canvas.drawNOSBackdrop()
 
     let hero = stage.upperHeroSlot.rect
     // Keep the whole moon (rings + top end of the power arc, which reaches ~1.36 R above center)

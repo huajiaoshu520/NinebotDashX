@@ -310,12 +310,13 @@ fun drawMoonTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: Reactiv
     val reg = dClamp(ctx.fx.loadRegenFrac, 0.0, 1.0)
 
     canvas.fillRect(rect = DashRect(x = 0.0, y = 0.0, width = sp.width, height = sp.height), color = pal.bgPrimary)
-    canvas.save()
-    canvas.clipOutNinebotKeepouts()
     canvas.drawWallpaper()
-    canvas.drawNOSBackdrop()
 
     drawMoonStars(canvas = canvas, wr = wr, m = m, now = now)
+
+    canvas.save()
+    canvas.clipOutNinebotKeepouts()
+    canvas.drawNOSBackdrop()
 
     val hero = stage.upperHeroSlot.rect
     // Keep the whole moon (rings + top end of the power arc, which reaches ~1.36 R above center)

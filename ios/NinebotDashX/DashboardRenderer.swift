@@ -9,15 +9,17 @@ final class DashboardRenderer: @unchecked Sendable {
     static let width = 848
     static let height = 480
 
+    let model: DashboardScreenModel
     private let pixelBufferPool: CVPixelBufferPool?
     private let colorSpace = CGColorSpaceCreateDeviceRGB()
     private let referenceThemes = NinebotThemeRenderer()
 
-    init() {
+    init(model: DashboardScreenModel = .five) {
+        self.model = model
         let attrs: [String: Any] = [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
-            kCVPixelBufferWidthKey as String: Self.width,
-            kCVPixelBufferHeightKey as String: Self.height,
+            kCVPixelBufferWidthKey as String: model.width,
+            kCVPixelBufferHeightKey as String: model.height,
             kCVPixelBufferIOSurfacePropertiesKey as String: [:]
         ]
         var pool: CVPixelBufferPool?
@@ -42,17 +44,18 @@ final class DashboardRenderer: @unchecked Sendable {
         defer { CVPixelBufferUnlockBaseAddress(pixelBuffer, []) }
         guard let base = CVPixelBufferGetBaseAddress(pixelBuffer) else { return false }
         let bytesPerRow = CVPixelBufferGetBytesPerRow(pixelBuffer)
-        guard let ctx = CGContext(data: base, width: Self.width, height: Self.height,
+        guard let ctx = CGContext(data: base, width: model.width, height: model.height,
                                   bitsPerComponent: 8, bytesPerRow: bytesPerRow,
                                   space: colorSpace,
                                   bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return false }
         // flip: CG origin is bottom-left in this memory layout; flip so y grows downward
-        ctx.translateBy(x: 0, y: CGFloat(Self.height))
+        ctx.translateBy(x: 0, y: CGFloat(model.height))
         ctx.scaleBy(x: 1, y: -1)
         ctx.textMatrix = .identity
         UIGraphicsPushContext(ctx)
         defer { UIGraphicsPopContext() }
-        let canvas = DashCanvas(ctx: ctx, size: CGSize(width: Self.width, height: Self.height), wallpaper: wallpaper)
+        let canvas = DashCanvas(ctx: ctx, size: CGSize(width: model.width, height: model.height), wallpaper: wallpaper)
+        canvas.screen = model.screenProfile
         canvas.guidance = guidance
         canvas.themeStyle = style
         draw(theme, downloaded: downloaded, on: canvas, snapshot: snapshot, showsNavigation: showsNavigation)
@@ -101,7 +104,7 @@ final class DashboardRenderer: @unchecked Sendable {
     func renderPreviewImage(snapshot: TelemetrySnapshot, theme: DashboardTheme, wallpaper: UIImage? = nil,
                             style: ThemeStyle = ThemeStyle(), guidance: GuidanceFrame? = nil,
                             showsNavigation: Bool = true, downloaded: DownloadedThemeStore.Installed? = nil) -> UIImage? {
-        let size = CGSize(width: Self.width, height: Self.height)
+        let size = CGSize(width: model.width, height: model.height)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
@@ -110,6 +113,7 @@ final class DashboardRenderer: @unchecked Sendable {
         }
         let image = UIGraphicsImageRenderer(size: size, format: format).image { ctx in
             let canvas = DashCanvas(ctx: ctx.cgContext, size: size, wallpaper: wallpaper)
+            canvas.screen = model.screenProfile
             canvas.guidance = guidance
             canvas.themeStyle = style
             draw(theme, downloaded: downloaded, on: canvas, snapshot: snapshot, showsNavigation: showsNavigation)

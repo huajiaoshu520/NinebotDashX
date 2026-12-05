@@ -180,7 +180,7 @@ enum NavigationProvider: String, CaseIterable {
 
     func tile(at center: MapPoint, wide: Bool = false) -> Request {
         if self == .baidu {
-            return ("/staticimage/v2", ["center":center.query, "coordtype":"gcj02ll", "zoom":wide ? "17" : "18", "width":"512", "height":"512"])
+            return ("/staticimage/v2", ["center":center.query, "coordtype":"gcj02ll", "zoom":wide ? "17" : "18", "width":wide ? "1024" : "512", "height":wide ? "1024" : "512"])
         }
         return ("/v3/staticmap", ["location":center.query, "zoom":wide ? "16" : "17", "size":wide ? "1024*1024" : "512*512", "scale":"1"])
     }

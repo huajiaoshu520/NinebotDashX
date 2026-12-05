@@ -245,7 +245,17 @@ final class DashboardController: ObservableObject {
 
     private let fusion = SpeedFusionEngine()
     private let demo = DemoRideSimulator()
-    private let renderer = DashboardRenderer()
+    @Published private(set) var screenModel = DashboardScreenModel.five
+    private var renderer = DashboardRenderer()
+
+    func selectScreenModel(_ model: DashboardScreenModel) {
+        guard !streaming, screenModel != model else { return }
+        if dashboardIP == screenModel.defaultIP { dashboardIP = model.defaultIP }
+        screenModel = model
+        UserDefaults.standard.set(model.rawValue, forKey: "dashboard.screenModel")
+        renderer = DashboardRenderer(model: model)
+        renderPreviewNow()
+    }
     private let streamer = NinebotStreamer()
     private let bmsOverlay = BMSOverlayPresenter()
     private var lastPreviewAt: TimeInterval = 0
@@ -277,7 +287,10 @@ final class DashboardController: ObservableObject {
         if let savedDownload = UserDefaults.standard.string(forKey: "dashboard.downloadedTheme") {
             downloadedThemeID = themeStore.installed[savedDownload] == nil ? nil : savedDownload
         }
-        dashboardIP = UserDefaults.standard.string(forKey: "dashboard.ip") ?? "192.168.1.1"
+        screenModel = UserDefaults.standard.string(forKey: "dashboard.screenModel")
+            .flatMap(DashboardScreenModel.init(rawValue:)) ?? .five
+        renderer = DashboardRenderer(model: screenModel)
+        dashboardIP = UserDefaults.standard.string(forKey: "dashboard.ip") ?? screenModel.defaultIP
         antBMSEnabled = UserDefaults.standard.bool(forKey: "antBMSEnabled")
         xiaohaEnabled = UserDefaults.standard.bool(forKey: "xiaohaEnabled")
         bmsCardConfiguration = ANTBMSCardConfiguration(
@@ -399,7 +412,7 @@ final class DashboardController: ObservableObject {
 
     private func installRenderTimer() {
         renderTimer?.invalidate()
-        let fps = streaming ? fpsSelection : 15
+        let fps = streaming ? min(fpsSelection, screenModel.maximumFPS) : 15
         let timer = Timer(timeInterval: 1.0 / Double(fps), repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -702,7 +715,8 @@ final class DashboardController: ObservableObject {
         var config = NinebotStreamer.Config()
         config.dashboardIP = dashboardIP.trimmingCharacters(in: .whitespacesAndNewlines)
         config.resumingAfterPower = resumingUDP
-        config.fps = fpsSelection
+        config.model = screenModel
+        config.fps = min(fpsSelection, screenModel.maximumFPS)
         streamer.start(config: config, sessionID: id)
     }
 
@@ -900,7 +914,7 @@ final class DashboardController: ObservableObject {
         frame.powerPercentEnabled = powerPercentEnabled
         frame.nosEffectStrength = nosEffectStrength
         let theme = self.theme, downloaded = selectedDownloadedTheme
-        rideNavigation.prefersLightBasemap = downloaded?.id == "puremap" && downloaded?.bundle.vector?.schema == 3
+        rideNavigation.usesWideBasemap = downloaded?.id == "puremap" && downloaded?.bundle.vector?.schema == 3
         let nosStart = frame.stockVehicle.nosReleaseStartedAt
         if isWarpTheme {
             frame.timestamp = animationClockOrigin.addingTimeInterval(uptime)
@@ -947,6 +961,7 @@ final class DashboardController: ObservableObject {
         } else if displaysCruiseMap && showsNavigation && rideNavigation.destination == nil && s.isSimulated {
             guidance = .preview(mode: rideNavigation.mapMode, elapsed: s.tripDurationSec)
         }
+        guidance.darkFullMap = rideNavigation.usesWideBasemap && rideNavigation.streets
         guidance.headingUp = rideNavigation.headingUp
         guidance.travelHeading = s.isSimulated && !rideNavigation.car ? s.headingDegrees : rideNavigation.travelHeading
         let renderer = self.renderer

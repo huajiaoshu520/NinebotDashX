@@ -8,6 +8,7 @@ import UIKit
 final class DashCanvas {
     let ctx: CGContext
     let size: CGSize
+    var screen: DashScreenProfile = .fiveInch
 
     var guidance: GuidanceFrame?
     var themeStyle = ThemeStyle()

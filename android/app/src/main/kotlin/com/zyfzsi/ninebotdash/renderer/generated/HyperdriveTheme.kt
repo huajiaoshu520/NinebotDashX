@@ -64,12 +64,12 @@ fun drawHyperdriveTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: R
     // 1. Pure pitch-black outer canvas so every keepout zone stays strictly R+G+B == 0
     canvas.fillRect(rect = DashRect(x = 0.0, y = 0.0, width = sp.width, height = sp.height), color = pal.bgPrimary)
 
-    canvas.save()
-    canvas.clipOutNinebotKeepouts()
-
     val work = stage.workRect
     canvas.fillLinearGradient( rect = work, x1 = work.minX, y1 = work.minY, x2 = work.maxX, y2 = work.maxY, colors = listOf(rgba(10.0, 4.0, 26.0), rgba(4.0, 3.0, 14.0), rgba(8.0, 3.0, 20.0)) )
     canvas.drawWallpaper()
+
+    canvas.save()
+    canvas.clipOutNinebotKeepouts()
     canvas.drawNOSBackdrop()
 
     // Compute adaptive reactor center & outer radius across cruise <-> navigation and 4.3" / 5" / 7"

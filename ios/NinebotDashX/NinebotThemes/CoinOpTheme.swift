@@ -568,12 +568,12 @@ func drawCoinOpTheme(canvas: NinebotThemeCanvas, powerFX: PowerFXState, reactive
     let work = stage.workRect
     let footer = coinBox(work, 0.0, 0.86, 1.0, 0.14)
     canvas.fillRect(rect: DashRect(x: 0.0, y: 0.0, width: ctx.screen.width, height: ctx.screen.height), color: rgba(0.0, 0.0, 0.0))
-    canvas.save()
-    canvas.clipOutKeepouts()
     if !canvas.hasWallpaper {
         coinBackdrop(canvas, work, footer, dMax(3.0, toDouble(roundInt(mPx(ctx.metrics, 6.0)))))
     }
     // DASHX-ANDROID-WALLPAPER
+    canvas.save()
+    canvas.clipOutKeepouts()
     canvas.drawNOSBackdrop()
     let face = coinCabinet(canvas, coinBox(work, 0.286, 0.012, 0.428, 0.827))
     let validSpeed = s.isSimulated || s.telemetrySource == NinebotThemeSpeedSource.demo || (s.telemetrySource == NinebotThemeSpeedSource.gpsIMU ? s.hasGPSFix : s.bleConnected)

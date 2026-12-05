@@ -17,7 +17,8 @@ struct ContentView: View {
                     if let release = updateNotice.available {
                         HomeUpdateBanner(release:release,current:updateNotice.version,build:updateNotice.build,dismiss:updateNotice.dismiss)
                     }
-                    DashboardPreviewCard(preview: controller.preview, demo:controller.demoMode, live:controller.uiSpeedSource.rawValue, toggle:controller.toggleDemo)
+                    DashboardPreviewCard(preview: controller.preview, demo:controller.demoMode, live:controller.uiSpeedSource.rawValue, toggle:controller.toggleDemo,
+                                         model: controller.screenModel, streaming: controller.streaming, select: controller.selectScreenModel)
                         .onAppear { controller.previewOnScreen = true; controller.renderPreviewNow() }
                         .onDisappear { controller.previewOnScreen = false }
                     themeRow
@@ -118,7 +119,7 @@ struct ContentView: View {
                 Circle().fill(controller.streaming ? (controller.uiConnected ? Color.green : .orange) : .gray).frame(width:10,height:10)
                 VStack(alignment:.leading,spacing:2) {
                     Text(controller.streaming ? controller.streamStatus : "未推流 · 目标 " + controller.dashboardIP).font(.headline)
-                    Text(controller.streaming ? "九号 5 寸仪表" : controller.vehicle.garage.selected == nil ? "开完仪表投屏后请上划关闭「九号出行」，再点下方开始投屏" : "已配对车辆，开始投屏时会通过蓝牙唤醒仪表。")
+                    Text(controller.streaming ? "九号 \(controller.screenModel.rawValue)仪表" : controller.vehicle.garage.selected == nil ? "开完仪表投屏后请上划关闭「九号出行」，再点下方开始投屏" : "已配对车辆，开始投屏时会通过蓝牙唤醒仪表。")
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
             }
@@ -127,7 +128,7 @@ struct ContentView: View {
                 else if controller.streaming { controller.stopStreaming() }
                 else { controller.startStreaming() }
             } label: {
-                Label(controller.waitingForPower ? "立即重试投屏" : controller.streaming ? "停止仪表投屏":"开始投屏到九号 5 寸仪表",systemImage:controller.streaming && !controller.waitingForPower ? "stop.fill":"play.fill")
+                Label(controller.waitingForPower ? "立即重试投屏" : controller.streaming ? "停止仪表投屏":"开始投屏到九号 \(controller.screenModel.rawValue)仪表",systemImage:controller.streaming && !controller.waitingForPower ? "stop.fill":"play.fill")
                     .font(.headline).frame(maxWidth:.infinity,minHeight:46).foregroundStyle(.black)
                     .background(RoundedRectangle(cornerRadius:13).fill(controller.streaming && !controller.waitingForPower ? Color.red : homeCyan))
             }.buttonStyle(.plain)
@@ -226,14 +227,29 @@ struct SpeedScaleControl: View {
 }
 
 private struct DashboardPreviewCard: View {
+    @AppStorage("dashboard.previewShowsKeepouts") private var showsKeepouts = false
     @ObservedObject var preview: DashboardPreviewState
     let demo: Bool, live: String, toggle: () -> Void
+    let model: DashboardScreenModel
+    let streaming: Bool
+    let select: (DashboardScreenModel) -> Void
     var body: some View {
         VStack(spacing:10) {
             HStack {
                 Label("仪表实时预览",systemImage:"display").font(.headline)
                 Spacer()
-                Text("5 寸").badgePill(.gray)
+                Menu {
+                    ForEach(DashboardScreenModel.allCases, id: \.self) { option in
+                        Button { select(option) } label: {
+                            if option == model { Label(option.rawValue, systemImage: "checkmark") }
+                            else { Text(option.rawValue) }
+                        }.disabled(streaming)
+                    }
+                } label: {
+                    Label(model.rawValue, systemImage: "chevron.down").badgePill(.gray)
+                }
+                .menuStyle(.borderlessButton)
+                .accessibilityLabel("选择仪表尺寸")
                 Button(action:toggle) {
                     Text(demo ? "模拟骑行" : live.contains("蓝牙") ? "车辆测速" : "手机定位").badgePill(demo ? .purple:.green)
                 }.buttonStyle(.plain).accessibilityLabel("切换模拟骑行")
@@ -241,12 +257,49 @@ private struct DashboardPreviewCard: View {
             Group { if let frame = preview.frame {
                 Image(uiImage: frame)
                     .resizable()
-                    .aspectRatio(848.0 / 480.0, contentMode: .fit)
+                    .aspectRatio(CGFloat(model.width) / CGFloat(model.height), contentMode: .fit)
+                    .overlay {
+                        if showsKeepouts {
+                            Canvas { context, size in
+                                let screen = model.screenProfile
+                                let sx = size.width / screen.width
+                                let sy = size.height / screen.height
+                                var path = Path()
+                                if screen.topInset > 0 {
+                                    path.addRect(CGRect(x: 0, y: 0, width: size.width, height: screen.topInset * sy))
+                                }
+                                if let box = screen.floatingKeepout {
+                                    path.addRect(CGRect(x: box.minX * sx, y: box.minY * sy,
+                                                        width: box.width * sx, height: box.height * sy))
+                                }
+                                context.fill(path, with: .color(.red.opacity(0.28)))
+                                context.stroke(path, with: .color(.red.opacity(0.9)), lineWidth: 1)
+                                let labelFont = Font.system(size: max(7, 13 * sy), weight: .bold)
+                                context.draw(Text("状态栏").font(labelFont).foregroundColor(.white),
+                                             at: CGPoint(x: size.width / 2, y: screen.topInset * sy / 2))
+                                if let box = screen.floatingKeepout {
+                                    context.draw(Text("原车浮窗  \(Int(box.width))×\(Int(box.height))").font(labelFont).foregroundColor(.white),
+                                                 at: CGPoint(x: box.midX * sx, y: box.midY * sy))
+                                }
+                            }
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                        }
+                    }
                     .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .overlay(alignment: .topTrailing) {
+                        Button { showsKeepouts.toggle() } label: {
+                            Label("避让框", systemImage: showsKeepouts ? "checkmark.square" : "square.dashed")
+                                .badgePill(showsKeepouts ? .red : .gray)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityValue(showsKeepouts ? "开启" : "关闭")
+                        .padding(6)
+                    }
             } else {
                 RoundedRectangle(cornerRadius: 12)
                     .fill(Color.black)
-                    .aspectRatio(848.0 / 480.0, contentMode: .fit)
+                    .aspectRatio(CGFloat(model.width) / CGFloat(model.height), contentMode: .fit)
                     .overlay(Text("正在渲染仪表画面…").foregroundStyle(.white).font(.footnote))
             }
             }.overlay(RoundedRectangle(cornerRadius:12).stroke(homeCyan.opacity(0.28),lineWidth:1))

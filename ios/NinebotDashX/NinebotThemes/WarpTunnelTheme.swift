@@ -113,8 +113,6 @@ func drawWarpTunnelTheme(
     // 1. Pure pitch-black outer canvas so every keep-out zone stays strictly R+G+B == 0
     canvas.fillRect(rect: DashRect(x: 0.0, y: 0.0, width: sp.width, height: sp.height), color: pal.bgPrimary)
 
-    canvas.save()
-    canvas.clipOutKeepouts()
 
     // Compute adaptive core & vanishing-point coordinates clear of all vehicle keepouts
     let hero = stage.upperHeroSlot.rect
@@ -137,6 +135,9 @@ func drawWarpTunnelTheme(
         idleBreath: idleBreath,
         redPulse: redPulse
     )
+
+    canvas.save()
+    canvas.clipOutKeepouts()
     canvas.drawNOSBackdrop()
 
     // 3. Pluggable OLED Navigation Viewport (seamless cyan HUD)

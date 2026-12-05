@@ -34,19 +34,20 @@ internal class StoreThemeRenderer {
         frame: TelemetrySnapshot,
         power: PowerFXState,
         reactive: ReactiveThemeState,
-        hasNOSWallpaper: Boolean
+        hasNOSWallpaper: Boolean,
+        darkFullMap: Boolean
     ) {
         val ctx = beginReactiveThemeFrame(themeId, canvas, reactive, power, frame)
         theme.vector?.let {
             VectorStoreThemeRenderer.draw(canvas, it, ctx, hasNOSWallpaper,
-                VectorStoreThemeRenderer.usesFullMap(themeId, it))
+                VectorStoreThemeRenderer.usesFullMap(themeId, it), darkFullMap)
             return
         }
         canvas.fillRect(FRAME, theme.background)
         canvas.save()
         try {
-            canvas.clipOutNinebotKeepouts()
             canvas.drawWallpaper()
+            canvas.clipOutNinebotKeepouts()
             canvas.drawNOSBackdrop()
             for (layer in theme.layers) {
                 when (layer.kind) {

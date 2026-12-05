@@ -432,12 +432,12 @@ fun drawCoinOpTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: React
     val work = stage.workRect
     val footer = coinBox(work, 0.0, 0.86, 1.0, 0.14)
     canvas.fillRect(rect = DashRect(x = 0.0, y = 0.0, width = ctx.screen.width, height = ctx.screen.height), color = rgba(0.0, 0.0, 0.0))
-    canvas.save()
-    canvas.clipOutNinebotKeepouts()
     if (!canvas.hasWallpaper) {
         coinBackdrop(canvas, work, footer, dMax(3.0, toDouble(roundInt(mPx(ctx.metrics, 6.0)))))
     }
     canvas.drawWallpaper()
+    canvas.save()
+    canvas.clipOutNinebotKeepouts()
     canvas.drawNOSBackdrop()
     val face = coinCabinet(canvas, coinBox(work, 0.286, 0.012, 0.428, 0.827))
     val validSpeed = s.isSimulated || s.telemetrySource == TelemetrySource.DEMO || (if (s.telemetrySource == TelemetrySource.GPS_IMU) s.hasGPSFix else s.bleConnected)

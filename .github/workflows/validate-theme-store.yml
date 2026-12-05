@@ -5,7 +5,9 @@ on:
     branches: [main]
     paths:
       - 'theme-store-src/**'
-      - 'ios/NinebotDashX/NinebotThemes/store/**'
+      - 'ios/NinebotDashX/**'
+      - 'ios/Tests/ThemeScreenPreviews/**'
+      - 'tools/render-theme-previews.sh'
       - 'android/app/src/main/assets/theme-store/**'
       - 'tools/theme_store.py'
       - 'tools/tests/test_theme_store.py'
@@ -13,7 +15,9 @@ on:
   pull_request:
     paths:
       - 'theme-store-src/**'
-      - 'ios/NinebotDashX/NinebotThemes/store/**'
+      - 'ios/NinebotDashX/**'
+      - 'ios/Tests/ThemeScreenPreviews/**'
+      - 'tools/render-theme-previews.sh'
       - 'android/app/src/main/assets/theme-store/**'
       - 'tools/theme_store.py'
       - 'tools/tests/test_theme_store.py'
@@ -74,3 +78,19 @@ jobs:
           path: |
             android/app/src/main/assets/theme-store/v*/index.json
             android/app/src/main/assets/theme-store/v*/objects/*.json
+
+  preview-ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Render iOS themes at all screen sizes
+        run: tools/render-theme-previews.sh "$RUNNER_TEMP/theme-previews"
+
+      - name: Upload iOS screen previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashx-ios-theme-previews
+          path: ${{ runner.temp }}/theme-previews
+          if-no-files-found: error

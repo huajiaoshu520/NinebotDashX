@@ -42,7 +42,8 @@ internal class SyncedDashboardThemes {
         adaptiveText: AdaptiveTextContrast?,
         wallpaper: Runnable,
         navigation: Consumer<DashRect>,
-        storeTheme: ThemeStore.Theme?
+        storeTheme: ThemeStore.Theme?,
+        darkFullMap: Boolean
     ) {
         val currentBattery = ride.battery.takeIf { it.isFinite() }?.roundToInt()
         val heading = ride.heading.takeIf { ride.gpsTime >= 0 && it.isFinite() }
@@ -114,7 +115,7 @@ internal class SyncedDashboardThemes {
         val restoreTo = canvas.save()
         try {
             if (storeTheme != null) {
-                storeThemes.draw(theme, storeTheme, themedCanvas, canvas, surface, frame, power, reactive, hasNOSWallpaper)
+                storeThemes.draw(theme, storeTheme, themedCanvas, canvas, surface, frame, power, reactive, hasNOSWallpaper, darkFullMap)
             } else {
                 GeneratedDashboardThemeRegistry.draw(theme, themedCanvas, power, reactive, frame)
             }

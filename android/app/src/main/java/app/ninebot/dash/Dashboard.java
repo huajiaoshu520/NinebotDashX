@@ -219,7 +219,7 @@ final class Dashboard {
             String renderer = nativeRenderer == null ? theme : nativeRenderer;
             syncedThemes.draw(canvas,r,renderer,style,now,navigationActive,phoneBattery,powerDisplay,nos,
                 redStrength,wallpaperVisible,hasNOSWallpaper,adaptiveText,()->drawWallpaper(canvas),
-                viewport->navHUD.drawMapPanel(canvas,r,nav,viewport,fullMap), storeTheme);
+                viewport->navHUD.drawMapPanel(canvas,r,nav,viewport,fullMap), storeTheme, fullMap && nav.streets());
             if(wallpaperVisible && !reservesStatusRow){
                 // The OEM status row uses the wallpaper's own brightness.
                 canvas.save();

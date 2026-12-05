@@ -1,9 +1,10 @@
 import CoreMedia
 import CoreVideo
 import Foundation
+import CoreImage
+import ImageIO
 
-/// Owns the UDP 5012/5013 streaming pipeline toward the 5-inch dashboard:
-/// heartbeat on 5013, H.264 packets on 5012, loss/RTT supervision.
+/// Owns the dashboard’s UDP heartbeat and video transport.
 final class NinebotStreamer {
     static let heartbeatTimeout: TimeInterval = 4
 
@@ -20,6 +21,7 @@ final class NinebotStreamer {
         var resumingAfterPower = false
         var fps: Int = 15
         var bitrateKbps: Int = 1600
+        var model: DashboardScreenModel = .five
     }
 
     struct StreamStats {
@@ -96,6 +98,7 @@ final class NinebotStreamer {
         guard !running else { return }
         running = true
         self.config = config
+        self.config.fps = min(max(1, config.fps), config.model.maximumFPS)
         self.sessionID = sessionID
         openFailures = 0
         initialRebinds = 0
@@ -106,7 +109,16 @@ final class NinebotStreamer {
         openTransport()
     }
 
+    private var jpegPacketizer = NinebotJPEGPacketizer()
+    private let jpegContext = CIContext()
+    private var lastJPEGFrame: TimeInterval = -.infinity
+    private var kcpSession: NinebotKCP?
+
     private func openTransport() {
+        jpegPacketizer = NinebotJPEGPacketizer()
+        lastJPEGFrame = -.infinity
+        kcpSession = nil
+        if config.model == .fourThree { heartbeatCounter = .max }
         firstHeartbeatLogged = false
         firstReplyLogged = false
         waitingKeyframe = true
@@ -141,7 +153,7 @@ final class NinebotStreamer {
             startHeartbeat()
             startControlPolling(control)
             openEncoder()
-            onLog?("九号 5 寸推流已启动：目标 \(config.dashboardIP) UDP 5012/5013")
+            onLog?("九号 \(config.model.rawValue)推流已启动：目标 \(config.dashboardIP) UDP 5012/5013")
         } catch {
             let message = error.localizedDescription
             if (error as? NinebotSocketError)?.canRetryOpening == true, openFailures < 3 {
@@ -196,11 +208,17 @@ final class NinebotStreamer {
         heartbeatTimer?.cancel(); heartbeatTimer = nil
         if notifyDashboard, let control = controlSocket {
             do {
-                try control.send(NinebotH264Packetizer.bye)
+                if config.model == .fourThree {
+                    let stamp = UInt64(Date().timeIntervalSince1970 * 1000)
+                    try control.send(jpegPacketizer.bye(timestamp: UInt32(truncatingIfNeeded: stamp), unixMilliseconds: stamp))
+                } else {
+                    try control.send(NinebotH264Packetizer.bye)
+                }
                 onLog?("已发送停止信号，本次累计发送 \(stats.framesSent) 帧")
             } catch { onLog?("仪表停止信号发送失败：\(error.localizedDescription)") }
         }
         discardEncoder()
+        kcpSession = nil
         videoSocket?.close(); videoSocket = nil
         controlSocket?.close(); controlSocket = nil
         pendingBuffer = nil
@@ -228,6 +246,11 @@ final class NinebotStreamer {
         }
         guard let frame, videoSocket != nil, !temporaryVideoPort || state == .streaming else { return }
         let now = ProcessInfo.processInfo.systemUptime
+        if config.model == .fourThree {
+            sendJPEG(frame.buffer, at: now)
+            return
+        }
+        if config.model == .seven && (state != .streaming || kcpSession?.canAcceptFrame != true) { return }
         // The renderer paces capture. Variable draw times can bring two on-time frames
         // close together here. Keep the newest input while the encoder is occupied.
         pendingBuffer = frame.buffer
@@ -270,10 +293,10 @@ final class NinebotStreamer {
     }
 
     private func openEncoder() {
-        guard running, videoSocket != nil else { return }
+        guard running, videoSocket != nil, config.model != .fourThree else { return }
         let generation = encoderGeneration
         do {
-            encoder = try H264Encoder(width: DashboardRenderer.width, height: DashboardRenderer.height,
+            encoder = try H264Encoder(width: config.model.width, height: config.model.height,
                                       fps: config.fps, bitrate: config.bitrateKbps * 1000, useNV12: useNV12) { [weak self] result in
                 self?.queue.async { [weak self] in
                     guard let self, self.running, self.encoderGeneration == generation else { return }
@@ -357,8 +380,17 @@ final class NinebotStreamer {
             let timestampMs = UInt32(truncatingIfNeeded: CMTimeConvertScale(encoded.presentationTime,
                                                                           timescale: 1000, method: .default).value)
             let packets = packetizer.packets(for: encoded.data, timestampMilliseconds: timestampMs,
-                                             isKeyframe: encoded.isKeyframe, repeatKeyframe: false)
-            for packet in packets { try video.send(packet) }
+                                             isKeyframe: encoded.isKeyframe, repeatKeyframe: false,
+                                             chunkSize: config.model == .seven ? NinebotKCP.mss - NinebotH264Packetizer.headerSize : NinebotH264Packetizer.chunkSize)
+            if config.model == .seven {
+                guard state == .streaming, let kcpSession, kcpSession.enqueueFrame(packets) else {
+                    waitingKeyframe = true
+                    return
+                }
+                kcpSession.flush(at: ProcessInfo.processInfo.systemUptime)
+            } else {
+                for packet in packets { try video.send(packet) }
+            }
             guard !packets.isEmpty else { return }
             if encoded.isKeyframe {
                 waitingKeyframe = false
@@ -378,6 +410,25 @@ final class NinebotStreamer {
         } catch {
             onLog?("视频发送失败：\(error.localizedDescription)，等待下一关键帧自动恢复")
             waitingKeyframe = true
+        }
+    }
+
+    private func sendJPEG(_ buffer: CVPixelBuffer, at now: TimeInterval) {
+        guard state == .streaming, let video = videoSocket, now - lastJPEGFrame >= 1.0 / Double(config.fps) - 0.005 else { return }
+        lastJPEGFrame = now
+        let image = CIImage(cvPixelBuffer: buffer)
+        let quality = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
+        guard let jpeg = jpegContext.jpegRepresentation(of: image, colorSpace: CGColorSpaceCreateDeviceRGB(),
+                                                          options: [quality: 0.48]) else { return }
+        let stamp = UInt32(truncatingIfNeeded: UInt64(Date().timeIntervalSince1970 * 1000))
+        do {
+            let packets = try jpegPacketizer.packets(for: jpeg, timestamp: stamp)
+            for packet in packets { try video.send(packet) }
+            stats.framesSent &+= 1
+            stats.packetsSent &+= UInt64(packets.count)
+            stats.bytesSent &+= UInt64(jpeg.count)
+        } catch {
+            onLog?("JPEG 发送失败：\(error.localizedDescription)")
         }
     }
 
@@ -401,7 +452,10 @@ final class NinebotStreamer {
         lastHeartbeatTick = now
         heartbeatCounter &+= 1
         do {
-            try control.send(NinebotH264Packetizer.heartbeat(counter: heartbeatCounter))
+            let heartbeat = config.model == .fourThree
+                ? NinebotJPEGPacketizer.heartbeat(counter: heartbeatCounter)
+                : NinebotH264Packetizer.heartbeat(counter: heartbeatCounter)
+            try control.send(heartbeat)
             heartbeatSentAt[heartbeatCounter] = ProcessInfo.processInfo.systemUptime
             heartbeatSentAt = heartbeatSentAt.filter { heartbeatCounter &- $0.key < 32 }
             if !firstHeartbeatLogged {
@@ -430,7 +484,8 @@ final class NinebotStreamer {
 
     private func startControlPolling(_ control: NinebotUDPSocket) {
         let timer = DispatchSource.makeTimerSource(queue: queue)
-        timer.schedule(deadline: .now(), repeating: .milliseconds(40), leeway: .milliseconds(8))
+        let interval = config.model == .seven ? 10 : 40
+        timer.schedule(deadline: .now(), repeating: .milliseconds(interval), leeway: .milliseconds(4))
         timer.setEventHandler { [weak self, weak control] in
             guard let self, let control, self.controlSocket === control else { return }
             // recv is nonblocking. Limit each turn so a busy dashboard cannot starve video or STOP.
@@ -438,15 +493,40 @@ final class NinebotStreamer {
                 guard let data = try? control.receive() else { break }
                 self.handleControl(data)
             }
+            if self.config.model == .seven, let video = self.videoSocket, let kcp = self.kcpSession {
+                let now = ProcessInfo.processInfo.systemUptime
+                for _ in 0..<32 {
+                    guard let data = try? video.receive() else { break }
+                    _ = kcp.input(data, at: now)
+                }
+                while kcp.receive() != nil {}
+                if kcp.update(at: now) {
+                    self.kcpSession = nil
+                    self.waitingKeyframe = true
+                }
+            }
         }
         controlPoll = timer
         timer.resume()
     }
 
     private func handleControl(_ data: Data) {
-        if let counter = NinebotH264Packetizer.heartbeatReplyCounter(data) {
+        let sevenReply = NinebotH264Packetizer.sevenInchHeartbeatReply(data)
+        let counter: UInt32?
+        switch config.model {
+        case .five: counter = NinebotH264Packetizer.heartbeatReplyCounter(data)
+        case .fourThree:
+            counter = NinebotJPEGPacketizer.heartbeatReplyCounter(data) ?? NinebotH264Packetizer.heartbeatReplyCounter(data)
+        case .seven: counter = sevenReply?.counter
+        }
+        if let counter {
             let now = ProcessInfo.processInfo.systemUptime
             guard let sent = heartbeatSentAt.removeValue(forKey: counter), now - sent <= 3 else { return }
+            if config.model == .seven, let conversation = sevenReply?.conversation,
+               kcpSession?.conversation != conversation, let video = videoSocket {
+                kcpSession = NinebotKCP(conversation: conversation) { [weak video] packet in try? video?.send(packet) }
+                waitingKeyframe = true
+            }
             lastReplyUptime = now
             stats.lastHeartbeatReplyAt = Date()
             stats.rttMs = (ProcessInfo.processInfo.systemUptime - sent) * 1000

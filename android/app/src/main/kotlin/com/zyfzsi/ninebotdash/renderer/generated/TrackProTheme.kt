@@ -36,12 +36,12 @@ fun drawTrackProTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: Rea
     // Pure black outer canvas keeps native keepouts strictly R+G+B == 0
     canvas.fillRect( rect = DashRect(x = 0.0, y = 0.0, width = sp.width, height = sp.height), color = rgba(0.0, 0.0, 0.0) )
 
-    canvas.save()
-    canvas.clipOutNinebotKeepouts()
-
     val wr = stage.workRect
     canvas.fillLinearGradient( rect = wr, x1 = wr.minX, y1 = wr.minY, x2 = wr.maxX, y2 = wr.maxY, colors = listOf(rgba(10.0, 11.0, 14.0), rgba(4.0, 5.0, 7.0)) )
     canvas.drawWallpaper()
+
+    canvas.save()
+    canvas.clipOutNinebotKeepouts()
     canvas.drawNOSBackdrop()
 
     // 1. Dynamic Navigation Viewport (mounts in-place & mirrors automatically on top-left keepout!)

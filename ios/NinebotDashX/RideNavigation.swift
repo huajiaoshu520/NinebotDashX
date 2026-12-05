@@ -41,7 +41,11 @@ import SwiftUI
     private var tileUnavailable = false
     private var simple: Bool { mapMode == .simple }
     @Published var streets = UserDefaults.standard.object(forKey: "nav.streets") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(streets, forKey: "nav.streets"); resetMap() }
+        didSet {
+            guard oldValue != streets else { return }
+            UserDefaults.standard.set(streets, forKey: "nav.streets")
+            if usesWideBasemap { resetBasemaps() } else { resetMap() }
+        }
     }
     var ridingCruiseMapVisible = false
     var usesCarPlayVideo = false {
@@ -58,9 +62,10 @@ import SwiftUI
         return MKCoordinateRegion(center: fix.coordinate, latitudinalMeters: 45_000, longitudinalMeters: 45_000)
     }
     var mode: Int { car ? 2 : bike ? 1 : 0 }
-    var prefersLightBasemap = false {
-        didSet { if oldValue != prefersLightBasemap { resetBasemaps() } }
+    var usesWideBasemap = false {
+        didSet { if oldValue != usesWideBasemap { resetBasemaps() } }
     }
+    private var prefersLightBasemap: Bool { usesWideBasemap && !streets }
     private var rawFix: CLLocation?
     private var cruiser: MKMapSnapshotter?
     private var cruiseSnapshot: MKMapSnapshotter.Snapshot?
@@ -112,7 +117,7 @@ import SwiftUI
             if abs((cameraHeading - snapshotHeading).remainder(dividingBy: 360)) < 12 { return }
         }
         let options = MKMapSnapshotter.Options()
-        options.size = prefersLightBasemap ? CGSize(width: 848, height: 432) : GuidanceFrame.mapRect.size
+        options.size = usesWideBasemap ? CGSize(width: 848, height: 432) : GuidanceFrame.mapRect.size
         options.scale = 1
         options.traitCollection = UITraitCollection(userInterfaceStyle: prefersLightBasemap ? .light : .dark)
         options.region = MKCoordinateRegion(center: fix.coordinate,
@@ -366,14 +371,14 @@ import SwiftUI
     }
     private func updateMap() {
         guard enabled, !car, hasKey, latest != nil, frame.active || ridingCruiseMapVisible,
-              (prefersLightBasemap || (streets && !(simple && frame.active))), !frame.arrived, mapTask == nil,
+              (usesWideBasemap || (streets && !(simple && frame.active))), !frame.arrived, mapTask == nil,
               Date().timeIntervalSince(lastMap) > (tileUnavailable ? 30 : 12) else { return }
         let center = frame.center
         if let previous = frame.imageCenter, previous.meters(to:center)<115 { return }
         lastMap = Date()
         mapTask = Task {
             defer { if !Task.isCancelled { mapTask = nil } }
-            let bytes = try? await data(provider.tile(at: center, wide: prefersLightBasemap))
+            let bytes = try? await data(provider.tile(at: center, wide: usesWideBasemap))
             guard !Task.isCancelled else { return }
             guard let bytes, let img = prefersLightBasemap ? UIImage(data: bytes) : darkTile(bytes) else { tileUnavailable = true; return }
             tileUnavailable = false
@@ -658,14 +663,17 @@ struct RideNavigationView: View {
                             Text("行进方向朝上").tag(true)
                         }
                     }
-                    if !nav.car {
-                    Toggle(isOn:$nav.streets) {
-                        VStack(alignment:.leading) {
-                            Text("显示暗黑街道底图")
-                            Text("联网时加载街道，断网或信号弱时自动显示路线图").font(.caption).foregroundStyle(.secondary)
+                    if !nav.car || controller.downloadedThemeID == "puremap" {
+                        Toggle(isOn: $nav.streets) {
+                            VStack(alignment: .leading) {
+                                Text("显示暗黑街道底图")
+                                Text(controller.downloadedThemeID == "puremap"
+                                     ? "关闭后显示浅色街道底图"
+                                     : "联网时加载街道，断网或信号弱时自动显示路线图")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
                         }
                     }
-                }
                 }
                 if !nav.car {
                     Section("地图服务") {

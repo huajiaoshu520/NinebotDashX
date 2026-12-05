@@ -55,9 +55,6 @@ func drawTrackProTheme(
         color: rgba(0.0, 0.0, 0.0)
     )
 
-    canvas.save()
-    canvas.clipOutKeepouts()
-
     let wr = stage.workRect
     canvas.fillLinearGradient(
         rect: wr,
@@ -65,6 +62,9 @@ func drawTrackProTheme(
         colors: [rgba(10.0, 11.0, 14.0), rgba(4.0, 5.0, 7.0)]
     )
     // DASHX-ANDROID-WALLPAPER
+
+    canvas.save()
+    canvas.clipOutKeepouts()
     canvas.drawNOSBackdrop()
 
     // 1. Dynamic Navigation Viewport (mounts in-place & mirrors automatically on top-left keepout!)

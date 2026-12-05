@@ -197,7 +197,7 @@ final class RideNavigation {
     }
     boolean streets(){return prefs.getBoolean("nav.streets",true);}
     void streets(boolean on){
-        prefs.edit().putBoolean("nav.streets",on).apply();tileID++;loadingMap=false;tile=null;lastMap=-60000;if(on)updateMap();
+        prefs.edit().putBoolean("nav.streets",on).apply();tileID++;loadingMap=false;tile=null;lastMap=-60000;updateMap();
     }
     private void say(String s) {message=s;if(changed!=null)changed.run();}
     static final int FLAT=0, PERSPECTIVE=1, SIMPLE=2;

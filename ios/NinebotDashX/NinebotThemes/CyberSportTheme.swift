@@ -48,14 +48,11 @@ func drawCyberSportTheme(
     let m = ctx.metrics
     let sp = ctx.screen
 
-    // Pure black outer canvas keeps all native keep-out zones strictly R+G+B == 0
+    // Base color for the status band and the theme backdrop.
     canvas.fillRect(
         rect: DashRect(x: 0.0, y: 0.0, width: sp.width, height: sp.height),
         color: rgba(0.0, 0.0, 0.0)
     )
-
-    canvas.save()
-    canvas.clipOutKeepouts()
 
     let wr = stage.workRect
     canvas.fillLinearGradient(
@@ -64,7 +61,6 @@ func drawCyberSportTheme(
         colors: [rgba(8.0, 12.0, 22.0), rgba(5.0, 7.0, 13.0)]
     )
     // DASHX-ANDROID-WALLPAPER
-    canvas.drawNOSBackdrop()
 
     let heroR = stage.upperHeroSlot.rect
     let dialCx = heroR.midX
@@ -86,6 +82,11 @@ func drawCyberSportTheme(
         )
         gridY += gridStep
     }
+
+    canvas.save()
+    canvas.clipOutKeepouts()
+
+    canvas.drawNOSBackdrop()
 
     // 1. Upper-Left (or mirrored Upper-Right): Navigation Viewport <-> Unified Power/G Neon Arc Card
     drawNavViewportWidget(canvas: canvas, slot: stage.navSlot, slideOffsetX: stage.navSlideOffsetX)

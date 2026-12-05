@@ -72,7 +72,7 @@ final class NavigationHUD {
     private void drawCarMap(Canvas c, RideNavigation nav, Ride ride, Rect box, boolean fullMap) {
         Rect projection = fullMap
             ? new Rect(box.left + Math.round(box.width() * .32f), box.top, box.right, box.bottom) : box;
-        c.save();c.clipRect(box);c.drawColor(fullMap ? 0xfff0eee7 : 0xff0c151d);
+        c.save();c.clipRect(box);c.drawColor(fullMap && !nav.streets() ? 0xfff0eee7 : 0xff0c151d);
         if(!LocalCarLifeService.drawInstrumentFrame(c,projection)){
             if (nav.followProvider()) {
                 CruiseMapPage page = nav.webPage;
@@ -80,13 +80,14 @@ final class NavigationHUD {
                 boolean fresh = fix != null && SystemClock.elapsedRealtime()-fix.getElapsedRealtimeNanos()/1000000 < 30000;
                 Bitmap image = fresh && page != null ? page.image(fix, nav.provider) : null;
                 if (image != null) {
-                    p.setColorFilter(null); p.setColor(WHITE); p.setFilterBitmap(true);
+                    p.setColorFilter(fullMap && nav.streets() ? darkMap : null); p.setColor(WHITE); p.setFilterBitmap(true);
                     float scale = fullMap ? Math.max(box.width() / (float)image.getWidth(),
                         box.height() / (float)image.getHeight()) : 1;
                     float w = image.getWidth() * scale, h = image.getHeight() * scale;
                     RectF fit = fullMap ? new RectF(box.exactCenterX() - w/2, box.exactCenterY() - h/2,
                         box.exactCenterX() + w/2, box.exactCenterY() + h/2) : new RectF(box);
                     c.drawBitmap(image, null, fit, p);
+                    p.setColorFilter(null);
                 } else {
                     String status = "正在加载"+nav.provider.label+"地图";
                     if (!fresh) status = "等待手机定位";
@@ -103,7 +104,7 @@ final class NavigationHUD {
                 map.position(fix):null;
             if(pin!=null&&pin.x>=0&&pin.y>=0&&pin.x<map.image.getWidth()&&pin.y<map.image.getHeight()){
                 boolean pitched=nav.mapMode()==RideNavigation.PERSPECTIVE;
-                p.setColorFilter(fullMap ? null : darkMap);p.setColor(WHITE);p.setStyle(Paint.Style.FILL);
+                p.setColorFilter(fullMap && !nav.streets() ? null : darkMap);p.setColor(WHITE);p.setStyle(Paint.Style.FILL);
                 float cx=fullMap ? box.left + box.width() * .62f : box.exactCenterX(), cy=box.exactCenterY();
                 double heading=nav.travelDegrees(Double.NaN);
                 float rotation=nav.headingUp() && Double.isFinite(heading)?(float)heading:0;
@@ -163,7 +164,7 @@ final class NavigationHUD {
             }
             if((fullMap||nav.streets())&&tile!=null&&tile.center.meters(f.center)<170){
                 float x=(float)(tile.center.east(f.center)/mpp),y=(float)(-tile.center.north(f.center)/mpp);
-                p.setColorFilter(fullMap ? null : darkMap);p.setColor(WHITE);p.setStyle(Paint.Style.FILL);c.drawBitmap(tile.image,null,new RectF(x-tile.image.getWidth()/2f,y-tile.image.getHeight()/2f,x+tile.image.getWidth()/2f,y+tile.image.getHeight()/2f),p);p.setColorFilter(null);
+                p.setColorFilter(fullMap && !nav.streets() ? null : darkMap);p.setColor(WHITE);p.setStyle(Paint.Style.FILL);c.drawBitmap(tile.image,null,new RectF(x-tile.image.getWidth()/2f,y-tile.image.getHeight()/2f,x+tile.image.getWidth()/2f,y+tile.image.getHeight()/2f),p);p.setColorFilter(null);
             }else if(!fullMap){
                 p.setColor(0xff103945);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f);
                 for(int rad:new int[]{44,85})c.drawArc(-rad,-rad,rad,rad,208,124,false,p);

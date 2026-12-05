@@ -272,15 +272,16 @@ fun drawApexDialTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: Rea
     canvas.fillRect(rect = DashRect(x = 0.0, y = 0.0, width = sp.width, height = sp.height), color = pal.bgPrimary)
     canvas.drawWallpaper()
 
-    canvas.save()
-    canvas.clipOutNinebotKeepouts()
-    canvas.drawNOSBackdrop()
 
     // 2. Restrained monochrome satin halo behind the dial (warms ONLY when entering high-output redline)
     val redGlow = dClamp(ctx.fx.redlineGlow, 0.0, 1.0)
     val haloBaseCol = mixColor(rgba(190.0, 204.0, 224.0), pal.accentDanger, redGlow * 0.78)
     val haloAlpha = 0.065 + 0.045 * ctx.fx.speedFrac + 0.11 * redGlow + 0.04 * redGlow * pulse
     canvas.drawRadialGradient( cx = lay.dialCx, cy = lay.dialCy - lay.dialR * 0.06, radius = lay.dialR * 1.14, colors = listOf(withAlpha(haloBaseCol, haloAlpha), withAlpha(haloBaseCol, haloAlpha * 0.25), rgba(0.0, 0.0, 0.0, 0.0)), locations = listOf(0.0, 0.58, 1.0) )
+
+    canvas.save()
+    canvas.clipOutNinebotKeepouts()
+    canvas.drawNOSBackdrop()
 
     // 3. Pluggable Monochrome-Integrated Navigation Viewport
     drawNavViewportWidget( canvas = canvas, slot = stage.navSlot, slideOffsetX = stage.navSlideOffsetX)

@@ -482,12 +482,12 @@ func drawPocketArcadeTheme(canvas: NinebotThemeCanvas, powerFX: PowerFXState, re
     let rider = pocketSideSlot(work, footer, ctx.screen, stage.navDockedLeft)
     let readings = pocketSideSlot(work, footer, ctx.screen, !stage.navDockedLeft)
     canvas.fillRect(rect: DashRect(x: 0.0, y: 0.0, width: ctx.screen.width, height: ctx.screen.height), color: rgba(0.0, 0.0, 0.0))
-    canvas.save()
-    canvas.clipOutKeepouts()
     if !canvas.hasWallpaper {
         pocketBackdrop(canvas, work, footer, dMax(3.0, toDouble(roundInt(mPx(ctx.metrics, 7.0)))))
     }
     // DASHX-ANDROID-WALLPAPER
+    canvas.save()
+    canvas.clipOutKeepouts()
     canvas.drawNOSBackdrop()
 
     let screen = pocketArcadeCabinet(canvas, pocketBox(work, 1.0 / 3.0, 0.014, 1.0 / 3.0, 0.798))

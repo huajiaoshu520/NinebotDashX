@@ -17,7 +17,7 @@ extension DownloadedVectorTheme {
     }
 
     func draw(id: String, on canvas: NinebotThemeCanvas, paths: [DashPath], powerFX: PowerFXState,
-              reactiveFX: ReactiveThemeState, telemetry: NinebotThemeTelemetry) {
+              reactiveFX: ReactiveThemeState, telemetry: NinebotThemeTelemetry, darkBasemap: Bool = false) {
         let context = beginReactiveThemeFrame(themeKey: id, canvas: canvas, state: reactiveFX, powerFX: powerFX, s: telemetry)
         let stage = resolveResponsiveStage(ctx: context, policy: .swapUpperLeftWidget)
         let work = stage.workRect
@@ -29,12 +29,13 @@ extension DownloadedVectorTheme {
         guard sx > 0, sy > 0 else { return }
 
         let fullMap = usesFullMap(id: id)
+        let darkMap = fullMap && darkBasemap
         canvas.fillRect(rect: DashRect(x: 0, y: 0, width: context.screen.width, height: context.screen.height),
-                        color: fullMap ? rgba(228, 230, 218) : rgba(0, 0, 0))
+                        color: darkMap ? rgba(12, 21, 29) : (fullMap ? rgba(228, 230, 218) : rgba(0, 0, 0)))
         canvas.save()
         defer { canvas.restore() }
-        let frame = DrawFrame(canvas: canvas, paths: paths, context: context, stage: stage, left: left, scaleX: sx, fullMap: fullMap)
-        if schema == 3 {
+        let frame = DrawFrame(canvas: canvas, paths: paths, context: context, stage: stage, left: left, scaleX: sx, fullMap: fullMap, darkMap: darkMap)
+        if schema == 3 && !darkMap {
             canvas.save()
             if !fullMap {
                 canvas.clipRect(rect: DashRect(x: 0, y: context.screen.topInset, width: context.screen.width,
@@ -48,13 +49,20 @@ extension DownloadedVectorTheme {
             let screen = context.screen
             canvas.drawNavigation(in: DashRect(x: 0, y: 0, width: screen.width, height: screen.height), alpha: stage.navSlot.alpha)
         }
-        canvas.clipOutKeepouts()
+        if darkMap {
+            let width = context.screen.width * 0.44
+            canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: width, height: context.screen.height),
+                                      x1: 0, y1: 0, x2: width, y2: 0,
+                                      colors: [rgba(4, 9, 15, 0.9), rgba(4, 9, 15, 0.75), rgba(4, 9, 15, 0)],
+                                      locations: [0, 0.60, 1])
+        }
         if schema == 2 && !canvas.hasWallpaper {
             canvas.save()
             canvas.scale(sx: context.screen.width / 848, sy: context.screen.height / 480)
             for op in background { frame.draw(op) }
             canvas.restore()
         }
+        canvas.clipOutKeepouts()
         if schema == 2 { canvas.drawNOSBackdrop() }
         canvas.save()
         canvas.translate(dx: left, dy: work.y - 48 * sy)
@@ -67,8 +75,11 @@ extension DownloadedVectorTheme {
         canvas.restore()
         guard !fullMap else { return }
         if let navigationFrame, stage.navSlot.isVisible {
-            let rect = DashRect(x: navigationFrame.minX + stage.navSlideOffsetX, y: navigationFrame.minY,
-                                width: navigationFrame.width, height: navigationFrame.height)
+            let scaleX = context.screen.width / 848
+            let scaleY = context.screen.height / 480
+            let rect = DashRect(x: navigationFrame.minX * scaleX + stage.navSlideOffsetX,
+                                y: navigationFrame.minY * scaleY,
+                                width: navigationFrame.width * scaleX, height: navigationFrame.height * scaleY)
             canvas.drawNavigation(in: rect, alpha: stage.navSlot.alpha)
         } else if navigation && navigationFrame == nil {
             drawNavViewportWidget(canvas: canvas, slot: stage.navSlot, slideOffsetX: stage.navSlideOffsetX)
@@ -98,6 +109,7 @@ private struct DrawFrame {
     let left: Double
     let scaleX: Double
     let fullMap: Bool
+    let darkMap: Bool
 
     private var validSpeed: Bool {
         let s = context.s
@@ -143,7 +155,7 @@ private struct DrawFrame {
         case let .tires(box, color):
             let palette = DashThemePalette(isDark: true, bgPrimary: rgba(0, 0, 0), surfaceFill: rgba(0, 0, 0),
                                            surfaceStroke: color.ink, trackFill: rgba(0, 0, 0),
-                                           textPrimary: fullMap ? color.ink : rgba(255, 252, 235), textSecondary: color.ink, textMuted: color.ink,
+                                           textPrimary: fullMap && !darkMap ? color.ink : rgba(255, 252, 235), textSecondary: darkMap ? rgba(220, 230, 244) : color.ink, textMuted: darkMap ? rgba(190, 207, 224) : color.ink,
                                            accentPrimary: rgba(129, 239, 181), accentSecondary: color.ink,
                                            accentWarn: rgba(255, 187, 64), accentDanger: rgba(255, 75, 70),
                                            accentRegen: rgba(129, 239, 181))
@@ -154,6 +166,7 @@ private struct DrawFrame {
             drawNOSArc(canvas: canvas, ctx: context, cx: cx, cy: cy, radius: radius, start: start, end: end,
                        labelX: labelX, labelY: labelY)
         case let .paintLinear(index, x1, y1, x2, y2, stops):
+            guard !darkMap else { return }
             canvas.save()
             canvas.clipPath(path: paths[index])
             canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480),
@@ -234,7 +247,7 @@ private struct DrawFrame {
                           align: DashTextAlign = .center, skew: Double) {
         guard !text.isEmpty, size >= 0.1 else { return }
         canvas.drawText(text: text, x: x, y: y, size: size, weight: .heavy,
-                        color: color, align: align, monoDigits: true, skew: skew)
+                        color: darkMap ? rgba(246, 250, 255, color.a) : color, align: align, monoDigits: true, skew: skew)
     }
 
     private func value(for key: DownloadedVectorTheme.ValueKey) -> String? {

@@ -134,17 +134,14 @@ fun drawKinetikRaceTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: 
     // 1. Pure pitch-black base so keepout zones stay strictly R+G+B == 0
     canvas.fillRect(rect = DashRect(x = 0.0, y = 0.0, width = sp.width, height = sp.height), color = pal.bgPrimary)
 
-    canvas.save()
-    canvas.clipOutNinebotKeepouts()
 
     val cockpit = buildResponsiveKinetikBezel(ctx = ctx, stage = stage)
-    canvas.save()
-    canvas.clipPath(path = cockpit)
 
     val work = stage.workRect
     canvas.fillLinearGradient( rect = work, x1 = work.minX, y1 = work.minY, x2 = work.maxX, y2 = work.maxY, colors = listOf(rgba(11.0, 8.0, 12.0), rgba(8.0, 6.0, 9.0), rgba(15.0, 8.0, 13.0)), locations = listOf(0.0, 0.55, 1.0) )
     canvas.drawWallpaper()
-    canvas.restore()
+    canvas.save()
+    canvas.clipOutNinebotKeepouts()
     canvas.drawNOSBackdrop()
     canvas.save()
     canvas.clipPath(path = cockpit)

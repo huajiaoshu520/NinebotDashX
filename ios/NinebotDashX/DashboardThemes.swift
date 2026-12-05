@@ -38,7 +38,7 @@ enum DashboardTheme: String, CaseIterable, Identifiable {
             fullMap = false
         }
         if reservesStatusRow {
-            let inset = CGFloat(DashScreenProfile.fiveInch.topInset)
+            let inset = CGFloat(canvas.screen.topInset)
             canvas.ctx.saveGState()
             canvas.fill(CGRect(x: 0, y: 0, width: canvas.size.width, height: inset), color: .black)
             canvas.ctx.clip(to: CGRect(x: 0, y: inset, width: canvas.size.width, height: canvas.size.height - inset))
@@ -50,12 +50,19 @@ enum DashboardTheme: String, CaseIterable, Identifiable {
         let mountsNavigation = showsNavigation && allowsNavigation
         defer {
             if !reservesStatusRow, let phase = snapshot.centerNOSPhase {
-                canvas.drawNOSCenterWaveUnderVehicleOverlays(screen: .fiveInch, phase: phase,
+                canvas.drawNOSCenterWaveUnderVehicleOverlays(screen: canvas.screen, phase: phase,
                                                              strength: snapshot.nosEffectStrength,
                                                              light: storeDrawing == nil && self == .daylight)
             }
         }
         if storeDrawing == nil && self == .firefly {
+            canvas.ctx.saveGState()
+            defer { canvas.ctx.restoreGState() }
+            canvas.ctx.scaleBy(x: canvas.size.width / 848, y: canvas.size.height / 480)
+            let legacy = DashCanvas(ctx: canvas.ctx, size: CGSize(width: 848, height: 480), wallpaper: canvas.wallpaper)
+            legacy.guidance = canvas.guidance
+            legacy.themeStyle = canvas.themeStyle
+            let panel = RidePanel(c: legacy, s: snapshot)
             panel.firefly(showsNavigation: mountsNavigation)
             if mountsNavigation {
                 panel.drawNavigationMap(guidance, in: Self.fireflyNavigationViewport)

@@ -300,9 +300,6 @@ func drawApexDialTheme(
     canvas.fillRect(rect: DashRect(x: 0.0, y: 0.0, width: sp.width, height: sp.height), color: pal.bgPrimary)
     // DASHX-ANDROID-WALLPAPER
 
-    canvas.save()
-    canvas.clipOutKeepouts()
-    canvas.drawNOSBackdrop()
 
     // 2. Restrained monochrome satin halo behind the dial (warms ONLY when entering high-output redline)
     let redGlow = dClamp(ctx.fx.redlineGlow, 0.0, 1.0)
@@ -319,6 +316,10 @@ func drawApexDialTheme(
         ],
         locations: [0.0, 0.58, 1.0]
     )
+
+    canvas.save()
+    canvas.clipOutKeepouts()
+    canvas.drawNOSBackdrop()
 
     // 3. Pluggable Monochrome-Integrated Navigation Viewport
     drawNavViewportWidget(

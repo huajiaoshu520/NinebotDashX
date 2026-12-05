@@ -6,6 +6,8 @@ on:
     paths:
       - 'theme-store-src/**'
       - 'tools/theme_store.py'
+      - 'tools/render-theme-previews.sh'
+      - 'ios/Tests/ThemeScreenPreviews/**'
       - 'tools/sync_dash_theme_store.py'
       - 'tools/export_dash_vector_theme.py'
       - 'tools/export_dash_v3_theme.py'
@@ -35,7 +37,7 @@ concurrency:
 jobs:
   sync:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: macos-15
     timeout-minutes: 15
     defaults:
       run:
@@ -62,7 +64,7 @@ jobs:
           refs="$(git ls-remote --tags --refs "$UPSTREAM_URL")"
           if [[ -z "$tag" ]]; then
             tag="$(awk '$2 ~ /^refs\/tags\/v[0-9]+\.[0-9]+\.[0-9]+$/ {sub(/^refs\/tags\//, "", $2); print $2}' <<< "$refs" |
-              sort -V | tail -n 1)"
+              sort -t. -k1.2,1n -k2,2n -k3,3n | tail -n 1)"
           fi
           ref="refs/tags/$tag"
           object="$(awk -v ref="$ref" '$2 == ref {print $1}' <<< "$refs")"
@@ -119,6 +121,16 @@ jobs:
           name: dashx-theme-sync-report
           path: ${{ runner.temp }}/theme-sync-report.json
           if-no-files-found: warn
+
+      - name: Render iOS themes at all screen sizes
+        run: tools/render-theme-previews.sh "$RUNNER_TEMP/theme-previews"
+
+      - name: Upload iOS screen previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashx-ios-theme-previews
+          path: ${{ runner.temp }}/theme-previews
+          if-no-files-found: error
 
       - name: Publish theme stores to main
         id: publish

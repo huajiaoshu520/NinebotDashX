@@ -44,7 +44,7 @@ internal object VectorStoreThemeRenderer {
         themeId.removePrefix(ThemeStore.PREFIX) == "puremap" && theme?.schema == 3 && theme.navigation
 
     fun draw(canvas: DashCanvas, theme: VectorStoreTheme, ctx: DashThemeContext,
-             hasNOSWallpaper: Boolean, fullMap: Boolean) {
+             hasNOSWallpaper: Boolean, fullMap: Boolean, darkMap: Boolean) {
         val stage = resolveResponsiveStage(ctx, UpperLayoutPolicy.SWAP_UPPER_LEFT_WIDGET)
         val work = stage.workRect
         val lowerCard = ctx.screen.floatingAnchor == KeepoutAnchor.BOTTOM_LEFT ||
@@ -57,11 +57,15 @@ internal object VectorStoreThemeRenderer {
         val screen = ctx.screen
         val bounds = DashRect(0.0, 0.0, screen.width, screen.height)
         val authoredBackdrop = theme.schema == 3
-        val frame = Frame(canvas, theme, ctx, stage, left, sx, hasNOSWallpaper, fullMap)
-        canvas.fillRect(bounds, if (fullMap) DashColor(228.0, 230.0, 218.0) else BLACK)
+        val frame = Frame(canvas, theme, ctx, stage, left, sx, hasNOSWallpaper, fullMap, darkMap)
+        canvas.fillRect(bounds, when {
+            darkMap -> DashColor(12.0, 21.0, 29.0)
+            fullMap -> DashColor(228.0, 230.0, 218.0)
+            else -> BLACK
+        })
         canvas.save()
         try {
-            if (authoredBackdrop) {
+            if (authoredBackdrop && !darkMap) {
                 // The OEM status row stays clear, while the theme's lighting follows its own artwork.
                 canvas.save()
                 try {
@@ -76,7 +80,12 @@ internal object VectorStoreThemeRenderer {
             if (fullMap) {
                 drawNavViewportWidget(canvas, stage.navSlot.copy(rect = bounds), 0.0)
             }
-            canvas.clipOutNinebotKeepouts()
+            if (darkMap) {
+                val width = screen.width * 0.44
+                val tint = DashColor(4.0, 9.0, 15.0)
+                canvas.fillLinearGradient(DashRect(0.0, 0.0, width, screen.height), 0.0, 0.0, width, 0.0,
+                    listOf(withAlpha(tint, .90), withAlpha(tint, .75), withAlpha(tint, 0.0)), listOf(0.0, .60, 1.0))
+            }
             if (!authoredBackdrop) {
                 if (canvas.hasWallpaper) {
                     canvas.drawWallpaper()
@@ -89,8 +98,9 @@ internal object VectorStoreThemeRenderer {
                         canvas.restore()
                     }
                 }
-                canvas.drawNOSBackdrop()
             }
+            canvas.clipOutNinebotKeepouts()
+            if (!authoredBackdrop) canvas.drawNOSBackdrop()
             canvas.save()
             try {
                 canvas.translate(left, work.y - DESIGN_TOP * sy)
@@ -124,7 +134,8 @@ internal object VectorStoreThemeRenderer {
         val left: Double,
         val sx: Double,
         hasNOSWallpaper: Boolean,
-        val fullMap: Boolean
+        val fullMap: Boolean,
+        val darkMap: Boolean
     ) {
         private val s = ctx.s
         private val nosPulse = if (s.nosReleasing && !hasNOSWallpaper) s.nosGlowIntensity.coerceIn(0.0, 1.0) else 0.0
@@ -149,7 +160,7 @@ internal object VectorStoreThemeRenderer {
                     is VectorStoreTheme.Power -> power(op)
                     is VectorStoreTheme.Portrait -> portrait(op)
                     is VectorStoreTheme.Tires -> drawTirePressureWidget(canvas, op.frame, ctx,
-                        storeTirePalette(if (fullMap) WHITE else BLACK, op.color))
+                        storeTirePalette(if (fullMap && !darkMap) WHITE else BLACK, if (darkMap) WHITE else op.color))
                     is VectorStoreTheme.NosTrack -> drawNOSTrack(canvas, ctx, op.x1, op.y1, op.x2, op.y2,
                         op.labelX, op.labelY)
                     is VectorStoreTheme.NosArc -> drawNOSArc(canvas, ctx, op.cx, op.cy, op.radius, op.start, op.end,
@@ -179,6 +190,7 @@ internal object VectorStoreThemeRenderer {
         }
 
         private fun linear(op: VectorStoreTheme.PaintLinear) {
+            if (darkMap) return
             canvas.save()
             try {
                 canvas.clipPath(theme.paths[op.path])
@@ -305,7 +317,7 @@ internal object VectorStoreThemeRenderer {
 
         private fun text(value: String, x: Double, y: Double, size: Double, color: DashColor, align: DashTextAlign, skew: Double) {
             if (value.isEmpty() || size < 0.1) return
-            canvas.drawText(value, x, y, size, DashFontWeight.HEAVY, color, align, monoDigits = true, skew = skew)
+            canvas.drawText(value, x, y, size, DashFontWeight.HEAVY, if (darkMap) withAlpha(WHITE, color.a) else color, align, monoDigits = true, skew = skew)
         }
 
         fun drawMapHeading() {

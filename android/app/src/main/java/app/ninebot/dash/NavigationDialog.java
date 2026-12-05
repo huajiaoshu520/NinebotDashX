@@ -75,7 +75,13 @@ final class NavigationDialog {
         page.addView(orientation);orientation.setSelection(nav.headingUp()?1:0);
         orientation.setOnItemSelectedListener(selection(i->nav.prefs.edit().putBoolean("nav.headingUp",i==1).apply()));
         ridingPrefs=column();page.addView(ridingPrefs);
-        Switch streets=new Switch(activity);streets.setText("显示暗黑街道底图");streets.setChecked(nav.streets());ridingPrefs.addView(streets);
+        ThemeStore.Installed selected = Dashboard.selectedStoreTheme(activity, nav.prefs);
+        boolean fullMap = selected != null && VectorStoreThemeRenderer.usesFullMap(
+            selected.getEntry().getId(), selected.getTheme().getVector());
+        Switch streets = new Switch(activity);
+        streets.setText("显示暗黑街道底图");
+        streets.setChecked(nav.streets());
+        (fullMap ? page : ridingPrefs).addView(streets);
         streets.setOnCheckedChangeListener((v,on)->nav.streets(on));
         heading(page,"地图服务");
         RadioGroup providers=new RadioGroup(activity);providers.setOrientation(RadioGroup.HORIZONTAL);

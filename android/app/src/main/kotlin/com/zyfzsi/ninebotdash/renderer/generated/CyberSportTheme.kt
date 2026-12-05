@@ -32,16 +32,12 @@ fun drawCyberSportTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: R
     val m = ctx.metrics
     val sp = ctx.screen
 
-    // Pure black outer canvas keeps all native keep-out zones strictly R+G+B == 0
+    // Base color for the status band and the theme backdrop.
     canvas.fillRect( rect = DashRect(x = 0.0, y = 0.0, width = sp.width, height = sp.height), color = rgba(0.0, 0.0, 0.0) )
-
-    canvas.save()
-    canvas.clipOutNinebotKeepouts()
 
     val wr = stage.workRect
     canvas.fillLinearGradient( rect = wr, x1 = wr.midX, y1 = wr.minY, x2 = wr.midX, y2 = wr.maxY, colors = listOf(rgba(8.0, 12.0, 22.0), rgba(5.0, 7.0, 13.0)) )
     canvas.drawWallpaper()
-    canvas.drawNOSBackdrop()
 
     val heroR = stage.upperHeroSlot.rect
     val dialCx = heroR.midX
@@ -55,6 +51,11 @@ fun drawCyberSportTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: R
         canvas.drawLine( x1 = wr.minX, y1 = gridY, x2 = wr.maxX, y2 = gridY, color = rgba(120.0, 180.0, 255.0, 0.045), width = 1.0, cap = DashLineCap.BUTT )
         gridY += gridStep
     }
+
+    canvas.save()
+    canvas.clipOutNinebotKeepouts()
+
+    canvas.drawNOSBackdrop()
 
     // 1. Upper-Left (or mirrored Upper-Right): Navigation Viewport <-> Unified Power/G Neon Arc Card
     drawNavViewportWidget(canvas = canvas, slot = stage.navSlot, slideOffsetX = stage.navSlideOffsetX)

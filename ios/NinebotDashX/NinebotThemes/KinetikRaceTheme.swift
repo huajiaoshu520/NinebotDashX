@@ -144,12 +144,8 @@ func drawKinetikRaceTheme(
     // 1. Pure pitch-black base so keepout zones stay strictly R+G+B == 0
     canvas.fillRect(rect: DashRect(x: 0.0, y: 0.0, width: sp.width, height: sp.height), color: pal.bgPrimary)
 
-    canvas.save()
-    canvas.clipOutKeepouts()
 
     let cockpit = buildResponsiveKinetikBezel(ctx: ctx, stage: stage)
-    canvas.save()
-    canvas.clipPath(path: cockpit)
 
     let work = stage.workRect
     canvas.fillLinearGradient(
@@ -159,7 +155,8 @@ func drawKinetikRaceTheme(
         locations: [0.0, 0.55, 1.0]
     )
     // DASHX-ANDROID-WALLPAPER
-    canvas.restore()
+    canvas.save()
+    canvas.clipOutKeepouts()
     canvas.drawNOSBackdrop()
     canvas.save()
     canvas.clipPath(path: cockpit)

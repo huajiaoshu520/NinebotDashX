@@ -235,9 +235,9 @@ fun drawLightDotsTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: Re
     val sp = ctx.screen
 
     canvas.fillRect(rect = DashRect(x = 0.0, y = 0.0, width = sp.width, height = sp.height), color = pal.bgPrimary)
+    canvas.drawWallpaper()
     canvas.save()
     canvas.clipOutNinebotKeepouts()
-    canvas.drawWallpaper()
     canvas.drawNOSBackdrop()
 
     // Pure black canvas (no tinted work area): keep-outs blend in and the stream stays cheap to encode.
