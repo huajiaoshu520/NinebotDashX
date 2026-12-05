@@ -354,6 +354,13 @@ precondition(brakingSpeed(24, 33, 11, requestAt: 1.5, now: 1.6) == (33, .gps))
 precondition(brakingSpeed(23, 33, 11, requestAt: 1.8, now: 1.9) == (33, .gps))
 precondition(brakingSpeed(22, 33, 11, requestAt: 2, now: 2.1) == (22, .bluetooth))
 
+brakeSelector = DashboardSpeedSelector()
+_ = brakingSpeed(35, 36, 10, requestAt: 1, now: 1.1)
+precondition(brakingSpeed(35, 36, 11, requestAt: 1, now: 1.4) == (36, .gps))
+precondition(brakingSpeed(34, 36, 11, requestAt: 1.5, now: 1.6) == (34, .bluetooth))
+precondition(brakingSpeed(26, 36, 11, requestAt: 1.8, now: 1.9) == (26, .bluetooth))
+precondition(brakingSpeed(nil, 28, 12, requestAt: nil, now: 3.4) == (28, .gps))
+
 let packet: [UInt8] = [1, 0, 130, 120, 70, 65, 0, 0, 0, 0]
 let expected = StockTires(frontPressureBar: 2.4, frontTemperatureC: 25, rearPressureBar: 2.6, rearTemperatureC: 30)
 precondition(StockTires.decode(Data(packet)) == expected)

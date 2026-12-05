@@ -80,7 +80,7 @@ enum StockVehicleField: UInt8, CaseIterable {
         case .range, .preciseRange, .tripDistance: return word == .max ? nil : Double(word) / 10
         case .runningTime: return word == .max ? nil : Double(word)
         case .power: return Double(Int16(bitPattern: word))
-        case .speed: return word <= 3000 ? Double(word) / 10 : nil
+        case .speed: return word <= 30_000 ? Double(word) / 10 : nil
         // OpenNinebot's MMAX90 Gen2 mapping. Drop unknown encodings and sentinels.
         case .nos: return (256...356).contains(word) ? Double(word - 256) : nil
         case .battery, .tires: return nil

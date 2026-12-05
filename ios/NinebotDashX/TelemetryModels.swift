@@ -372,8 +372,13 @@ struct DashboardSpeedSelector {
     private var previousWheelSample: (speed: Double, request: TimeInterval)?
     private var wheelDropPriority = false
     private var consecutiveWheelDrops = 0
+    private var highWheelConfirmations = 0
     private var lastBrakeEvent: TimeInterval?
     private var brakePriority: (onset: TimeInterval, confirmed: Bool)?
+    var prefersFullRangeWheel: Bool { highWheelConfirmations == 2 }
+
+    mutating func resetVehicle() { self = DashboardSpeedSelector() }
+
     private static let brakeReadWindow: TimeInterval = 1.5
 
     mutating func brakingRead(for event: TimeInterval?, enabled: Bool,
@@ -397,6 +402,7 @@ struct DashboardSpeedSelector {
         guard let bluetooth else {
             previousWheelSample = nil
             consecutiveWheelDrops = 0
+            if !prefersFullRangeWheel { highWheelConfirmations = 0 }
             wheelDropPriority = false
             resetGPSPreference()
             if brakePriority?.confirmed == true { brakePriority = nil }
@@ -407,13 +413,22 @@ struct DashboardSpeedSelector {
 
         // A fresh change in wheel speed also detects braking with no usable IMU event.
         if let request = wheelRequestAt, request > (previousWheelSample?.request ?? -.infinity) {
-            let drop = previousWheelSample.flatMap { request - $0.request <= 2.5 ? $0.speed - wheel : nil } ?? 0
+            let recent = previousWheelSample.flatMap { request - $0.request <= 1.5 ? $0.speed : nil }
+            let drop = recent.map { $0 - wheel } ?? 0
             consecutiveWheelDrops = drop >= 0.5 ? min(2, consecutiveWheelDrops + 1) : 0
             if brakePriority == nil, (drop >= 4 || consecutiveWheelDrops == 2),
                wheel < 23, gps.map({ $0 > wheel + 4 }) == true {
                 wheelDropPriority = true
             }
             previousWheelSample = (wheel, request)
+            if !prefersFullRangeWheel {
+                let confirmed = wheel > 30 && gps.map { abs($0 - wheel) <= max(5, $0 * 0.2) } == true
+                highWheelConfirmations = confirmed ? (recent == nil ? 1 : highWheelConfirmations + 1) : 0
+            }
+        }
+        if prefersFullRangeWheel {
+            resetGPSPreference(consuming: fixTime)
+            return (wheel, .bluetooth)
         }
         if wheelDropPriority {
             resetGPSPreference(consuming: fixTime)

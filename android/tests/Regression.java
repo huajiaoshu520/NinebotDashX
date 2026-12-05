@@ -205,6 +205,10 @@ public final class Regression {
     }
     public static void main(String[] args)throws Exception{
         verifyHardBrakePriority();
+        Ride speedPolling = new Ride();
+        check(speedPolling.usesFastWheel(), "hybrid uses the same wheel polling frequency as Bluetooth-only");
+        speedPolling.setSpeedMode(Ride.SpeedMode.GPS);
+        check(!speedPolling.usesFastWheel(), "GPS-only does not poll wheel speed");
         Ride wheelDrop = movingBrakeFixture(true, false);
         check(wheelDrop.snapshot(1500,80).speed==36, "normal high speed prefers GPS");
         wheelDrop.wheelReading(10, 1640, 1600);
@@ -218,6 +222,16 @@ public final class Regression {
         check(gradualBrake.snapshot(1750,80).speed==36, "wheel data in capped range cannot override GPS");
         gradualBrake.wheelReading(22, 2000, 1970);
         check(gradualBrake.snapshot(2000,80).speed==22, "gradual wheel deceleration wins without IMU");
+        Ride fullRange = movingBrakeFixture(true, false);
+        check(Ride.decodeWheel(hex("5e01"))==35, "35 km/h is a valid wheel reading");
+        fullRange.wheelReading(35, 1580, 1550);
+        check(fullRange.snapshot(1580,80).speed==36, "one high wheel reading does not qualify");
+        fullRange.wheelReading(34, 1700, 1680);
+        check(fullRange.snapshot(1700,80).speed==34, "two corroborated high wheel readings qualify");
+        fullRange.wheelReading(26, 1900, 1880);
+        check(fullRange.snapshot(1900,80).speed==26, "qualified wheel follows deceleration above 23");
+        fullRange.gps(3000, 28, 0, 0);
+        check(fullRange.snapshot(3400,80).speed==28, "expired qualified wheel falls back to GPS");
         Ride.AccelerationDisplayFilter gauge = new Ride.AccelerationDisplayFilter();
         long sample = 0;
         for (int i = 0; i < 60; i++) {

@@ -764,11 +764,12 @@ final class DashboardController: ObservableObject {
         }
 
         let uptime = ProcessInfo.processInfo.systemUptime
+        if vehicle.phase != .active && speedSelector.prefersFullRangeWheel { speedSelector.resetVehicle() }
         let brakingSince = speedSelector.brakingRead(for: fusion.brakingEventAt,
             enabled: speedMode == .hybrid && speedSensitivityEnabled && !demoMode && vehicle.phase == .active,
             previousWheel: snapshot.stockVehicle.speedKph, at: uptime)
         let stock = vehicle.pollStockTelemetry(at: uptime, includeSpeed: speedMode != .gps,
-                                               fastSpeed: speedMode == .bluetooth && !demoMode,
+                                               fastSpeed: speedMode != .gps && !demoMode,
                                                canSyncStatusTheme: streaming && !waitingForPower && streamer.state == .streaming,
                                                brakingSince: brakingSince)
         stock.apply(to: &s)
