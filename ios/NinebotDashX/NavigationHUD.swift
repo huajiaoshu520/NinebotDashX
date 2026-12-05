@@ -44,7 +44,7 @@ struct GuidanceFrame {
 }
 
 extension RidePanel {
-    func drawNavigationMap(_ frame: GuidanceFrame, in viewport: CGRect) {
+    func drawNavigationMap(_ frame: GuidanceFrame, in viewport: CGRect, fullMap: Bool = false) {
         let source = GuidanceFrame.mapRect
         guard viewport.width > 0, viewport.height > 0 else { return }
         let scale = min(viewport.width / source.width, viewport.height / source.height)
@@ -52,6 +52,11 @@ extension RidePanel {
         ctx.saveGState()
         defer { ctx.restoreGState() }
         ctx.clip(to: viewport)
+        if fullMap {
+            if frame.car { drawCarMap(frame, in: viewport, fullMap: true) }
+            else { navMap(frame, viewport: viewport, fullMap: true) }
+            return
+        }
         ctx.translateBy(x: viewport.midX, y: viewport.midY)
         ctx.scaleBy(x: scale, y: scale)
         ctx.translateBy(x: -source.midX, y: -source.midY)
@@ -59,16 +64,19 @@ extension RidePanel {
         else { navMap(frame) }
     }
 
-    private func drawCarMap(_ f: GuidanceFrame) {
-        let box = GuidanceFrame.mapRect
+    private func drawCarMap(_ f: GuidanceFrame, in box: CGRect = GuidanceFrame.mapRect, fullMap: Bool = false) {
         let ctx = c.ctx
         ctx.saveGState()
-        ctx.addPath(UIBezierPath(roundedRect: box, cornerRadius: 8).cgPath); ctx.clip()
+        ctx.addPath(UIBezierPath(roundedRect: box, cornerRadius: fullMap ? 0 : 8).cgPath); ctx.clip()
         ctx.setFillColor(rgb(0x0c151d).cgColor); ctx.fill(box)
         if let image = f.carImage {
-            let scale = min(box.width / image.size.width, box.height / image.size.height)
+            let content = fullMap && f.carPlay
+                ? CGRect(x: box.minX + box.width * 0.32, y: box.minY, width: box.width * 0.68, height: box.height)
+                : box
+            let sx = content.width / image.size.width, sy = content.height / image.size.height
+            let scale = fullMap && !f.carPlay ? max(sx, sy) : min(sx, sy)
             let w = image.size.width * scale, h = image.size.height * scale
-            let fit = CGRect(x: box.midX - w/2, y: box.midY - h/2, width: w, height: h)
+            let fit = CGRect(x: content.midX - w/2, y: content.midY - h/2, width: w, height: h)
             image.draw(in: fit)
             if let caption = f.carImageCaption {
                 rect(box.minX, box.maxY - 20, box.width, 20, UIColor.black.withAlphaComponent(0.8))
@@ -78,9 +86,10 @@ extension RidePanel {
                 let x = fit.minX + pin.x * fit.width, y = fit.minY + pin.y * fit.height
                 positionMarker(at:CGPoint(x:x,y:y), angle:f.travelHeading.map { ($0-f.mapCameraDegrees) * .pi/180 })
                 if f.simple {
-                    rect(box.minX,box.minY,box.width,40,UIColor.black.withAlphaComponent(0.78))
-                    type("自由巡航",box.minX+8,box.minY+7,110,23,.white)
-                    type(heading,box.midX+5,box.minY+12,90,16,aqua,.right)
+                    let labelX = fullMap ? box.maxX - 218 : box.minX
+                    rect(labelX,box.minY,218,40,UIColor.black.withAlphaComponent(0.78))
+                    type("自由巡航",labelX+8,box.minY+7,110,23,.white)
+                    type(heading,labelX+114,box.minY+12,90,16,aqua,.right)
                 }
             }
         } else {
@@ -141,10 +150,11 @@ extension RidePanel {
         }
     }
 
-    private func navMap(_ f:GuidanceFrame) {
-        let ctx = c.ctx, viewport = GuidanceFrame.mapRect
+    private func navMap(_ f: GuidanceFrame, viewport: CGRect = GuidanceFrame.mapRect, fullMap: Bool = false) {
+        let ctx = c.ctx
         ctx.saveGState(); ctx.clip(to:viewport); defer { ctx.restoreGState() }
-        let center = CGPoint(x:117,y:205)
+        let center = fullMap ? CGPoint(x: viewport.minX + viewport.width * 0.62, y: viewport.minY + viewport.height * 0.64)
+                             : CGPoint(x: 117, y: 205)
         if !f.simple || !f.active {
             let angle = f.mapAngle
             let scale = max(0.15,cos(f.center.lat * .pi/180)*(f.baiduMap ? 1 : 1.19432857))
@@ -152,6 +162,10 @@ extension RidePanel {
             let route = CGMutablePath()
             if let first = f.line.first { route.move(to:xy(first)); for point in f.line.dropFirst() { route.addLine(to:xy(point)) } }
             drawGround(pitched: f.mapMode == .perspective, anchor: center, bearing: angle) {
+                if fullMap {
+                    let zoom = max(viewport.width, viewport.height) / 370
+                    ctx.scaleBy(x: zoom, y: zoom)
+                }
                 if let image = f.image, let origin = f.imageCenter, origin.meters(to:f.center)<170 {
                     let p = xy(origin); image.draw(in:.init(x:p.x-256,y:p.y-256,width:512,height:512))
                 } else {
@@ -163,12 +177,13 @@ extension RidePanel {
                 c.strokePath(route,color:.white,width:1,cap:.round)
             }
             if f.baiduMap, f.image != nil, let origin = f.imageCenter, origin.meters(to:f.center)<170 {
-                type("© 百度地图",16,222,100,10,muted)
+                type("© 百度地图", fullMap ? viewport.maxX - 112 : 16, fullMap ? viewport.maxY - 20 : 222, 100, 10, muted)
             }
             positionMarker(at:center, angle:f.travelAngle-angle)
             let north = angle
-            type("N",111-70*sin(north),199-70*cos(north),13,10,rgb(0xff6576),.center)
+            type("N",center.x-6-70*sin(north),center.y-6-70*cos(north),13,10,rgb(0xff6576),.center)
         }
+        if fullMap { ctx.translateBy(x: viewport.maxX - 234, y: viewport.minY - 39) }
         let shade = UIColor.black.withAlphaComponent(0.93)
         gradient(CGPath(rect:.init(x:12,y:49,width:218,height:92),transform:nil),.init(x:0,y:53),.init(x:0,y:140),[shade,.clear])
         gradient(CGPath(rect:.init(x:12,y:227,width:218,height:38),transform:nil),.init(x:0,y:227),.init(x:0,y:262),[.clear,shade])

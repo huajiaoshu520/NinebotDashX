@@ -11,12 +11,12 @@ from urllib.parse import quote
 
 from .dash_theme_source import UpstreamTheme
 
-PINNED_REVISION = "9b8a36509cca0add9ea7f2a4bd82b7db47c0af51"
-MODIFIED = "2026-12-03"
+PINNED_REVISION = "d77df4b6fb264bba6f0355a6a89e57035513896b"
+MODIFIED = "2026-12-05"
 SOURCE_DIRECTORY = "Sources/NinebotDashCore/Themes/Community"
 APPROVED_SOURCES = {
-    "windline": ("WindlineTheme.swift", "69a7d5c6befb0e48878ebeaa5aa2c19e8a9b3e99147a03025c83fd399affc37c"),
-    "orbitalpost": ("OrbitalPostTheme.swift", "c3ade46c3d92c7ba749e15b11344d35291d6f7a2b35797251951d82ce4fe948a"),
+    "windline": ("WindlineTheme.swift", "a7b86530272f9bf0b75c2fb322523bb2f7416dfd6f55fdae1d146e01b6824464"),
+    "orbitalpost": ("OrbitalPostTheme.swift", "29ca61b429a745025ab2aa3b223206a3b7791bf4b0c9bc76b76ad8eb168080de"),
 }
 
 
@@ -231,7 +231,7 @@ def windline(drawing: SwiftDrawing) -> tuple[list[list], list[list]]:
         ["line", 419, 441, 436, 405, 1.5, cream],
         ["value", "voltage", 30, 465, 15, blue, "left", skew, 0, 1, 0],
         ["nosTrack", 642, 459, 786, 459, 714, 445],
-        ["tires", [202, 455, 366, 20], blue],
+        ["tires", [202, 451, 366, 24], blue],
     ])
     return [], layers
 
@@ -274,7 +274,7 @@ def orbitalpost(drawing: SwiftDrawing) -> tuple[list[list], list[list]]:
         ["value", "distance", 606, 393, 24, lime, "left", skew, 0, 1, 0],
         ["value", "voltage", 79, 457, 15, lilac, "left", skew, 0, 1, 0],
         ["nosArc", 403, 239, 185, 53, 110, 420, 437],
-        ["tires", [202, 447, 366, 20], lilac],
+        ["tires", [202, 445, 366, 24], lilac],
     ]
     return background, layers
 

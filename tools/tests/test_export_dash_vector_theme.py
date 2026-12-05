@@ -168,11 +168,11 @@ class PinnedSwiftVectorExportTests(unittest.TestCase):
         expected = {
             "windline": (
                 [268, 94, 327, 161], [91, 113, 1.06, 7, 7],
-                ["nosTrack", 642, 459, 786, 459, 714, 445], [202, 455, 366, 20],
+                ["nosTrack", 642, 459, 786, 459, 714, 445], [202, 451, 366, 24],
             ),
             "orbitalpost": (
                 [288, 156, 228, 128], [84, 90, 1, 5, 10],
-                ["nosArc", 403, 239, 185, 53, 110, 420, 437], [202, 447, 366, 20],
+                ["nosArc", 403, 239, 185, 53, 110, 420, 437], [202, 445, 366, 24],
             ),
         }
         for theme_id, theme in self.themes.items():

@@ -39,7 +39,12 @@ internal object VectorStoreThemeRenderer {
     private val TIRE_DANGER = DashColor(255.0, 71.0, 85.0)
     private val DESIGN_FRAME = DashRect(0.0, 0.0, DESIGN_WIDTH, DESIGN_HEIGHT)
 
-    fun draw(canvas: DashCanvas, theme: VectorStoreTheme, ctx: DashThemeContext, hasNOSWallpaper: Boolean = false) {
+    @JvmStatic
+    fun usesFullMap(themeId: String, theme: VectorStoreTheme?): Boolean =
+        themeId.removePrefix(ThemeStore.PREFIX) == "puremap" && theme?.schema == 3 && theme.navigation
+
+    fun draw(canvas: DashCanvas, theme: VectorStoreTheme, ctx: DashThemeContext,
+             hasNOSWallpaper: Boolean, fullMap: Boolean) {
         val stage = resolveResponsiveStage(ctx, UpperLayoutPolicy.SWAP_UPPER_LEFT_WIDGET)
         val work = stage.workRect
         val lowerCard = ctx.screen.floatingAnchor == KeepoutAnchor.BOTTOM_LEFT ||
@@ -68,6 +73,10 @@ internal object VectorStoreThemeRenderer {
                     canvas.restore()
                 }
             }
+            if (fullMap) {
+                val viewport = DashRect(0.0, screen.topInset, screen.width, screen.height - screen.topInset)
+                drawNavViewportWidget(canvas, stage.navSlot.copy(rect = viewport), 0.0)
+            }
             canvas.clipOutNinebotKeepouts()
             if (!authoredBackdrop) {
                 if (canvas.hasWallpaper) {
@@ -91,7 +100,7 @@ internal object VectorStoreThemeRenderer {
             } finally {
                 canvas.restore()
             }
-            if (theme.navigation) {
+            if (theme.navigation && !fullMap) {
                 val viewport = theme.navigationFrame
                 if (viewport == null) {
                     drawNavViewportWidget(canvas, stage.navSlot, stage.navSlideOffsetX)

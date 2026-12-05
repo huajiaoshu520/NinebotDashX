@@ -47,14 +47,32 @@ def aurora(paths, digits):
     muted = [140, 184, 211, 1]
     mint = [71, 230, 194, 1]
     background = [["rect", [0, 48, 848, 432], [6, 13, 27, 1]]]
-    for offset, blue in ((0, 127), (32, 101), (67, 83)):
-        paths.append([["M", 0, 238+offset], ["Q", 180, 305+offset, 400, 233+offset], ["Q", 620, 170+offset, 848, 244+offset],
-                      ["L", 848, 480], ["L", 0, 480], ["Z"]])
-        layer = len(paths) - 1
-        background.append(["paintLinear", layer, 0, 215+offset, 0, 458, [
-            [0, [[34, blue, 179, 0.54], [33, 157, 131, 0.64], [130, 48, 129, 0.66]]],
-            [1, [[6, 14, 32, 0.14], [6, 22, 25, 0.14], [29, 10, 28, 0.14]]],
+    # Each veil has a soft body and a brighter edge, using the same state
+    # palette for both so the layers change color together.
+    veils = (
+        (170, 212, 104, 184, 58, 0.45, ([75, 91, 239], [35, 184, 127], [231, 68, 143])),
+        (223, 111, 244, 163, 74, 0.52, ([34, 180, 230], [69, 220, 154], [249, 101, 82])),
+        (281, 311, 167, 245, 91, 0.60, ([90, 129, 255], [44, 200, 169], [255, 58, 105])),
+    )
+    for start, first, second, end, thickness, opacity, colors in veils:
+        paths.append([
+            ["M", 0, start], ["Q", 180, first, 400, (first + second) / 2],
+            ["Q", 620, second, 848, end],
+            ["L", 848, end + thickness], ["Q", 620, second + thickness, 400, (first + second) / 2 + thickness],
+            ["Q", 180, first + thickness, 0, start + thickness], ["Z"],
+        ])
+        body = len(paths) - 1
+        background.append(["paintLinear", body, 0, min(start, first, second, end), 848, end + thickness, [
+            [0, [[*color, opacity] for color in colors]],
+            [0.58, [[*color, opacity * 0.65] for color in colors]],
+            [1, [[*color, 0.05] for color in colors]],
         ]])
+        paths.append([
+            ["M", 0, start], ["Q", 180, first, 400, (first + second) / 2],
+            ["Q", 620, second, 848, end],
+        ])
+        background.append(["paintStroke", len(paths) - 1, 2,
+                           [[*color, opacity * 0.85] for color in colors]])
     layers = [
         value("duration", 32, 91, 22, white, 120),
         ["speed", [56, 119, 270, 132], white, digits, 63, 89, 1, 7, 8],
@@ -72,7 +90,7 @@ def aurora(paths, digits):
 
 
 def pure_map(paths, digits):
-    white = [250, 250, 245, 1]
+    white = [250, 250, 245, 0.93]
     ink = [20, 36, 59, 1]
     green = [15, 133, 94, 1]
     blue = [28, 112, 223, 1]

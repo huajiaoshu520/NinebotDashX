@@ -41,6 +41,12 @@ extension DownloadedVectorTheme {
             for op in background { frame.draw(op) }
             canvas.restore()
         }
+        let fullMap = usesFullMap(id: id)
+        if fullMap && stage.navSlot.isVisible {
+            let screen = context.screen
+            canvas.drawNavigation(in: DashRect(x: 0, y: screen.topInset, width: screen.width,
+                                               height: screen.height - screen.topInset), alpha: stage.navSlot.alpha)
+        }
         canvas.clipOutKeepouts()
         if schema == 2 && !canvas.hasWallpaper {
             canvas.save()
@@ -54,6 +60,7 @@ extension DownloadedVectorTheme {
         canvas.scale(sx: sx, sy: sy)
         for op in layers { frame.draw(op) }
         canvas.restore()
+        guard !fullMap else { return }
         if let navigationFrame, stage.navSlot.isVisible {
             let rect = DashRect(x: navigationFrame.minX + stage.navSlideOffsetX, y: navigationFrame.minY,
                                 width: navigationFrame.width, height: navigationFrame.height)

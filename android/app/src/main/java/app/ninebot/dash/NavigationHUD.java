@@ -31,20 +31,33 @@ final class NavigationHUD {
         Path path=new Path();path.moveTo(points[0],points[1]);for(int i=2;i<points.length;i+=2)path.lineTo(points[i],points[i+1]);path.close();return path;
     }
     private void fill(Canvas c,Path shape,int color){p.setColor(color);p.setStyle(Paint.Style.FILL);c.drawPath(shape,p);}
-    void drawMapPanel(Canvas c,Ride r,RideNavigation nav,DashRect viewport){
+    void drawMapPanel(Canvas c,Ride r,RideNavigation nav,DashRect viewport,boolean fullMap){
         if(!nav.enabled() || viewport.getWidth()<=0 || viewport.getHeight()<=0)return;
         float scale=(float)Math.min(viewport.getWidth()/MAP_WIDTH,viewport.getHeight()/MAP_HEIGHT);
         c.save();
         c.clipRect((float)viewport.getMinX(),(float)viewport.getMinY(),(float)viewport.getMaxX(),(float)viewport.getMaxY());
+        if (fullMap) {
+            Rect bounds = new Rect((int)viewport.getMinX(), (int)viewport.getMinY(),
+                (int)viewport.getMaxX(), (int)viewport.getMaxY());
+            if (nav.car()) {
+                drawCarMap(c, nav, r, bounds, true);
+            } else {
+                RideNavigation.Frame frame = nav.frame;
+                if (r.demo && !frame.active) frame = RideNavigation.demo();
+                drawMap(c, frame, r, nav, bounds, true);
+            }
+            c.restore();
+            return;
+        }
         c.translate((float)viewport.getMidX(),(float)viewport.getMidY());
         c.scale(scale,scale);
         c.translate(-mapRect.exactCenterX(),-mapRect.exactCenterY());
         if (nav.car()) {
-            drawCarMap(c, nav, r);
+            drawCarMap(c, nav, r, mapRect, false);
         } else {
             RideNavigation.Frame frame = nav.frame;
             if (r.demo && !frame.active) frame = RideNavigation.demo();
-            drawMap(c, frame, r, nav);
+            drawMap(c, frame, r, nav, mapRect, false);
         }
         c.restore();
     }
@@ -56,10 +69,11 @@ final class NavigationHUD {
         return matrix;
     }
     private final Rect mapRect=new Rect(12,49,12+MAP_WIDTH,49+MAP_HEIGHT);
-    private void drawCarMap(Canvas c,RideNavigation nav,Ride ride){
-        Rect box=mapRect;
+    private void drawCarMap(Canvas c, RideNavigation nav, Ride ride, Rect box, boolean fullMap) {
+        Rect projection = fullMap
+            ? new Rect(box.left + Math.round(box.width() * .32f), box.top, box.right, box.bottom) : box;
         c.save();c.clipRect(box);c.drawColor(0xff0c151d);
-        if(!LocalCarLifeService.drawInstrumentFrame(c,box)){
+        if(!LocalCarLifeService.drawInstrumentFrame(c,projection)){
             if (nav.followProvider()) {
                 CruiseMapPage page = nav.webPage;
                 android.location.Location fix = nav.rawFix;
@@ -67,7 +81,12 @@ final class NavigationHUD {
                 Bitmap image = fresh && page != null ? page.image(fix, nav.provider) : null;
                 if (image != null) {
                     p.setColorFilter(null); p.setColor(WHITE); p.setFilterBitmap(true);
-                    c.drawBitmap(image, null, box, p);
+                    float scale = fullMap ? Math.max(box.width() / (float)image.getWidth(),
+                        box.height() / (float)image.getHeight()) : 1;
+                    float w = image.getWidth() * scale, h = image.getHeight() * scale;
+                    RectF fit = fullMap ? new RectF(box.exactCenterX() - w/2, box.exactCenterY() - h/2,
+                        box.exactCenterX() + w/2, box.exactCenterY() + h/2) : new RectF(box);
+                    c.drawBitmap(image, null, fit, p);
                 } else {
                     String status = "正在加载"+nav.provider.label+"地图";
                     if (!fresh) status = "等待手机定位";
@@ -85,12 +104,16 @@ final class NavigationHUD {
             if(pin!=null&&pin.x>=0&&pin.y>=0&&pin.x<map.image.getWidth()&&pin.y<map.image.getHeight()){
                 boolean pitched=nav.mapMode()==RideNavigation.PERSPECTIVE;
                 p.setColorFilter(darkMap);p.setColor(WHITE);p.setStyle(Paint.Style.FILL);
-                float cx=box.exactCenterX(), cy=box.exactCenterY();
+                float cx=fullMap ? box.left + box.width() * .62f : box.exactCenterX(), cy=box.exactCenterY();
                 double heading=nav.travelDegrees(Double.NaN);
                 float rotation=nav.headingUp() && Double.isFinite(heading)?(float)heading:0;
                 c.save();c.translate(cx,cy);
                 if(pitched)c.concat(pitchMatrix);
                 c.rotate(-rotation);
+                if (fullMap) {
+                    float zoom = Math.max(box.width(), box.height()) / 370f;
+                    c.scale(zoom, zoom);
+                }
                 c.drawBitmap(map.image,null,new RectF(-pin.x,-pin.y,map.image.getWidth()-pin.x,map.image.getHeight()-pin.y),p);
                 c.restore();p.setColorFilter(null);
                 positionMarker(c,cx,cy,heading-rotation);
@@ -121,12 +144,18 @@ final class NavigationHUD {
             phoneBattery=bm==null?-1:bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);}
         return phoneBattery;
     }
-    private void drawMap(Canvas c,RideNavigation.Frame f,Ride r,RideNavigation nav){
-        boolean simple=nav.simple();c.save();c.clipRect(mapRect);
+    private void drawMap(Canvas c, RideNavigation.Frame f, Ride r, RideNavigation nav, Rect bounds, boolean fullMap) {
+        boolean simple=nav.simple();c.save();c.clipRect(bounds);
+        float cx = fullMap ? bounds.left + bounds.width() * .62f : 117;
+        float cy = fullMap ? bounds.top + bounds.height() * .64f : 205;
         if(!simple||!f.active){
             double heading=r.demo?r.heading:nav.travelDegrees(Math.toDegrees(f.bearing));
             float rotation=nav.headingUp()?(float)heading:0;
-            c.save();c.translate(117,205);if(nav.mapMode()==RideNavigation.PERSPECTIVE)c.concat(pitchMatrix);c.rotate(-rotation);
+            c.save();c.translate(cx,cy);if(nav.mapMode()==RideNavigation.PERSPECTIVE)c.concat(pitchMatrix);c.rotate(-rotation);
+            if (fullMap) {
+                float zoom = Math.max(bounds.width(), bounds.height()) / 370f;
+                c.scale(zoom, zoom);
+            }
             RideNavigation.Tile tile=nav.tile;
             double mpp=Math.max(.15,Math.cos(Math.toRadians(f.center.lat))*(tile!=null && tile.baidu ? 1 : 1.19432857));
             if(nav.streets()&&tile!=null&&tile.center.meters(f.center)<170){
@@ -145,11 +174,12 @@ final class NavigationHUD {
             p.setStyle(Paint.Style.STROKE);p.setStrokeJoin(Paint.Join.ROUND);
             for(int width:new int[]{8,4,1}){p.setStrokeWidth(width);p.setColor(width==8?0x6622cfe8:width==4?CYAN:WHITE);c.drawPath(route,p);}
             c.restore();
-            if(tile!=null && tile.baidu && tile.center.meters(f.center)<170)text(c,"© 百度地图",16,222,100,10,DIM,0,false);
-            positionMarker(c,117,205,heading-rotation);
+            if(tile!=null && tile.baidu && tile.center.meters(f.center)<170)text(c,"© 百度地图",fullMap ? bounds.right - 112 : 16,fullMap ? bounds.bottom - 20 : 222,100,10,DIM,0,false);
+            positionMarker(c,cx,cy,heading-rotation);
             double north=Math.toRadians(rotation);
-            text(c,"N",111-70*(float)Math.sin(north),199-70*(float)Math.cos(north),13,10,0xffff6576,.5f,false);
+            text(c,"N",cx-6-70*(float)Math.sin(north),cy-6-70*(float)Math.cos(north),13,10,0xffff6576,.5f,false);
         }
+        if (fullMap) c.translate(bounds.right - 234, bounds.top - 39);
         p.setStyle(Paint.Style.FILL);p.setShader(new LinearGradient(0,57,0,141,Color.BLACK,Color.TRANSPARENT,Shader.TileMode.CLAMP));c.drawRect(12,49,230,141,p);p.setShader(null);
         line(c,17,50,46,50,0xff16616a,2);line(c,189,50,218,50,0xff16616a,2);
         String distance=f.next<1000?Math.round(f.next)+"米":Ride.fmt("%.1f公里",f.next/1000);

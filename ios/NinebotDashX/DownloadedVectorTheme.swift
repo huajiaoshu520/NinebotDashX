@@ -2,6 +2,8 @@ import Foundation
 
 /// The store sends an ordered drawing description. Geometry has no access to app state.
 struct DownloadedVectorTheme: Decodable, Sendable {
+    func usesFullMap(id: String) -> Bool { id == "puremap" && schema == 3 && navigation }
+
     struct Color: Decodable, Sendable {
         let red: Double
         let green: Double

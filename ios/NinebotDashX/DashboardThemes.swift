@@ -29,10 +29,13 @@ enum DashboardTheme: String, CaseIterable, Identifiable {
     func draw(on canvas: DashCanvas, snapshot: TelemetrySnapshot,
               showsNavigation: Bool, reference: NinebotThemeRenderer, storeDrawing: StoreThemeDrawing? = nil) {
         let reservesStatusRow: Bool
-        if case .vector(_, _, let theme)? = storeDrawing {
+        let fullMap: Bool
+        if case .vector(let id, _, let theme)? = storeDrawing {
+            fullMap = theme.usesFullMap(id: id)
             reservesStatusRow = theme.schema == 3
         } else {
             reservesStatusRow = false
+            fullMap = false
         }
         if reservesStatusRow {
             let inset = CGFloat(DashScreenProfile.fiveInch.topInset)
@@ -67,7 +70,8 @@ enum DashboardTheme: String, CaseIterable, Identifiable {
                        storeDrawing: storeDrawing) { viewport in
             guard mountsNavigation else { return }
             let useFighterCarViewport = storeDrawing == nil && self == .navHUD && guidance.car
-            panel.drawNavigationMap(guidance, in: useFighterCarViewport ? GuidanceFrame.mapRect : viewport)
+            panel.drawNavigationMap(guidance, in: useFighterCarViewport ? GuidanceFrame.mapRect : viewport,
+                                    fullMap: fullMap)
         }
     }
 

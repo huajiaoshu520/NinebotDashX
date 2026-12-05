@@ -197,10 +197,11 @@ final class Dashboard {
         }else{
             RideNavigation nav=RideNavigation.get(context);
             // Original and vector layouts reserve the navigation viewport only while navigating.
+            boolean fullMap = storeTheme != null && VectorStoreThemeRenderer.usesFullMap(theme, storeTheme.getVector());
             boolean navigationActive;
             if (nativeRenderer != null || (storeTheme != null && storeTheme.getVector() != null)) {
                 navigationActive = nav.enabled() && (storeTheme == null || storeTheme.getHasNavigation())
-                    && (nav.car() || nav.frame.active);
+                    && (fullMap || nav.car() || nav.frame.active);
             } else {
                 navigationActive = nav.enabled() && (storeTheme != null ? storeTheme.getHasNavigation()
                     : theme.equals("navHUD") || (!nav.car() && nav.frame.active));
@@ -209,7 +210,7 @@ final class Dashboard {
             String renderer = nativeRenderer == null ? theme : nativeRenderer;
             syncedThemes.draw(canvas,r,renderer,style,now,navigationActive,phoneBattery,powerDisplay,nos,
                 redStrength,wallpaperVisible,hasNOSWallpaper,adaptiveText,()->drawWallpaper(canvas),
-                viewport->navHUD.drawMapPanel(canvas,r,nav,viewport), storeTheme);
+                viewport->navHUD.drawMapPanel(canvas,r,nav,viewport,fullMap), storeTheme);
             if(wallpaperVisible && !reservesStatusRow){
                 // The OEM status row uses the wallpaper's own brightness.
                 canvas.save();

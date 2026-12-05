@@ -8,6 +8,8 @@ on:
       - 'tools/theme_store.py'
       - 'tools/sync_dash_theme_store.py'
       - 'tools/export_dash_vector_theme.py'
+      - 'tools/export_dash_v3_theme.py'
+      - 'tools/dash_theme_source.py'
       - '.github/workflows/sync-dash-theme-store.yml'
   schedule:
     - cron: '17 20 * * *' # 04:17 Asia/Shanghai
