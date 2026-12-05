@@ -54,6 +54,8 @@ final class Ride {
     private boolean high;
     private long wheelAt = -1, lastFix = -1, aboveSince = -1, belowSince = -1;
     private long wheelRequestAt = -1;
+    private boolean wheelDropPriority;
+    private int consecutiveWheelDrops;
     private boolean brakeAssistAvailable, brakeArmed = true, brakeRefreshPending, brakeWheelSelected;
     private long brakeCandidateAt = -1, brakeReleaseAt = -1, lastBrakeSampleAt = -1, brakeStartedAt = -1;
     private long lastSpeedEvent = -1, previousExpiry = -1, historyAt = -1;
@@ -122,6 +124,8 @@ final class Ride {
         lastFix = aboveSince = belowSince = -1;
     }
     private void clearWheel() {
+        wheelDropPriority = false;
+        consecutiveWheelDrops = 0;
         wheelAt = wheelRequestAt = lastSpeedEvent = -1;
         resetBand();
     }
@@ -279,6 +283,17 @@ final class Ride {
         boolean gps = fresh(now, gpsTime, GPS_SPEED_LIFETIME);
         boolean wheel = speedMode != SpeedMode.GPS && fresh(now, wheelAt, WHEEL_SPEED_LIFETIME);
         updateBrakeWheelSelection(now, wheel, gps);
+        if (wheelDropPriority) {
+            resetBand();
+            lastFix = gpsTime;
+            wheelDropPriority = speedMode == SpeedMode.HYBRID && wheel && gps
+                    && wheelSpeed < BRAKE_WHEEL_SPEED_LIMIT && phoneSpeed > wheelSpeed + BRAKE_GPS_SPEED_GAP;
+            if (wheelDropPriority) {
+                speed = wheelSpeed;
+                source = Source.BLE;
+                return;
+            }
+        }
         if (speedMode == SpeedMode.BLUETOOTH || !wheel || !gps) {
             resetBand();
             source = wheel ? Source.BLE : gps ? Source.GPS : Source.WAITING;
@@ -383,7 +398,18 @@ final class Ride {
             return;
         }
         // Vehicle wheel telemetry stays authoritative at walking speed.
-        wheelSpeed = value < WHEEL_DISPLAY_MIN_KPH ? 0 : value;
+        double nextWheel = value < WHEEL_DISPLAY_MIN_KPH ? 0 : value;
+        if (requestAt > wheelRequestAt) {
+            double drop = fresh(now, wheelAt, WHEEL_SPEED_LIFETIME) ? wheelSpeed - nextWheel : 0;
+            consecutiveWheelDrops = drop >= 0.5 ? Math.min(2, consecutiveWheelDrops + 1) : 0;
+            if (speedMode == SpeedMode.HYBRID && brakeStartedAt < 0
+                    && (drop >= 4 || consecutiveWheelDrops == 2)
+                    && fresh(now, gpsTime, GPS_SPEED_LIFETIME) && nextWheel < BRAKE_WHEEL_SPEED_LIMIT
+                    && phoneSpeed > nextWheel + BRAKE_GPS_SPEED_GAP) {
+                wheelDropPriority = true;
+            }
+        }
+        wheelSpeed = nextWheel;
         wheelAt = now;
         wheelRequestAt = requestAt;
         if (brakeStartedAt >= 0 && requestAt >= brakeStartedAt) brakeRefreshPending = false;

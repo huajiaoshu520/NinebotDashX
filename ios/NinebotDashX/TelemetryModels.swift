@@ -369,6 +369,9 @@ struct DashboardSpeedSelector {
     private var previousFix: TimeInterval?
     private var aboveSince: TimeInterval?
     private var belowSince: TimeInterval?
+    private var previousWheelSample: (speed: Double, request: TimeInterval)?
+    private var wheelDropPriority = false
+    private var consecutiveWheelDrops = 0
     private var lastBrakeEvent: TimeInterval?
     private var brakePriority: (onset: TimeInterval, confirmed: Bool)?
     private static let brakeReadWindow: TimeInterval = 1.5
@@ -392,12 +395,33 @@ struct DashboardSpeedSelector {
                          phoneSpeed: Double, compensatedGPSSpeed: Double? = nil,
                          wheelRequestAt: TimeInterval? = nil, now: TimeInterval = 0) -> (Double, DashboardSpeedSource) {
         guard let bluetooth else {
+            previousWheelSample = nil
+            consecutiveWheelDrops = 0
+            wheelDropPriority = false
             resetGPSPreference()
             if brakePriority?.confirmed == true { brakePriority = nil }
             return gps == nil ? (0, .waiting) : (compensatedGPSSpeed ?? phoneSpeed, .gps)
         }
         // Wheel telemetry remains useful below the phone GPS/IMU's stationary threshold.
         let wheel = bluetooth < 0.5 ? 0 : bluetooth
+
+        // A fresh change in wheel speed also detects braking with no usable IMU event.
+        if let request = wheelRequestAt, request > (previousWheelSample?.request ?? -.infinity) {
+            let drop = previousWheelSample.flatMap { request - $0.request <= 2.5 ? $0.speed - wheel : nil } ?? 0
+            consecutiveWheelDrops = drop >= 0.5 ? min(2, consecutiveWheelDrops + 1) : 0
+            if brakePriority == nil, (drop >= 4 || consecutiveWheelDrops == 2),
+               wheel < 23, gps.map({ $0 > wheel + 4 }) == true {
+                wheelDropPriority = true
+            }
+            previousWheelSample = (wheel, request)
+        }
+        if wheelDropPriority {
+            resetGPSPreference(consuming: fixTime)
+            if wheel < 23, wheelRequestAt != nil, gps.map({ $0 > wheel + 4 }) == true {
+                return (wheel, .bluetooth)
+            }
+            wheelDropPriority = false
+        }
 
         if var priority = brakePriority {
             // The high-speed wheel field may be capped. Use it here once it confirms low speed.

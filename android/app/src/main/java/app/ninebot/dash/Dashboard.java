@@ -126,7 +126,16 @@ final class Dashboard {
             for(int i=0;i<rows.length();i++)slots.add(new Slot(rows.getJSONArray(i)));selectedLimit=limit;
         }
     }
+    static boolean supportsWallpaper(String theme) {
+        return !(ThemeStore.PREFIX + "puremap").equals(theme);
+    }
+
     private boolean selectWallpaper(String theme, ThemeResources.Style style, long now, long releaseStart) {
+        if (!supportsWallpaper(theme)) {
+            visibleWallpaper = WallpaperMedia.EMPTY;
+            wallpaperFrame = null;
+            return false;
+        }
         String ordinaryUri = prefs.getString(WallpaperMedia.preferenceKey(theme, false), "");
         if (ordinaryUri.isEmpty() && style.gif != null) ordinaryUri = Uri.fromFile(style.gif).toString();
         if (!ordinaryUri.equals(ordinaryWallpaperUri)) {

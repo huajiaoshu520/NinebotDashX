@@ -182,7 +182,7 @@ enum NavigationProvider: String, CaseIterable {
         if self == .baidu {
             return ("/staticimage/v2", ["center":center.query, "coordtype":"gcj02ll", "zoom":wide ? "17" : "18", "width":"512", "height":"512"])
         }
-        return ("/v3/staticmap", ["location":center.query, "zoom":wide ? "16" : "17", "size":"512*512", "scale":"1"])
+        return ("/v3/staticmap", ["location":center.query, "zoom":wide ? "16" : "17", "size":wide ? "1024*1024" : "512*512", "scale":"1"])
     }
 
     func json(_ bytes: Data) throws -> [String:Any] {

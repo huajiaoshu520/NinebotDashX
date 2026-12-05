@@ -205,6 +205,19 @@ public final class Regression {
     }
     public static void main(String[] args)throws Exception{
         verifyHardBrakePriority();
+        Ride wheelDrop = movingBrakeFixture(true, false);
+        check(wheelDrop.snapshot(1500,80).speed==36, "normal high speed prefers GPS");
+        wheelDrop.wheelReading(10, 1640, 1600);
+        check(wheelDrop.snapshot(1640,80).speed==10, "fresh wheel deceleration wins without IMU");
+        wheelDrop.gps(1750, 33, 0, 0);
+        check(wheelDrop.snapshot(1750,80).speed==10, "stale high GPS cannot resume display");
+        check(wheelDrop.snapshot(3140,80).speed==33, "expired wheel reading falls back to GPS");
+        Ride gradualBrake = movingBrakeFixture(true, false);
+        gradualBrake.wheelReading(24, 1560, 1540);
+        gradualBrake.wheelReading(23, 1750, 1720);
+        check(gradualBrake.snapshot(1750,80).speed==36, "wheel data in capped range cannot override GPS");
+        gradualBrake.wheelReading(22, 2000, 1970);
+        check(gradualBrake.snapshot(2000,80).speed==22, "gradual wheel deceleration wins without IMU");
         Ride.AccelerationDisplayFilter gauge = new Ride.AccelerationDisplayFilter();
         long sample = 0;
         for (int i = 0; i < 60; i++) {

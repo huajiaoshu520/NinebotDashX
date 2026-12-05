@@ -270,11 +270,16 @@ public final class MainActivity extends Activity {
         for(int i=0;i<limits.length;i++){limits[i]=Dashboard.LIMITS[i]+" km/h";if(prefs.getInt("scale",80)==Dashboard.LIMITS[i])current=i;}
         Spinner scale=new Spinner(this);scale.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,limits));root.addView(scale);scale.setSelection(current);scale.setOnItemSelectedListener(listener(i->prefs.edit().putInt("scale",Dashboard.LIMITS[i]).apply()));
         addLivePowerSettings();
-        button("为当前主题选择照片或视频", v -> chooseWallpaper(false));
-        button("恢复当前主题默认壁纸", v -> clearWallpaper(false));
+        boolean supportsWallpaper = Dashboard.supportsWallpaper(Dashboard.selectedId(this, prefs));
+        if (supportsWallpaper) {
+            button("为当前主题选择照片或视频", v -> chooseWallpaper(false));
+            button("恢复当前主题默认壁纸", v -> clearWallpaper(false));
+        }
         addNOSEffectSetting();
-        button("选择当前主题的氮气释放壁纸", v -> chooseWallpaper(true));
-        button("清除当前主题的氮气释放壁纸", v -> clearWallpaper(true));
+        if (supportsWallpaper) {
+            button("选择当前主题的氮气释放壁纸", v -> chooseWallpaper(true));
+            button("清除当前主题的氮气释放壁纸", v -> clearWallpaper(true));
+        }
         option("精准续航通道（按车型支持）","precise",false).setOnCheckedChangeListener((b,on)->{prefs.edit().putBoolean("precise",on).apply();synchronized(RideService.ride){RideService.ride.rangeAt=-1;}});
         option("仪表重新上电后重投","reconnect",true);
         label("应用更新",18);
@@ -295,7 +300,9 @@ public final class MainActivity extends Activity {
     }
 
     private void chooseWallpaper(boolean nos) {
-        wallTheme = Dashboard.selectedId(this, prefs);
+        String target = Dashboard.selectedId(this, prefs);
+        if (!Dashboard.supportsWallpaper(target)) return;
+        wallTheme = target;
         wallNOS = nos;
         Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
             .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"})

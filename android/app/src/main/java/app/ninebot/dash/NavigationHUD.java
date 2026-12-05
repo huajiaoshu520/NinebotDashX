@@ -146,22 +146,24 @@ final class NavigationHUD {
     }
     private void drawMap(Canvas c, RideNavigation.Frame f, Ride r, RideNavigation nav, Rect bounds, boolean fullMap) {
         boolean simple=nav.simple();c.save();c.clipRect(bounds);
-        float cx = fullMap ? bounds.left + bounds.width() * .62f : 117;
-        float cy = fullMap ? bounds.top + bounds.height() * .64f : 205;
+        float cx = fullMap ? bounds.left + bounds.width() * .58f : 117;
+        float cy = fullMap ? bounds.top + bounds.height() * .6895f : 205;
         if(fullMap || !simple || !f.active){
             double heading=r.demo?r.heading:nav.travelDegrees(Math.toDegrees(f.bearing));
             float rotation=nav.headingUp()?(float)heading:0;
             c.save();c.translate(cx,cy);if(nav.mapMode()==RideNavigation.PERSPECTIVE)c.concat(pitchMatrix);c.rotate(-rotation);
-            if (fullMap) {
-                float zoom = Math.max(bounds.width(), bounds.height()) / 370f;
-                c.scale(zoom, zoom);
-            }
             RideNavigation.Tile tile=nav.tile;
             if(tile!=null && tile.wide!=fullMap)tile=null;
             double mpp=Math.max(.15,Math.cos(Math.toRadians(f.center.lat))*(tile!=null && tile.baidu ? 1 : 1.19432857)) * (fullMap ? 2 : 1);
+            if (fullMap) {
+                float cover = Math.max(bounds.width() / 848f, bounds.bottom / 480f);
+                double targetMpp = r.speed >= 35 ? 2.1 : 1.6;
+                float zoom = (float)(1.48 * cover * Math.min(2.2, Math.max(.65, mpp / targetMpp)));
+                c.scale(zoom, zoom);
+            }
             if((fullMap||nav.streets())&&tile!=null&&tile.center.meters(f.center)<170){
                 float x=(float)(tile.center.east(f.center)/mpp),y=(float)(-tile.center.north(f.center)/mpp);
-                p.setColorFilter(fullMap ? null : darkMap);p.setColor(WHITE);p.setStyle(Paint.Style.FILL);c.drawBitmap(tile.image,null,new RectF(x-256,y-256,x+256,y+256),p);p.setColorFilter(null);
+                p.setColorFilter(fullMap ? null : darkMap);p.setColor(WHITE);p.setStyle(Paint.Style.FILL);c.drawBitmap(tile.image,null,new RectF(x-tile.image.getWidth()/2f,y-tile.image.getHeight()/2f,x+tile.image.getWidth()/2f,y+tile.image.getHeight()/2f),p);p.setColorFilter(null);
             }else if(!fullMap){
                 p.setColor(0xff103945);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f);
                 for(int rad:new int[]{44,85})c.drawArc(-rad,-rad,rad,rad,208,124,false,p);
@@ -176,9 +178,25 @@ final class NavigationHUD {
             for(int width:new int[]{8,4,1}){p.setStrokeWidth(width);p.setColor(width==8?0x6622cfe8:width==4?CYAN:WHITE);c.drawPath(route,p);}
             c.restore();
             if(tile!=null && tile.baidu && tile.center.meters(f.center)<170)text(c,"© 百度地图",fullMap ? bounds.right - 112 : 16,fullMap ? bounds.bottom - 20 : 222,100,10,DIM,0,false);
-            positionMarker(c,cx,cy,heading-rotation);
+            if (fullMap) {
+                float scale = Math.max(.72f, 1.48f * Math.max(bounds.width() / 848f, bounds.bottom / 480f) * .82f);
+                p.setStyle(Paint.Style.FILL); p.setColor(0x261677ff); c.drawCircle(cx,cy,32*scale,p);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f*scale); p.setColor(0x471677ff); c.drawCircle(cx,cy,32*scale,p);
+                p.setStyle(Paint.Style.FILL); p.setColor(0x330e1a2e); c.drawCircle(cx,cy+2*scale,16.5f*scale,p);
+                p.setColor(WHITE); c.drawCircle(cx,cy,15.5f*scale,p);
+                c.save(); c.translate(cx,cy); c.rotate((float)(heading-rotation)); c.scale(scale,scale);
+                fill(c,polygon(0,-10.2f,7.6f,7.2f,0,3.4f,-7.6f,7.2f),0xff1677ff);
+                c.restore();
+                float compassX = bounds.right-40*scale, compassY = bounds.top+bounds.height()*.829f;
+                p.setColor(WHITE); c.drawCircle(compassX,compassY,13*scale,p);
+                text(c,"N",compassX-6*scale,compassY-25*scale,12*scale,10*scale,0xffe04450,.5f,false);
+                c.save(); c.translate(compassX,compassY); c.rotate(-rotation); c.scale(scale,scale);
+                fill(c,polygon(0,-8,-2.6f,0,2.6f,0),0xffe04450);
+                fill(c,polygon(0,7,-2.6f,0,2.6f,0),DIM);
+                c.restore();
+            } else positionMarker(c,cx,cy,heading-rotation);
             double north=Math.toRadians(rotation);
-            text(c,"N",cx-6-70*(float)Math.sin(north),cy-6-70*(float)Math.cos(north),13,10,0xffff6576,.5f,false);
+            if (!fullMap) text(c,"N",cx-6-70*(float)Math.sin(north),cy-6-70*(float)Math.cos(north),13,10,0xffff6576,.5f,false);
         }
         if (fullMap) {
             c.restore();

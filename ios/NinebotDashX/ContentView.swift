@@ -107,7 +107,7 @@ struct ContentView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("仪表主题")
             .accessibilityValue(controller.selectedThemeTitle)
-            WallpaperControl()
+            if controller.supportsThemeWallpaper { WallpaperControl() }
         }
         .homeTile(verticalPadding: 4)
     }

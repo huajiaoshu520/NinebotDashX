@@ -28,24 +28,25 @@ extension DownloadedVectorTheme {
         let sy = work.height / 432
         guard sx > 0, sy > 0 else { return }
 
+        let fullMap = usesFullMap(id: id)
         canvas.fillRect(rect: DashRect(x: 0, y: 0, width: context.screen.width, height: context.screen.height),
-                        color: rgba(0, 0, 0))
+                        color: fullMap ? rgba(228, 230, 218) : rgba(0, 0, 0))
         canvas.save()
         defer { canvas.restore() }
-        let fullMap = usesFullMap(id: id)
         let frame = DrawFrame(canvas: canvas, paths: paths, context: context, stage: stage, left: left, scaleX: sx, fullMap: fullMap)
         if schema == 3 {
             canvas.save()
-            canvas.clipRect(rect: DashRect(x: 0, y: context.screen.topInset, width: context.screen.width,
-                                           height: context.screen.height - context.screen.topInset))
+            if !fullMap {
+                canvas.clipRect(rect: DashRect(x: 0, y: context.screen.topInset, width: context.screen.width,
+                                               height: context.screen.height - context.screen.topInset))
+            }
             canvas.scale(sx: context.screen.width / 848, sy: context.screen.height / 480)
             for op in background { frame.draw(op) }
             canvas.restore()
         }
         if fullMap && stage.navSlot.isVisible {
             let screen = context.screen
-            canvas.drawNavigation(in: DashRect(x: 0, y: screen.topInset, width: screen.width,
-                                               height: screen.height - screen.topInset), alpha: stage.navSlot.alpha)
+            canvas.drawNavigation(in: DashRect(x: 0, y: 0, width: screen.width, height: screen.height), alpha: stage.navSlot.alpha)
         }
         canvas.clipOutKeepouts()
         if schema == 2 && !canvas.hasWallpaper {
@@ -59,7 +60,10 @@ extension DownloadedVectorTheme {
         canvas.translate(dx: left, dy: work.y - 48 * sy)
         canvas.scale(sx: sx, sy: sy)
         for op in layers { frame.draw(op) }
-        if fullMap { frame.drawMapHeading() }
+        if fullMap, layers.contains(where: {
+            if case .value(.loadLabel, _, _, _, _, _) = $0 { return true }
+            return false
+        }) { frame.drawMapHeading() }
         canvas.restore()
         guard !fullMap else { return }
         if let navigationFrame, stage.navSlot.isVisible {
@@ -236,7 +240,7 @@ private struct DrawFrame {
     private func value(for key: DownloadedVectorTheme.ValueKey) -> String? {
         let s = context.s
         switch key {
-        case .duration: return fullMap ? s.timestamp.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)) : s.formattedDuration
+        case .duration: return s.formattedDuration
         case .peak, .peakKm:
             let peak = validSpeed ? max(s.speedKmh, s.maxSpeedKmh) : s.maxSpeedKmh
             let number = peak > 0 || validSpeed ? fmt1(peak) : "--"
@@ -300,7 +304,7 @@ private struct DrawFrame {
         let degrees = s.headingDegrees
         let label = (s.hasGPSFix || s.isSimulated) && degrees.isFinite
             ? "\(s.compassLabel) \(fmtDeg3((degrees.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)))°" : "—"
-        drawText(label, x: 19, y: 245, size: 22, color: rgba(20, 36, 59), align: .left, skew: 0)
+        drawText(label, x: 18, y: 256, size: 22, color: rgba(20, 36, 59), align: .left, skew: 0)
     }
 
     private func drawSpeed(_ box: CGRect, color: DashColor, digits: [Int], advance: Double, tail: Double,

@@ -92,6 +92,8 @@ final class DashboardController: ObservableObject {
         renderPreviewNow()
     }
 
+    var supportsThemeWallpaper: Bool { selectedDownloadedTheme?.id != "puremap" }
+
     func wallpaperTarget(for slot: ThemeWallpaperSlot) -> ThemeWallpaperTarget {
         ThemeWallpaperTarget(theme: selectedWallpaperTheme, slot: slot)
     }
@@ -205,7 +207,8 @@ final class DashboardController: ObservableObject {
         return styles[theme.rawValue]?.wallpaperGIF.map { resourceStore.directory.appendingPathComponent($0 + ".gif") }
     }
     private func wallpaperFrame(at uptime: TimeInterval, nosReleaseStartedAt: TimeInterval?) -> UIImage? {
-        wallpapers.frame(for: selectedWallpaperTheme, at: uptime, nosReleaseStartedAt: nosReleaseStartedAt)
+        guard supportsThemeWallpaper else { return nil }
+        return wallpapers.frame(for: selectedWallpaperTheme, at: uptime, nosReleaseStartedAt: nosReleaseStartedAt)
             ?? downloadedWallpaper.frame(resourceGIF, at: uptime)
     }
     @Published private(set) var pendingWallpapers: [ThemeWallpaperTarget: UUID] = [:]
@@ -853,7 +856,7 @@ final class DashboardController: ObservableObject {
         let normalWallpaper = wallpaperTarget(for: .normal)
         let sendVideo = streaming && !waitingForPower && (streamer.state == .streaming || streamer.state == .waitingReply)
         let wantsPreview = canPreview && (isWarpTheme ? warpPreviewTimer == nil :
-            (wallpapers.isAnimated(normalWallpaper) || resourceGIF != nil || uptime - lastPreviewAt >= previewInterval))
+            ((supportsThemeWallpaper && wallpapers.isAnimated(normalWallpaper)) || resourceGIF != nil || uptime - lastPreviewAt >= previewInterval))
         requestFrame(preview: wantsPreview, video: sendVideo, at: uptime)
     }
 
@@ -902,7 +905,7 @@ final class DashboardController: ObservableObject {
             frame.timestamp = animationClockOrigin.addingTimeInterval(uptime)
             frame.nosGlowIntensity = NOSGlowPulse.intensity(at: uptime, since: nosStart)
         }
-        let hasNitroWallpaper = wallpapers.image(for: wallpaperTarget(for: .nos)) != nil
+        let hasNitroWallpaper = supportsThemeWallpaper && wallpapers.image(for: wallpaperTarget(for: .nos)) != nil
         if hasNitroWallpaper {
             frame.nosGlowIntensity = 0
         }
@@ -991,6 +994,7 @@ final class DashboardController: ObservableObject {
     }
 
     func importWallpaper(_ provider: NSItemProvider, for target: ThemeWallpaperTarget) {
+        if case .downloaded("puremap") = target.theme { return }
         let request = UUID()
         pendingWallpapers[target] = request
         WallpaperPickerImport.load(provider) { [weak self] result in

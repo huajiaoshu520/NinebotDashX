@@ -32,7 +32,7 @@ enum DashboardTheme: String, CaseIterable, Identifiable {
         let fullMap: Bool
         if case .vector(let id, _, let theme)? = storeDrawing {
             fullMap = theme.usesFullMap(id: id)
-            reservesStatusRow = theme.schema == 3
+            reservesStatusRow = theme.schema == 3 && !fullMap
         } else {
             reservesStatusRow = false
             fullMap = false

@@ -152,7 +152,7 @@ extension RidePanel {
     private func navMap(_ f: GuidanceFrame, viewport: CGRect = GuidanceFrame.mapRect, fullMap: Bool = false) {
         let ctx = c.ctx
         ctx.saveGState(); ctx.clip(to:viewport); defer { ctx.restoreGState() }
-        let center = fullMap ? CGPoint(x: viewport.minX + viewport.width * 0.62, y: viewport.minY + viewport.height * 0.64)
+        let center = fullMap ? CGPoint(x: viewport.minX + viewport.width * 0.58, y: viewport.minY + viewport.height * 0.6895)
                              : CGPoint(x: 117, y: 205)
         if fullMap || !f.simple || !f.active {
             let angle = f.mapAngle
@@ -162,11 +162,14 @@ extension RidePanel {
             if let first = f.line.first { route.move(to:xy(first)); for point in f.line.dropFirst() { route.addLine(to:xy(point)) } }
             drawGround(pitched: f.mapMode == .perspective, anchor: center, bearing: angle) {
                 if fullMap {
-                    let zoom = max(viewport.width, viewport.height) / 370
+                    let coverScale = max(viewport.width / 848, CGFloat(c.size.height) / 480)
+                    let targetMpp = s.speedKph >= 35 ? 2.1 : 1.6
+                    let zoom = 1.48 * coverScale * min(2.2, max(0.65, scale / targetMpp))
                     ctx.scaleBy(x: zoom, y: zoom)
                 }
                 if let image = f.image, let origin = f.imageCenter, origin.meters(to:f.center)<170 {
-                    let p = xy(origin); image.draw(in:.init(x:p.x-256,y:p.y-256,width:512,height:512))
+                    let p = xy(origin), width = image.size.width, height = image.size.height
+                    image.draw(in: CGRect(x: p.x - width / 2, y: p.y - height / 2, width: width, height: height))
                 } else if !fullMap {
                     for r:CGFloat in [44,85] { arc(0,0,r,298,422,rgb(0x103945),1.5) }
                     stroke([(-100,0),(100,0)],rgb(0x103945)); stroke([(0,-150),(0,90)],rgb(0x103945))
@@ -177,6 +180,29 @@ extension RidePanel {
             }
             if f.baiduMap, f.image != nil, let origin = f.imageCenter, origin.meters(to:f.center)<170 {
                 type("© 百度地图", fullMap ? viewport.maxX - 112 : 16, fullMap ? viewport.maxY - 20 : 222, 100, 10, muted)
+            }
+            if fullMap {
+                let scale = max(0.72, 1.48 * max(viewport.width / 848, CGFloat(c.size.height) / 480) * 0.82)
+                let x = center.x, y = center.y, blue = rgb(0x1677ff)
+                dot(x, y, 32 * scale, blue.withAlphaComponent(0.15))
+                arc(x, y, 32 * scale, 0, 360, blue.withAlphaComponent(0.28), 1.5 * scale)
+                dot(x, y + 2 * scale, 16.5 * scale, rgb(0x0e1a2e).withAlphaComponent(0.20))
+                dot(x, y, 15.5 * scale, .white)
+                ctx.saveGState()
+                ctx.translateBy(x: x, y: y)
+                ctx.rotate(by: f.travelAngle - angle)
+                poly([(0,-10.2 * scale),(7.6 * scale,7.2 * scale),(0,3.4 * scale),(-7.6 * scale,7.2 * scale)], blue)
+                ctx.restoreGState()
+                let compass = CGPoint(x: viewport.maxX - 40 * scale, y: viewport.minY + viewport.height * 0.829)
+                dot(compass.x, compass.y, 13 * scale, .white)
+                type("N", compass.x - 6 * scale, compass.y - 25 * scale, 12 * scale, 10 * scale, rgb(0xe04450), .center)
+                ctx.saveGState()
+                ctx.translateBy(x: compass.x, y: compass.y)
+                ctx.rotate(by: -angle)
+                poly([(0,-8 * scale),(-2.6 * scale,0),(2.6 * scale,0)], rgb(0xe04450))
+                poly([(0,7 * scale),(-2.6 * scale,0),(2.6 * scale,0)], muted)
+                ctx.restoreGState()
+                return
             }
             positionMarker(at:center, angle:f.travelAngle-angle)
             let north = angle

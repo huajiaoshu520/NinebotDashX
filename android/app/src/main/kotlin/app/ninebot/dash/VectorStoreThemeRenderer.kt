@@ -58,14 +58,14 @@ internal object VectorStoreThemeRenderer {
         val bounds = DashRect(0.0, 0.0, screen.width, screen.height)
         val authoredBackdrop = theme.schema == 3
         val frame = Frame(canvas, theme, ctx, stage, left, sx, hasNOSWallpaper, fullMap)
-        canvas.fillRect(bounds, BLACK)
+        canvas.fillRect(bounds, if (fullMap) DashColor(228.0, 230.0, 218.0) else BLACK)
         canvas.save()
         try {
             if (authoredBackdrop) {
                 // The OEM status row stays clear, while the theme's lighting follows its own artwork.
                 canvas.save()
                 try {
-                    canvas.clipRect(DashRect(0.0, screen.topInset, screen.width, screen.height - screen.topInset))
+                    if (!fullMap) canvas.clipRect(DashRect(0.0, screen.topInset, screen.width, screen.height - screen.topInset))
                     if (canvas.hasWallpaper) canvas.drawWallpaper()
                     canvas.scale(screen.width / DESIGN_WIDTH, screen.height / DESIGN_HEIGHT)
                     frame.replay(theme.background)
@@ -74,8 +74,7 @@ internal object VectorStoreThemeRenderer {
                 }
             }
             if (fullMap) {
-                val viewport = DashRect(0.0, screen.topInset, screen.width, screen.height - screen.topInset)
-                drawNavViewportWidget(canvas, stage.navSlot.copy(rect = viewport), 0.0)
+                drawNavViewportWidget(canvas, stage.navSlot.copy(rect = bounds), 0.0)
             }
             canvas.clipOutNinebotKeepouts()
             if (!authoredBackdrop) {
@@ -97,7 +96,9 @@ internal object VectorStoreThemeRenderer {
                 canvas.translate(left, work.y - DESIGN_TOP * sy)
                 canvas.scale(sx, sy)
                 frame.replay(theme.layers)
-                if (fullMap) frame.drawMapHeading()
+                if (fullMap && theme.layers.any { it is VectorStoreTheme.Reading && it.key == VectorStoreTheme.Value.LOAD_LABEL }) {
+                    frame.drawMapHeading()
+                }
             } finally {
                 canvas.restore()
             }
@@ -232,7 +233,7 @@ internal object VectorStoreThemeRenderer {
         private fun reading(op: VectorStoreTheme.Reading) {
             val tires = s.tirePressure
             val value = when (op.key) {
-                VectorStoreTheme.Value.DURATION -> if (fullMap) String.format(java.util.Locale.ROOT, "%tH:%tM", s.timestampMs, s.timestampMs) else s.formattedDuration
+                VectorStoreTheme.Value.DURATION -> s.formattedDuration
                 VectorStoreTheme.Value.PEAK -> peak()
                 VectorStoreTheme.Value.PEAK_KM -> peak() + " km/h"
                 VectorStoreTheme.Value.DISTANCE -> fmt1(s.tripDistanceKm) + " km"
@@ -313,7 +314,7 @@ internal object VectorStoreThemeRenderer {
                 val normalized = ((degrees % 360) + 360) % 360
                 "${s.compassLabel} ${com.zyfzsi.ninebotdash.renderer.fmtDeg3(normalized)}°"
             } else "—"
-            text(label, 19.0, 245.0, 22.0, DashColor(20.0, 36.0, 59.0), DashTextAlign.LEFT, 0.0)
+            text(label, 18.0, 256.0, 22.0, DashColor(20.0, 36.0, 59.0), DashTextAlign.LEFT, 0.0)
         }
 
         private fun speed(op: VectorStoreTheme.Speed) {
