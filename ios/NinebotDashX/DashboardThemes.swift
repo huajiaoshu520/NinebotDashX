@@ -307,8 +307,10 @@ struct RidePanel {
             stroke([(frame.minX,y),(frame.maxX,y)],muted.withAlphaComponent(0.22)); c.ctx.restoreGState()
         }
         guard points.count > 1 else { return }
-        let p = points.enumerated().map { i,v in
-            (frame.maxX-CGFloat(points.count-1-i)*frame.width/35,frame.maxY-min(1,max(0,v/Double(top)))*frame.height)
+        let p = points.enumerated().map { index, speed -> (CGFloat, CGFloat) in
+            let fraction = CGFloat(min(1, max(0, speed / Double(top))))
+            let x = frame.maxX - CGFloat(points.count - 1 - index) * frame.width / 35
+            return (x, frame.maxY - fraction * frame.height)
         }
         if let a = p.first, let b = p.last {
             gradient(path(p+[(b.0,frame.maxY),(a.0,frame.maxY)]),CGPoint(x:0,y:frame.minY),CGPoint(x:0,y:frame.maxY),[ink.withAlphaComponent(0.3),ink.withAlphaComponent(0.02)])
