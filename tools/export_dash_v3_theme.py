@@ -1,0 +1,125 @@
+"""Vector recipes for reviewed Dash themes on the existing DashX V3 runtime."""
+
+
+from __future__ import annotations
+from hashlib import sha256
+
+from .dash_theme_source import UpstreamTheme
+
+
+SOURCES = {
+    "aurorachord": ("AuroraChordTheme.swift", "a3bb20cbe836425ec50c44d04aac10678f1b67528fd4d2348c2f55c94838ac4a"),
+    "puremap": ("PureMapTheme.swift", "4b830e38400e72e9f1883dd67b4ce4cdd94cb81e69bde38e865287a1ae38be02"),
+}
+
+
+def polygon(paths, points):
+    paths.append([["M", *points[0]], *[["L", *point] for point in points[1:]], ["Z"]])
+    return len(paths) - 1
+
+
+def speed_glyphs(paths):
+    rectangles = (
+        (8, 0, 44, 10), (52, 7, 11, 34), (52, 48, 11, 34), (8, 79, 44, 10),
+        (0, 48, 11, 34), (0, 7, 11, 34), (8, 39, 44, 10),
+    )
+    digits = []
+    for segments in ("012345", "12", "01643", "01623", "5612", "05623", "056423", "012", "0123456", "015623"):
+        glyph = []
+        for segment in segments:
+            x, y, w, h = rectangles[int(segment)]
+            glyph.extend([["M", x, y], ["L", x+w, y], ["L", x+w, y+h], ["L", x, y+h], ["Z"]])
+        paths.append(glyph)
+        digits.append(len(paths) - 1)
+    return digits
+
+
+def value(key, x, y, size, color, width, align="left"):
+    return ["value", key, x, y, size, color, align, 0, width, 0.65, 0]
+
+
+def caption(label, x, y, size, color):
+    return ["text", label, x, y, size, color, "left", 0]
+
+
+def aurora(paths, digits):
+    white = [232, 251, 255, 1]
+    muted = [140, 184, 211, 1]
+    mint = [71, 230, 194, 1]
+    background = [["rect", [0, 48, 848, 432], [6, 13, 27, 1]]]
+    for offset, blue in ((0, 127), (32, 101), (67, 83)):
+        paths.append([["M", 0, 238+offset], ["Q", 180, 305+offset, 400, 233+offset], ["Q", 620, 170+offset, 848, 244+offset],
+                      ["L", 848, 480], ["L", 0, 480], ["Z"]])
+        layer = len(paths) - 1
+        background.append(["paintLinear", layer, 0, 215+offset, 0, 458, [
+            [0, [[34, blue, 179, 0.54], [33, 157, 131, 0.64], [130, 48, 129, 0.66]]],
+            [1, [[6, 14, 32, 0.14], [6, 22, 25, 0.14], [29, 10, 28, 0.14]]],
+        ]])
+    layers = [
+        value("duration", 32, 91, 22, white, 120),
+        ["speed", [56, 119, 270, 132], white, digits, 63, 89, 1, 7, 8],
+        caption("km/h", 151, 274, 17, muted),
+        ["line", 47, 300, 542, 300, 1, muted],
+        ["power", 493, 326, 33, white, 0],
+        caption("单程", 36, 363, 14, muted), value("distance", 86, 365, 24, white, 127),
+        caption("续航", 237, 363, 14, muted), value("range", 283, 365, 23, white, 130),
+        value("batteryPercent", 443, 365, 23, mint, 93),
+        ["batteryBar", [443, 380, 141, 4], mint, [51, 74, 95, 1]],
+        ["tires", [32, 407, 308, 20], muted],
+        ["nosBar", [368, 408, 177, 5], 563, 411, 12, mint, muted],
+    ]
+    return background, layers, [610, 274, 210, 179]
+
+
+def pure_map(paths, digits):
+    white = [250, 250, 245, 1]
+    ink = [20, 36, 59, 1]
+    green = [15, 133, 94, 1]
+    blue = [28, 112, 223, 1]
+    background = [["rect", [0, 48, 848, 432], [228, 230, 218, 1]]]
+    park = polygon(paths, [(327, 97), (398, 49), (510, 140), (442, 206)])
+    river = polygon(paths, [(611, 48), (645, 48), (848, 184), (848, 221)])
+    background.extend([["path", park, [178, 217, 174, 1]], ["path", river, [148, 202, 235, 1]]])
+    for x in range(252, 852, 91):
+        background.append(["line", x-140, 48, x+260, 480, 12, [250, 249, 243, 1]])
+    for y in range(96, 541, 72):
+        background.append(["line", 252, y, 827, y-218, 12, [250, 249, 243, 1]])
+    layers = [
+        ["rect", [18, 61, 246, 391], white],
+        value("duration", 32, 91, 20, ink, 112),
+        ["speed", [31, 111, 172, 90], ink, digits, 63, 89, 1, 7, 8],
+        caption("km/h", 204, 212, 14, ink),
+        ["line", 32, 232, 246, 232, 2, blue],
+        caption("单程", 32, 261, 13, ink), value("distance", 98, 263, 20, ink, 143),
+        ["power", 228, 296, 24, ink, 0],
+        ["tires", [32, 321, 200, 20], ink],
+        value("batteryPercent", 32, 372, 25, green, 100),
+        value("range", 129, 370, 19, ink, 113),
+        ["batteryBar", [32, 386, 210, 5], green, [195, 212, 200, 1]],
+        ["nosBar", [32, 414, 142, 5], 188, 418, 12, blue, ink],
+    ]
+    return background, layers, [285, 64, 316, 374]
+
+
+def export_v3_theme(theme: UpstreamTheme, revision: str, modified: str) -> dict | None:
+    approved = SOURCES.get(theme.id)
+    if approved is None:
+        return None
+    filename, digest = approved
+    path = f"Sources/NinebotDashCore/Themes/{filename}"
+    if theme.relative_path != path or sha256(theme.source.encode("utf-8")).hexdigest() != digest:
+        raise ValueError(f"upstream {theme.id} drawing changed and needs export adaptation")
+    paths = []
+    digits = speed_glyphs(paths)
+    draw = aurora if theme.id == "aurorachord" else pure_map
+    background, layers, navigation_frame = draw(paths, digits)
+    return {
+        "schema": 3, "id": theme.id, "title": theme.name, "subtitle": theme.short_tag or theme.subtitle[:100],
+        "paths": paths, "background": background, "layers": layers, "navigation": True,
+        "navigationFrame": navigation_frame,
+        "attribution": {
+            "author": theme.author, "authorUrl": theme.author_url,
+            "sourceUrl": f"https://github.com/zyfzsi/NinebotDash/blob/{revision}/{path}",
+            "modified": modified,
+        },
+    }

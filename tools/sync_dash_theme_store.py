@@ -15,6 +15,7 @@ from urllib.parse import quote
 
 from .dash_theme_source import UpstreamTheme, discover_themes, verify_license
 from .export_dash_vector_theme import export_theme
+from .export_dash_v3_theme import export_v3_theme
 from .theme_store import (
     MAX_VECTOR_BYTES, SOURCE_ROOT, STORE_DIRECTORIES, encode, generate, read_json, same_bytes, validate_bundle,
     write_atomically,
@@ -191,8 +192,10 @@ def sync(upstream: Path, tag: str, stores: list[tuple[str, Path, Path]], approve
         if theme.id in BUILT_IN:
             continue
         vector = None
+        vector_v3 = None
         vector_problem = None
         try:
+            vector_v3 = export_v3_theme(theme, revision, modified)
             vector = export_theme(theme, revision)
         except (ValueError, KeyError, IndexError) as error:
             vector_problem = str(error)
@@ -208,6 +211,9 @@ def sync(upstream: Path, tag: str, stores: list[tuple[str, Path, Path]], approve
                     has_v3 = True
                 except (OSError, ValueError, RecursionError) as error:
                     report["needs_adaptation"].append({**status, "schema": 3, "reason": str(error)})
+            elif vector_v3 is not None:
+                stage_vector(v3_target, validate_bundle(vector_v3, theme.relative_path), status)
+                has_v3 = True
             elif has_v3:
                 report["existing"].append({**status, "schema": 3})
 
