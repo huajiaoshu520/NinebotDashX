@@ -9,8 +9,8 @@ android {
         applicationId 'app.ninebot.dash'
         minSdk 26
         targetSdk 34
-        versionCode 38
-        versionName '0.4.28'
+        versionCode 39
+        versionName '0.4.29'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
