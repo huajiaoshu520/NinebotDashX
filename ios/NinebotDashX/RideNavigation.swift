@@ -58,6 +58,9 @@ import SwiftUI
         return MKCoordinateRegion(center: fix.coordinate, latitudinalMeters: 45_000, longitudinalMeters: 45_000)
     }
     var mode: Int { car ? 2 : bike ? 1 : 0 }
+    var prefersLightBasemap = false {
+        didSet { if oldValue != prefersLightBasemap { resetBasemaps() } }
+    }
     private var rawFix: CLLocation?
     private var cruiser: MKMapSnapshotter?
     private var cruiseSnapshot: MKMapSnapshotter.Snapshot?
@@ -109,9 +112,9 @@ import SwiftUI
             if abs((cameraHeading - snapshotHeading).remainder(dividingBy: 360)) < 12 { return }
         }
         let options = MKMapSnapshotter.Options()
-        options.size = GuidanceFrame.mapRect.size
+        options.size = prefersLightBasemap ? CGSize(width: 848, height: 432) : GuidanceFrame.mapRect.size
         options.scale = 1
-        options.traitCollection = UITraitCollection(userInterfaceStyle: .dark)
+        options.traitCollection = UITraitCollection(userInterfaceStyle: prefersLightBasemap ? .light : .dark)
         options.region = MKCoordinateRegion(center: fix.coordinate,
             latitudinalMeters: 360, longitudinalMeters: 360)
         let degrees = cameraHeading
@@ -363,7 +366,7 @@ import SwiftUI
     }
     private func updateMap() {
         guard enabled, !car, hasKey, latest != nil, frame.active || ridingCruiseMapVisible,
-              streets && !(simple && frame.active), !frame.arrived, mapTask == nil,
+              (prefersLightBasemap || (streets && !(simple && frame.active))), !frame.arrived, mapTask == nil,
               Date().timeIntervalSince(lastMap) > (tileUnavailable ? 30 : 12) else { return }
         let center = frame.center
         if let previous = frame.imageCenter, previous.meters(to:center)<115 { return }
@@ -372,7 +375,7 @@ import SwiftUI
             defer { if !Task.isCancelled { mapTask = nil } }
             let bytes = try? await data(provider.tile(at:center))
             guard !Task.isCancelled else { return }
-            guard let bytes, let img = darkTile(bytes) else { tileUnavailable = true; return }
+            guard let bytes, let img = prefersLightBasemap ? UIImage(data: bytes) : darkTile(bytes) else { tileUnavailable = true; return }
             tileUnavailable = false
             frame.image = img; frame.imageCenter = center; frame.baiduMap = provider == .baidu
         }

@@ -344,7 +344,12 @@ final class RideNavigation {
     }
     private void updateMap() {
         long now=SystemClock.elapsedRealtime();
-        if(!enabled()||car()||!hasKey()||latest==null||(!frame.active&&!Dashboard.selectedUsesMap(context, prefs))||!streets()||frame.arrived||(simple()&&frame.active)||loadingMap||now-lastMap<12000)return;
+        if (!enabled() || car() || !hasKey() || latest == null || frame.arrived || loadingMap || now-lastMap<12000) return;
+        ThemeStore.Installed selected = Dashboard.selectedStoreTheme(context, prefs);
+        boolean fullMap = selected != null && VectorStoreThemeRenderer.usesFullMap(
+            selected.getEntry().getId(), selected.getTheme().getVector());
+        if ((!frame.active && !Dashboard.selectedUsesMap(context, prefs))
+            || (!fullMap && (!streets() || (simple() && frame.active)))) return;
         RideRoute.Point center=frame.center;
         if(tile!=null&&tile.center.meters(center)<115)return;
         loadingMap=true;lastMap=now;int id=++tileID;
@@ -355,7 +360,7 @@ final class RideNavigation {
             try { byte[] bytes=fetch(source,token,source.tile(center));
                 image=BitmapFactory.decodeByteArray(bytes,0,bytes.length); }catch(Exception ignored){}
             Bitmap result=image;
-            main.post(()->{if(id!=tileID)return;loadingMap=false;if(result!=null&&!(simple()&&frame.active))tile=new Tile(center,result,source==NavigationProvider.BAIDU);});
+            main.post(()->{if(id!=tileID)return;loadingMap=false;if(result!=null&&(fullMap||!(simple()&&frame.active)))tile=new Tile(center,result,source==NavigationProvider.BAIDU);});
         });
     }
 }

@@ -32,7 +32,8 @@ extension DownloadedVectorTheme {
                         color: rgba(0, 0, 0))
         canvas.save()
         defer { canvas.restore() }
-        let frame = DrawFrame(canvas: canvas, paths: paths, context: context, stage: stage, left: left, scaleX: sx)
+        let fullMap = usesFullMap(id: id)
+        let frame = DrawFrame(canvas: canvas, paths: paths, context: context, stage: stage, left: left, scaleX: sx, fullMap: fullMap)
         if schema == 3 {
             canvas.save()
             canvas.clipRect(rect: DashRect(x: 0, y: context.screen.topInset, width: context.screen.width,
@@ -41,7 +42,6 @@ extension DownloadedVectorTheme {
             for op in background { frame.draw(op) }
             canvas.restore()
         }
-        let fullMap = usesFullMap(id: id)
         if fullMap && stage.navSlot.isVisible {
             let screen = context.screen
             canvas.drawNavigation(in: DashRect(x: 0, y: screen.topInset, width: screen.width,
@@ -92,6 +92,7 @@ private struct DrawFrame {
     let stage: ResponsiveStage
     let left: Double
     let scaleX: Double
+    let fullMap: Bool
 
     private var validSpeed: Bool {
         let s = context.s
@@ -137,7 +138,7 @@ private struct DrawFrame {
         case let .tires(box, color):
             let palette = DashThemePalette(isDark: true, bgPrimary: rgba(0, 0, 0), surfaceFill: rgba(0, 0, 0),
                                            surfaceStroke: color.ink, trackFill: rgba(0, 0, 0),
-                                           textPrimary: rgba(255, 252, 235), textSecondary: color.ink, textMuted: color.ink,
+                                           textPrimary: fullMap ? color.ink : rgba(255, 252, 235), textSecondary: color.ink, textMuted: color.ink,
                                            accentPrimary: rgba(129, 239, 181), accentSecondary: color.ink,
                                            accentWarn: rgba(255, 187, 64), accentDanger: rgba(255, 75, 70),
                                            accentRegen: rgba(129, 239, 181))
@@ -296,8 +297,8 @@ private struct DrawFrame {
     private func drawSpeed(_ box: CGRect, color: DashColor, digits: [Int], advance: Double, tail: Double,
                            stretch: Double, leftGap: Double, rightGap: Double) {
         let dock = stage.navSlot.rect
-        let from = stage.navDockedLeft ? max(box.minX, (dock.maxX - left) / scaleX + leftGap) : box.minX
-        let to = stage.navDockedLeft ? box.maxX : min(box.maxX, (dock.minX - left) / scaleX - rightGap)
+        let from = !fullMap && stage.navDockedLeft ? max(box.minX, (dock.maxX - left) / scaleX + leftGap) : box.minX
+        let to = fullMap || stage.navDockedLeft ? box.maxX : min(box.maxX, (dock.minX - left) / scaleX - rightGap)
         guard to > from else { return }
         let text = validSpeed ? fmt0(context.s.speedKmh) : "--"
         let span = advance * Double(text.count - 1) + tail

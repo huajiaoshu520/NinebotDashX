@@ -57,7 +57,7 @@ internal object VectorStoreThemeRenderer {
         val screen = ctx.screen
         val bounds = DashRect(0.0, 0.0, screen.width, screen.height)
         val authoredBackdrop = theme.schema == 3
-        val frame = Frame(canvas, theme, ctx, stage, left, sx, hasNOSWallpaper)
+        val frame = Frame(canvas, theme, ctx, stage, left, sx, hasNOSWallpaper, fullMap)
         canvas.fillRect(bounds, BLACK)
         canvas.save()
         try {
@@ -121,7 +121,8 @@ internal object VectorStoreThemeRenderer {
         val stage: ResponsiveStage,
         val left: Double,
         val sx: Double,
-        hasNOSWallpaper: Boolean
+        hasNOSWallpaper: Boolean,
+        val fullMap: Boolean
     ) {
         private val s = ctx.s
         private val nosPulse = if (s.nosReleasing && !hasNOSWallpaper) s.nosGlowIntensity.coerceIn(0.0, 1.0) else 0.0
@@ -146,7 +147,7 @@ internal object VectorStoreThemeRenderer {
                     is VectorStoreTheme.Power -> power(op)
                     is VectorStoreTheme.Portrait -> portrait(op)
                     is VectorStoreTheme.Tires -> drawTirePressureWidget(canvas, op.frame, ctx,
-                        storeTirePalette(BLACK, op.color))
+                        storeTirePalette(if (fullMap) WHITE else BLACK, op.color))
                     is VectorStoreTheme.NosTrack -> drawNOSTrack(canvas, ctx, op.x1, op.y1, op.x2, op.y2,
                         op.labelX, op.labelY)
                     is VectorStoreTheme.NosArc -> drawNOSArc(canvas, ctx, op.cx, op.cy, op.radius, op.start, op.end,
@@ -308,9 +309,9 @@ internal object VectorStoreThemeRenderer {
         private fun speed(op: VectorStoreTheme.Speed) {
             val value = if (hasSpeed) fmt0(s.speedKmh) else "--"
             val dock = stage.navSlot.rect
-            val start = if (stage.navDockedLeft) maxOf(op.box.minX, (dock.maxX - left) / sx + op.leftGap)
+            val start = if (!fullMap && stage.navDockedLeft) maxOf(op.box.minX, (dock.maxX - left) / sx + op.leftGap)
                         else op.box.minX
-            val end = if (stage.navDockedLeft) op.box.maxX
+            val end = if (fullMap || stage.navDockedLeft) op.box.maxX
                       else minOf(op.box.maxX, (dock.minX - left) / sx - op.rightGap)
             if (end <= start) return
             val span = op.advance * (value.length - 1) + op.tail

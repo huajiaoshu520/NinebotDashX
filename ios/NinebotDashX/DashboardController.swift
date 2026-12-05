@@ -896,6 +896,7 @@ final class DashboardController: ObservableObject {
         frame.powerPercentEnabled = powerPercentEnabled
         frame.nosEffectStrength = nosEffectStrength
         let theme = self.theme, downloaded = selectedDownloadedTheme
+        rideNavigation.prefersLightBasemap = downloaded?.id == "puremap" && downloaded?.bundle.vector?.schema == 3
         let nosStart = frame.stockVehicle.nosReleaseStartedAt
         if isWarpTheme {
             frame.timestamp = animationClockOrigin.addingTimeInterval(uptime)

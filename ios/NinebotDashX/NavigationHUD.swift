@@ -68,7 +68,7 @@ extension RidePanel {
         let ctx = c.ctx
         ctx.saveGState()
         ctx.addPath(UIBezierPath(roundedRect: box, cornerRadius: fullMap ? 0 : 8).cgPath); ctx.clip()
-        ctx.setFillColor(rgb(0x0c151d).cgColor); ctx.fill(box)
+        ctx.setFillColor(rgb(fullMap && !f.carPlay ? 0xf0eee7 : 0x0c151d).cgColor); ctx.fill(box)
         if let image = f.carImage {
             let content = fullMap && f.carPlay
                 ? CGRect(x: box.minX + box.width * 0.32, y: box.minY, width: box.width * 0.68, height: box.height)
@@ -85,11 +85,10 @@ extension RidePanel {
             if let pin = f.carPin {
                 let x = fit.minX + pin.x * fit.width, y = fit.minY + pin.y * fit.height
                 positionMarker(at:CGPoint(x:x,y:y), angle:f.travelHeading.map { ($0-f.mapCameraDegrees) * .pi/180 })
-                if f.simple {
-                    let labelX = fullMap ? box.maxX - 218 : box.minX
-                    rect(labelX,box.minY,218,40,UIColor.black.withAlphaComponent(0.78))
-                    type("自由巡航",labelX+8,box.minY+7,110,23,.white)
-                    type(heading,labelX+114,box.minY+12,90,16,aqua,.right)
+                if f.simple && !fullMap {
+                    rect(box.minX,box.minY,box.width,40,UIColor.black.withAlphaComponent(0.78))
+                    type("自由巡航",box.minX+8,box.minY+7,110,23,.white)
+                    type(heading,box.midX+5,box.minY+12,90,16,aqua,.right)
                 }
             }
         } else {
@@ -155,7 +154,7 @@ extension RidePanel {
         ctx.saveGState(); ctx.clip(to:viewport); defer { ctx.restoreGState() }
         let center = fullMap ? CGPoint(x: viewport.minX + viewport.width * 0.62, y: viewport.minY + viewport.height * 0.64)
                              : CGPoint(x: 117, y: 205)
-        if !f.simple || !f.active {
+        if fullMap || !f.simple || !f.active {
             let angle = f.mapAngle
             let scale = max(0.15,cos(f.center.lat * .pi/180)*(f.baiduMap ? 1 : 1.19432857))
             func xy(_ p:MapPoint)->CGPoint { let d = p.offset(from:f.center); return .init(x:d.east/scale,y:-d.north/scale) }
@@ -168,7 +167,7 @@ extension RidePanel {
                 }
                 if let image = f.image, let origin = f.imageCenter, origin.meters(to:f.center)<170 {
                     let p = xy(origin); image.draw(in:.init(x:p.x-256,y:p.y-256,width:512,height:512))
-                } else {
+                } else if !fullMap {
                     for r:CGFloat in [44,85] { arc(0,0,r,298,422,rgb(0x103945),1.5) }
                     stroke([(-100,0),(100,0)],rgb(0x103945)); stroke([(0,-150),(0,90)],rgb(0x103945))
                 }
@@ -183,7 +182,7 @@ extension RidePanel {
             let north = angle
             type("N",center.x-6-70*sin(north),center.y-6-70*cos(north),13,10,rgb(0xff6576),.center)
         }
-        if fullMap { ctx.translateBy(x: viewport.maxX - 234, y: viewport.minY - 39) }
+        if fullMap { return }
         let shade = UIColor.black.withAlphaComponent(0.93)
         gradient(CGPath(rect:.init(x:12,y:49,width:218,height:92),transform:nil),.init(x:0,y:53),.init(x:0,y:140),[shade,.clear])
         gradient(CGPath(rect:.init(x:12,y:227,width:218,height:38),transform:nil),.init(x:0,y:227),.init(x:0,y:262),[.clear,shade])

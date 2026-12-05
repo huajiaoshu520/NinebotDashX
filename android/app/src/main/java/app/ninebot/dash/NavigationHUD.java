@@ -72,7 +72,7 @@ final class NavigationHUD {
     private void drawCarMap(Canvas c, RideNavigation nav, Ride ride, Rect box, boolean fullMap) {
         Rect projection = fullMap
             ? new Rect(box.left + Math.round(box.width() * .32f), box.top, box.right, box.bottom) : box;
-        c.save();c.clipRect(box);c.drawColor(0xff0c151d);
+        c.save();c.clipRect(box);c.drawColor(fullMap ? 0xfff0eee7 : 0xff0c151d);
         if(!LocalCarLifeService.drawInstrumentFrame(c,projection)){
             if (nav.followProvider()) {
                 CruiseMapPage page = nav.webPage;
@@ -103,7 +103,7 @@ final class NavigationHUD {
                 map.position(fix):null;
             if(pin!=null&&pin.x>=0&&pin.y>=0&&pin.x<map.image.getWidth()&&pin.y<map.image.getHeight()){
                 boolean pitched=nav.mapMode()==RideNavigation.PERSPECTIVE;
-                p.setColorFilter(darkMap);p.setColor(WHITE);p.setStyle(Paint.Style.FILL);
+                p.setColorFilter(fullMap ? null : darkMap);p.setColor(WHITE);p.setStyle(Paint.Style.FILL);
                 float cx=fullMap ? box.left + box.width() * .62f : box.exactCenterX(), cy=box.exactCenterY();
                 double heading=nav.travelDegrees(Double.NaN);
                 float rotation=nav.headingUp() && Double.isFinite(heading)?(float)heading:0;
@@ -117,7 +117,7 @@ final class NavigationHUD {
                 c.drawBitmap(map.image,null,new RectF(-pin.x,-pin.y,map.image.getWidth()-pin.x,map.image.getHeight()-pin.y),p);
                 c.restore();p.setColorFilter(null);
                 positionMarker(c,cx,cy,heading-rotation);
-                if(nav.simple()){
+                if(nav.simple() && !fullMap){
                     p.setColor(0xcc000000);c.drawRect(box.left,box.top,box.right,box.top+40,p);
                     text(c,"自由巡航",box.left+8,box.top+7,108,23,WHITE,0,false);
                     text(c,ride.field("heading"),box.left+116,box.top+12,92,16,CYAN,1,false);
@@ -148,7 +148,7 @@ final class NavigationHUD {
         boolean simple=nav.simple();c.save();c.clipRect(bounds);
         float cx = fullMap ? bounds.left + bounds.width() * .62f : 117;
         float cy = fullMap ? bounds.top + bounds.height() * .64f : 205;
-        if(!simple||!f.active){
+        if(fullMap || !simple || !f.active){
             double heading=r.demo?r.heading:nav.travelDegrees(Math.toDegrees(f.bearing));
             float rotation=nav.headingUp()?(float)heading:0;
             c.save();c.translate(cx,cy);if(nav.mapMode()==RideNavigation.PERSPECTIVE)c.concat(pitchMatrix);c.rotate(-rotation);
@@ -158,10 +158,10 @@ final class NavigationHUD {
             }
             RideNavigation.Tile tile=nav.tile;
             double mpp=Math.max(.15,Math.cos(Math.toRadians(f.center.lat))*(tile!=null && tile.baidu ? 1 : 1.19432857));
-            if(nav.streets()&&tile!=null&&tile.center.meters(f.center)<170){
+            if((fullMap||nav.streets())&&tile!=null&&tile.center.meters(f.center)<170){
                 float x=(float)(tile.center.east(f.center)/mpp),y=(float)(-tile.center.north(f.center)/mpp);
-                p.setColorFilter(darkMap);p.setColor(WHITE);p.setStyle(Paint.Style.FILL);c.drawBitmap(tile.image,null,new RectF(x-256,y-256,x+256,y+256),p);p.setColorFilter(null);
-            }else{
+                p.setColorFilter(fullMap ? null : darkMap);p.setColor(WHITE);p.setStyle(Paint.Style.FILL);c.drawBitmap(tile.image,null,new RectF(x-256,y-256,x+256,y+256),p);p.setColorFilter(null);
+            }else if(!fullMap){
                 p.setColor(0xff103945);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.5f);
                 for(int rad:new int[]{44,85})c.drawArc(-rad,-rad,rad,rad,208,124,false,p);
                 line(c,-100,0,100,0,0xff103945,1);line(c,0,-150,0,90,0xff103945,1);
@@ -179,7 +179,10 @@ final class NavigationHUD {
             double north=Math.toRadians(rotation);
             text(c,"N",cx-6-70*(float)Math.sin(north),cy-6-70*(float)Math.cos(north),13,10,0xffff6576,.5f,false);
         }
-        if (fullMap) c.translate(bounds.right - 234, bounds.top - 39);
+        if (fullMap) {
+            c.restore();
+            return;
+        }
         p.setStyle(Paint.Style.FILL);p.setShader(new LinearGradient(0,57,0,141,Color.BLACK,Color.TRANSPARENT,Shader.TileMode.CLAMP));c.drawRect(12,49,230,141,p);p.setShader(null);
         line(c,17,50,46,50,0xff16616a,2);line(c,189,50,218,50,0xff16616a,2);
         String distance=f.next<1000?Math.round(f.next)+"米":Ride.fmt("%.1f公里",f.next/1000);

@@ -104,8 +104,8 @@ def pure_map(paths, digits):
     # Keep dark telemetry readable while letting the road network extend behind it.
     fade = polygon(paths, [(-8, 42), (350, 42), (350, 488), (-8, 488)])
     tint = [
-        [0, [[250, 250, 245, 0.96]] * 3],
-        [0.53, [[250, 250, 245, 0.84]] * 3],
+        [0, [[250, 250, 245, 0.79]] * 3],
+        [0.53, [[250, 250, 245, 0.53]] * 3],
         [1, [[250, 250, 245, 0]] * 3],
     ]
     layers = [
