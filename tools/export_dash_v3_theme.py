@@ -110,17 +110,20 @@ def pure_map(paths, digits):
     ]
     layers = [
         ["paintLinear", fade, 0, 0, 350, 0, tint],
-        value("duration", 32, 91, 20, ink, 112),
-        ["speed", [31, 111, 172, 90], ink, digits, 63, 89, 1, 7, 8],
-        caption("km/h", 204, 212, 14, ink),
-        ["line", 32, 232, 246, 232, 2, blue],
-        caption("单程", 32, 261, 13, ink), value("distance", 98, 263, 20, ink, 143),
-        ["power", 228, 296, 24, ink, 0],
-        ["tires", [32, 321, 200, 20], ink],
-        value("batteryPercent", 32, 372, 25, green, 100),
-        value("range", 129, 370, 19, ink, 113),
-        ["batteryBar", [32, 386, 210, 5], green, [195, 212, 200, 1]],
-        ["nosBar", [32, 414, 142, 5], 188, 418, 12, blue, ink],
+        value("duration", 19, 77, 20, ink, 112),
+        ["speed", [19, 89, 190, 112], ink, digits, 63, 89, 1, 7, 8],
+        ["text", "km/h", 242, 179, 14, ink, "right", 0],
+        ["line", 19, 210, 242, 210, 1.5, [135, 150, 164, 0.55]],
+        caption("航向", 19, 269, 12, ink),
+        value("loadLabel", 19, 311, 14, ink, 105),
+        ["power", 202, 310, 26, ink, 0],
+        ["line", 19, 335, 242, 335, 1.5, [135, 150, 164, 0.55]],
+        ["tires", [19, 349, 223, 20], ink],
+        value("distance", 19, 395, 18, ink, 113),
+        caption("极速", 131, 395, 12, ink), value("peak", 166, 395, 17, ink, 76),
+        value("batteryPercent", 19, 429, 18, green, 83),
+        value("range", 110, 429, 16, ink, 132),
+        ["nosBar", [19, 453, 142, 4], 177, 456, 11, blue, ink],
     ]
     return background, layers, [285, 64, 316, 374]
 

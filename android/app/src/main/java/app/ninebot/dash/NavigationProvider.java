@@ -75,12 +75,12 @@ enum NavigationProvider {
                 "destination", to.query(), "show_fields", "cost,navi,polyline");
     }
 
-    Request tile(RideRoute.Point center) {
+    Request tile(RideRoute.Point center, boolean wide) {
         if (this == BAIDU) {
             return new Request("/staticimage/v2", "center", center.query(), "coordtype", "gcj02ll",
-                    "zoom", "18", "width", "512", "height", "512");
+                    "zoom", wide ? "17" : "18", "width", "512", "height", "512");
         }
-        return new Request("/v3/staticmap", "location", center.query(), "zoom", "17", "size", "512*512", "scale", "1");
+        return new Request("/v3/staticmap", "location", center.query(), "zoom", wide ? "16" : "17", "size", "512*512", "scale", "1");
     }
 
     JSONObject json(byte[] bytes) throws JSONException, Error {

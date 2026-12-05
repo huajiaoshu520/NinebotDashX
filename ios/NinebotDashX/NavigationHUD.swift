@@ -156,7 +156,7 @@ extension RidePanel {
                              : CGPoint(x: 117, y: 205)
         if fullMap || !f.simple || !f.active {
             let angle = f.mapAngle
-            let scale = max(0.15,cos(f.center.lat * .pi/180)*(f.baiduMap ? 1 : 1.19432857))
+            let scale = max(0.15,cos(f.center.lat * .pi/180)*(f.baiduMap ? 1 : 1.19432857)) * (fullMap ? 2 : 1)
             func xy(_ p:MapPoint)->CGPoint { let d = p.offset(from:f.center); return .init(x:d.east/scale,y:-d.north/scale) }
             let route = CGMutablePath()
             if let first = f.line.first { route.move(to:xy(first)); for point in f.line.dropFirst() { route.addLine(to:xy(point)) } }

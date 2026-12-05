@@ -178,11 +178,11 @@ enum NavigationProvider: String, CaseIterable {
                 ["origin":from.query, "destination":to.query, "show_fields":"cost,navi,polyline"])
     }
 
-    func tile(at center: MapPoint) -> Request {
+    func tile(at center: MapPoint, wide: Bool = false) -> Request {
         if self == .baidu {
-            return ("/staticimage/v2", ["center":center.query, "coordtype":"gcj02ll", "zoom":"18", "width":"512", "height":"512"])
+            return ("/staticimage/v2", ["center":center.query, "coordtype":"gcj02ll", "zoom":wide ? "17" : "18", "width":"512", "height":"512"])
         }
-        return ("/v3/staticmap", ["location":center.query, "zoom":"17", "size":"512*512", "scale":"1"])
+        return ("/v3/staticmap", ["location":center.query, "zoom":wide ? "16" : "17", "size":"512*512", "scale":"1"])
     }
 
     func json(_ bytes: Data) throws -> [String:Any] {

@@ -97,6 +97,7 @@ internal object VectorStoreThemeRenderer {
                 canvas.translate(left, work.y - DESIGN_TOP * sy)
                 canvas.scale(sx, sy)
                 frame.replay(theme.layers)
+                if (fullMap) frame.drawMapHeading()
             } finally {
                 canvas.restore()
             }
@@ -231,7 +232,7 @@ internal object VectorStoreThemeRenderer {
         private fun reading(op: VectorStoreTheme.Reading) {
             val tires = s.tirePressure
             val value = when (op.key) {
-                VectorStoreTheme.Value.DURATION -> s.formattedDuration
+                VectorStoreTheme.Value.DURATION -> if (fullMap) String.format(java.util.Locale.ROOT, "%tH:%tM", s.timestampMs, s.timestampMs) else s.formattedDuration
                 VectorStoreTheme.Value.PEAK -> peak()
                 VectorStoreTheme.Value.PEAK_KM -> peak() + " km/h"
                 VectorStoreTheme.Value.DISTANCE -> fmt1(s.tripDistanceKm) + " km"
@@ -306,8 +307,22 @@ internal object VectorStoreThemeRenderer {
             canvas.drawText(value, x, y, size, DashFontWeight.HEAVY, color, align, monoDigits = true, skew = skew)
         }
 
+        fun drawMapHeading() {
+            val degrees = s.headingDegrees
+            val label = if ((s.hasGPSFix || s.isSimulated) && degrees.isFinite()) {
+                val normalized = ((degrees % 360) + 360) % 360
+                "${s.compassLabel} ${com.zyfzsi.ninebotdash.renderer.fmtDeg3(normalized)}°"
+            } else "—"
+            text(label, 19.0, 245.0, 22.0, DashColor(20.0, 36.0, 59.0), DashTextAlign.LEFT, 0.0)
+        }
+
         private fun speed(op: VectorStoreTheme.Speed) {
             val value = if (hasSpeed) fmt0(s.speedKmh) else "--"
+            if (fullMap) {
+                val size = minOf(op.box.height * 1.05, op.box.width / (0.68 * value.length))
+                text(value, op.box.minX, op.box.midY, size, op.color, DashTextAlign.LEFT, 0.0)
+                return
+            }
             val dock = stage.navSlot.rect
             val start = if (!fullMap && stage.navDockedLeft) maxOf(op.box.minX, (dock.maxX - left) / sx + op.leftGap)
                         else op.box.minX

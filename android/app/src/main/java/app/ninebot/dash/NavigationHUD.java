@@ -157,7 +157,8 @@ final class NavigationHUD {
                 c.scale(zoom, zoom);
             }
             RideNavigation.Tile tile=nav.tile;
-            double mpp=Math.max(.15,Math.cos(Math.toRadians(f.center.lat))*(tile!=null && tile.baidu ? 1 : 1.19432857));
+            if(tile!=null && tile.wide!=fullMap)tile=null;
+            double mpp=Math.max(.15,Math.cos(Math.toRadians(f.center.lat))*(tile!=null && tile.baidu ? 1 : 1.19432857)) * (fullMap ? 2 : 1);
             if((fullMap||nav.streets())&&tile!=null&&tile.center.meters(f.center)<170){
                 float x=(float)(tile.center.east(f.center)/mpp),y=(float)(-tile.center.north(f.center)/mpp);
                 p.setColorFilter(fullMap ? null : darkMap);p.setColor(WHITE);p.setStyle(Paint.Style.FILL);c.drawBitmap(tile.image,null,new RectF(x-256,y-256,x+256,y+256),p);p.setColorFilter(null);

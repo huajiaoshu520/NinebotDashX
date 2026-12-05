@@ -59,6 +59,7 @@ extension DownloadedVectorTheme {
         canvas.translate(dx: left, dy: work.y - 48 * sy)
         canvas.scale(sx: sx, sy: sy)
         for op in layers { frame.draw(op) }
+        if fullMap { frame.drawMapHeading() }
         canvas.restore()
         guard !fullMap else { return }
         if let navigationFrame, stage.navSlot.isVisible {
@@ -235,7 +236,7 @@ private struct DrawFrame {
     private func value(for key: DownloadedVectorTheme.ValueKey) -> String? {
         let s = context.s
         switch key {
-        case .duration: return s.formattedDuration
+        case .duration: return fullMap ? s.timestamp.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)) : s.formattedDuration
         case .peak, .peakKm:
             let peak = validSpeed ? max(s.speedKmh, s.maxSpeedKmh) : s.maxSpeedKmh
             let number = peak > 0 || validSpeed ? fmt1(peak) : "--"
@@ -294,13 +295,26 @@ private struct DrawFrame {
         }
     }
 
+    func drawMapHeading() {
+        let s = context.s
+        let degrees = s.headingDegrees
+        let label = (s.hasGPSFix || s.isSimulated) && degrees.isFinite
+            ? "\(s.compassLabel) \(fmtDeg3((degrees.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)))°" : "—"
+        drawText(label, x: 19, y: 245, size: 22, color: rgba(20, 36, 59), align: .left, skew: 0)
+    }
+
     private func drawSpeed(_ box: CGRect, color: DashColor, digits: [Int], advance: Double, tail: Double,
                            stretch: Double, leftGap: Double, rightGap: Double) {
+        let text = validSpeed ? fmt0(context.s.speedKmh) : "--"
+        if fullMap {
+            let size = min(box.height * 1.05, box.width / (0.68 * Double(text.count)))
+            drawText(text, x: box.minX, y: box.midY, size: size, color: color, align: .left, skew: 0)
+            return
+        }
         let dock = stage.navSlot.rect
         let from = !fullMap && stage.navDockedLeft ? max(box.minX, (dock.maxX - left) / scaleX + leftGap) : box.minX
         let to = fullMap || stage.navDockedLeft ? box.maxX : min(box.maxX, (dock.minX - left) / scaleX - rightGap)
         guard to > from else { return }
-        let text = validSpeed ? fmt0(context.s.speedKmh) : "--"
         let span = advance * Double(text.count - 1) + tail
         let sy = box.height / 100
         let sx = min((to - from) / span, sy * stretch)

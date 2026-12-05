@@ -37,8 +37,8 @@ final class RideNavigation {
         return f;
     }
     static final class Tile {
-        final RideRoute.Point center; final Bitmap image; final boolean baidu;
-        Tile(RideRoute.Point p,Bitmap b,boolean baidu){center=p;image=b;this.baidu=baidu;}
+        final RideRoute.Point center; final Bitmap image; final boolean baidu, wide;
+        Tile(RideRoute.Point p,Bitmap b,boolean baidu,boolean wide){center=p;image=b;this.baidu=baidu;this.wide=wide;}
     }
     final SharedPreferences prefs;
     final Context context;
@@ -351,16 +351,16 @@ final class RideNavigation {
         if ((!frame.active && !Dashboard.selectedUsesMap(context, prefs))
             || (!fullMap && (!streets() || (simple() && frame.active)))) return;
         RideRoute.Point center=frame.center;
-        if(tile!=null&&tile.center.meters(center)<115)return;
+        if(tile!=null&&tile.wide==fullMap&&tile.center.meters(center)<115)return;
         loadingMap=true;lastMap=now;int id=++tileID;
         final NavigationProvider source=provider;
         final String token=key;
         network.execute(()->{
             Bitmap image=null;
-            try { byte[] bytes=fetch(source,token,source.tile(center));
+            try { byte[] bytes=fetch(source,token,source.tile(center, fullMap));
                 image=BitmapFactory.decodeByteArray(bytes,0,bytes.length); }catch(Exception ignored){}
             Bitmap result=image;
-            main.post(()->{if(id!=tileID)return;loadingMap=false;if(result!=null&&(fullMap||!(simple()&&frame.active)))tile=new Tile(center,result,source==NavigationProvider.BAIDU);});
+            main.post(()->{if(id!=tileID)return;loadingMap=false;if(result!=null&&(fullMap||!(simple()&&frame.active)))tile=new Tile(center,result,source==NavigationProvider.BAIDU,fullMap);});
         });
     }
 }

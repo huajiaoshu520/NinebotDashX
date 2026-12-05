@@ -373,7 +373,7 @@ import SwiftUI
         lastMap = Date()
         mapTask = Task {
             defer { if !Task.isCancelled { mapTask = nil } }
-            let bytes = try? await data(provider.tile(at:center))
+            let bytes = try? await data(provider.tile(at: center, wide: prefersLightBasemap))
             guard !Task.isCancelled else { return }
             guard let bytes, let img = prefersLightBasemap ? UIImage(data: bytes) : darkTile(bytes) else { tileUnavailable = true; return }
             tileUnavailable = false
