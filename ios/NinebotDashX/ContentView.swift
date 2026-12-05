@@ -227,8 +227,7 @@ struct SpeedScaleControl: View {
 }
 
 private struct DashboardPreviewCard: View {
-    @AppStorage("dashboard.previewShowsKeepouts") private var showsKeepouts = false
-    @ObservedObject var preview: DashboardPreviewState
+    let preview: DashboardPreviewState
     let demo: Bool, live: String, toggle: () -> Void
     let model: DashboardScreenModel
     let streaming: Bool
@@ -254,7 +253,20 @@ private struct DashboardPreviewCard: View {
                     Text(demo ? "模拟骑行" : live.contains("蓝牙") ? "车辆测速" : "手机定位").badgePill(demo ? .purple:.green)
                 }.buttonStyle(.plain).accessibilityLabel("切换模拟骑行")
             }
-            Group { if let frame = preview.frame {
+            DashboardPreviewImage(preview: preview, model: model)
+        }.homeTile()
+    }
+}
+
+private struct DashboardPreviewImage: View {
+    @AppStorage("dashboard.previewShowsKeepouts") private var showsKeepouts = false
+    @ObservedObject var preview: DashboardPreviewState
+    let model: DashboardScreenModel
+
+    var body: some View {
+        Group {
+            if let frame = preview.frame, let pixels = frame.cgImage,
+               pixels.width == model.width, pixels.height == model.height {
                 Image(uiImage: frame)
                     .resizable()
                     .aspectRatio(CGFloat(model.width) / CGFloat(model.height), contentMode: .fit)
@@ -302,10 +314,10 @@ private struct DashboardPreviewCard: View {
                     .aspectRatio(CGFloat(model.width) / CGFloat(model.height), contentMode: .fit)
                     .overlay(Text("正在渲染仪表画面…").foregroundStyle(.white).font(.footnote))
             }
-            }.overlay(RoundedRectangle(cornerRadius:12).stroke(homeCyan.opacity(0.28),lineWidth:1))
-        }.homeTile()
+        }.overlay(RoundedRectangle(cornerRadius:12).stroke(homeCyan.opacity(0.28),lineWidth:1))
     }
 }
+
 
 private struct BatteryHomeRow: View {
     @ObservedObject var state: DashboardStockState
