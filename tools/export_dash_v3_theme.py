@@ -90,7 +90,6 @@ def aurora(paths, digits):
 
 
 def pure_map(paths, digits):
-    white = [250, 250, 245, 0.93]
     ink = [20, 36, 59, 1]
     green = [15, 133, 94, 1]
     blue = [28, 112, 223, 1]
@@ -102,8 +101,15 @@ def pure_map(paths, digits):
         background.append(["line", x-140, 48, x+260, 480, 12, [250, 249, 243, 1]])
     for y in range(96, 541, 72):
         background.append(["line", 252, y, 827, y-218, 12, [250, 249, 243, 1]])
+    # Keep dark telemetry readable while letting the road network extend behind it.
+    fade = polygon(paths, [(-8, 42), (350, 42), (350, 488), (-8, 488)])
+    tint = [
+        [0, [[250, 250, 245, 0.96]] * 3],
+        [0.53, [[250, 250, 245, 0.84]] * 3],
+        [1, [[250, 250, 245, 0]] * 3],
+    ]
     layers = [
-        ["rect", [18, 61, 246, 391], white],
+        ["paintLinear", fade, 0, 0, 350, 0, tint],
         value("duration", 32, 91, 20, ink, 112),
         ["speed", [31, 111, 172, 90], ink, digits, 63, 89, 1, 7, 8],
         caption("km/h", 204, 212, 14, ink),
