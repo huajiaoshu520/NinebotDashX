@@ -186,7 +186,6 @@ struct TelemetrySnapshot {
     var heldOutputWatts = 0.0
     var roundDialOutput: Double?
     var speedHistory: [Double] = []
-    var powerHistoryWatts: [Double] = []
     var speedSource: DashboardSpeedSource = .waiting
     var speedKph: Double = 0
     var maxSpeedKph: Double = 0

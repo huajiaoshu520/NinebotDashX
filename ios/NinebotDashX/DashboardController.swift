@@ -1,5 +1,3 @@
-import AVFoundation
-import MediaPlayer
 import Combine
 import CoreVideo
 import Foundation
@@ -48,78 +46,8 @@ final class DashboardController: ObservableObject {
     @Published private(set) var uiConnected = false
     private var lastStockUI: TimeInterval = 0
     @Published private(set) var theme: DashboardTheme = .sport {
-        didSet {
-            if theme != .mechaCockpit { UserDefaults.standard.set(theme.rawValue, forKey: "dashboard.theme") }
-        }
+        didSet { UserDefaults.standard.set(theme.rawValue, forKey: "dashboard.theme") }
     }
-    enum EVAKey: Equatable {
-        case up, down, left, right, center
-    }
-
-    struct EVASequence {
-        static let code: [EVAKey] = [.up, .up, .down, .down, .left, .right, .left, .right, .center]
-        private(set) var keys: [EVAKey] = []
-
-        mutating func append(_ key: EVAKey) -> Bool {
-            keys.append(key)
-            while !Self.code.starts(with: keys) { keys.removeFirst() }
-            guard keys == Self.code else { return false }
-            keys.removeAll()
-            return true
-        }
-    }
-
-    private var evaMediaTargets: [(command: MPRemoteCommand, target: Any)] = []
-    private var evaHardwareSequence = EVASequence()
-    private var lastEVAKeyAt: TimeInterval?
-    private var evaVolumeObservation: NSKeyValueObservation?
-
-    func unlockEVAPreview() {
-        selectBuiltInTheme(.mechaCockpit)
-    }
-
-    private func receiveEVAKey(_ key: EVAKey) {
-        guard streaming else { return }
-        guard selectedWallpaperTheme != .builtIn(.mechaCockpit) else { return }
-
-        let now = ProcessInfo.processInfo.systemUptime
-        if let lastEVAKeyAt, now - lastEVAKeyAt > 4 { evaHardwareSequence = EVASequence() }
-        lastEVAKeyAt = now
-        if evaHardwareSequence.append(key) { unlockEVAPreview() }
-    }
-
-    private func updateEVAMediaCommands() {
-        guard streaming else {
-            for binding in evaMediaTargets {
-                binding.command.removeTarget(binding.target)
-            }
-            evaMediaTargets.removeAll()
-            evaVolumeObservation = nil
-            evaHardwareSequence = EVASequence()
-            lastEVAKeyAt = nil
-            return
-        }
-        guard evaMediaTargets.isEmpty else { return }
-        let center = MPRemoteCommandCenter.shared()
-        let commands: [(MPRemoteCommand, EVAKey)] = [
-            (center.nextTrackCommand, .right), (center.previousTrackCommand, .left),
-            (center.togglePlayPauseCommand, .center), (center.playCommand, .center), (center.pauseCommand, .center)
-        ]
-        for (command, key) in commands {
-            let target = command.addTarget { [weak self] _ in
-                Task { @MainActor [weak self] in self?.receiveEVAKey(key) }
-                return .success
-            }
-            evaMediaTargets.append((command, target))
-        }
-
-        evaVolumeObservation = AVAudioSession.sharedInstance().observe(\.outputVolume, options: [.old, .new]) { [weak self] _, change in
-            guard let old = change.oldValue, let new = change.newValue, old != new else { return }
-            let key: EVAKey = new > old ? .up : .down
-            Task { @MainActor [weak self] in self?.receiveEVAKey(key) }
-        }
-    }
-
     let themeStore = DownloadedThemeStore()
     @Published private(set) var downloadedThemeID: String? {
         didSet { UserDefaults.standard.set(downloadedThemeID, forKey: "dashboard.downloadedTheme") }
@@ -164,9 +92,7 @@ final class DashboardController: ObservableObject {
         renderPreviewNow()
     }
 
-    var supportsThemeWallpaper: Bool {
-        selectedDownloadedTheme?.id != "puremap" && (selectedDownloadedTheme != nil || theme != .mechaCockpit)
-    }
+    var supportsThemeWallpaper: Bool { selectedDownloadedTheme?.id != "puremap" }
 
     func wallpaperTarget(for slot: ThemeWallpaperSlot) -> ThemeWallpaperTarget {
         ThemeWallpaperTarget(theme: selectedWallpaperTheme, slot: slot)
@@ -201,8 +127,6 @@ final class DashboardController: ObservableObject {
     }
     private var speedSelector = DashboardSpeedSelector()
     private var speedHistory: [Double] = []
-    private var powerHistoryWatts: [Double] = []
-    private var lastPowerSampleAt: TimeInterval?
     private var powerHold = MotorPowerPeakHold()
     private var historyAt = Date.distantPast
     @Published var powerPercentEnabled = false {
@@ -257,14 +181,7 @@ final class DashboardController: ObservableObject {
     }
     @Published private(set) var waitingForPower = false
     @Published var streaming = false {
-        didSet {
-            updateEVAMediaCommands()
-            if oldValue, !streaming, selectedWallpaperTheme == .builtIn(.mechaCockpit) {
-                let saved = UserDefaults.standard.string(forKey: "dashboard.theme").flatMap(DashboardTheme.init(rawValue:))
-                selectBuiltInTheme(saved == .mechaCockpit ? .firefly : saved ?? .firefly)
-            }
-            if renderTimer != nil { installRenderTimer() }
-        }
+        didSet { if renderTimer != nil { installRenderTimer() } }
     }
     @Published var streamStatus = "未推流"
     private let wallpapers = ThemeWallpaperStore()
@@ -365,7 +282,7 @@ final class DashboardController: ObservableObject {
             theme = .virtualCockpit
             UserDefaults.standard.set(DashboardTheme.virtualCockpit.rawValue, forKey: "dashboard.theme")
         } else {
-            theme = savedTheme == DashboardTheme.mechaCockpit.rawValue ? .firefly : DashboardTheme(rawValue: savedTheme ?? "") ?? .firefly
+            theme = DashboardTheme(rawValue: savedTheme ?? "") ?? .firefly
         }
         if let savedDownload = UserDefaults.standard.string(forKey: "dashboard.downloadedTheme") {
             downloadedThemeID = themeStore.installed[savedDownload] == nil ? nil : savedDownload
@@ -922,17 +839,6 @@ final class DashboardController: ObservableObject {
             historyAt = now
         }
         s.speedHistory = speedHistory
-        if selectedWallpaperTheme == .builtIn(.mechaCockpit), let watts = gauge.watts {
-            if uptime - (lastPowerSampleAt ?? -.infinity) >= 0.2 {
-                powerHistoryWatts.append(watts)
-                if powerHistoryWatts.count > 36 { powerHistoryWatts.removeFirst() }
-                lastPowerSampleAt = uptime
-            }
-        } else {
-            powerHistoryWatts.removeAll(keepingCapacity: true)
-            lastPowerSampleAt = nil
-        }
-        s.powerHistoryWatts = powerHistoryWatts
         if let watts = s.vehiclePowerWatts, watts.isFinite {
             s.cockpitLastWatts = watts
             s.cockpitPowerMix = min(1, snapshot.cockpitPowerMix + max(0, dt) / 0.35)
@@ -954,7 +860,7 @@ final class DashboardController: ObservableObject {
 
         watchVehicleNavigation()
 
-        let fadingNitroWarp = (nitroEffectStyle == .purpleWarp || (theme == .mechaCockpit && selectedDownloadedTheme == nil))
+        let fadingNitroWarp = nitroEffectStyle == .purpleWarp
             && nitroWarpExit.map { uptime - $0.endedAt < 0.5 } == true
         let animatedPreview = (selectedDownloadedTheme?.isAnimated ?? theme.isContinuousDynamic) || s.isSimulated || s.stockVehicle.nosReleaseStartedAt != nil || fadingNitroWarp || s.speedKph > 0.5
             || abs(s.vehiclePowerWatts ?? 0) > 15
@@ -1015,9 +921,8 @@ final class DashboardController: ObservableObject {
         if hasNitroWallpaper {
             frame.nosGlowIntensity = 0
         }
-        if !hasNitroWallpaper, theme == .mechaCockpit && downloaded == nil || nosEffectStrength > 0 {
-            let effect = theme == .mechaCockpit && downloaded == nil ? .purpleWarp : nitroEffectStyle
-            switch effect {
+        if !hasNitroWallpaper, nosEffectStrength > 0 {
+            switch nitroEffectStyle {
             case .redGlow:
                 frame.centerNOSPhase = NOSGlowPulse.phase(at: uptime, since: nosStart)
             case .purpleWarp:
@@ -1102,7 +1007,7 @@ final class DashboardController: ObservableObject {
     }
 
     func importWallpaper(_ provider: NSItemProvider, for target: ThemeWallpaperTarget) {
-        guard target.theme != .builtIn(.mechaCockpit), target.theme != .downloaded("puremap") else { return }
+        if case .downloaded("puremap") = target.theme { return }
         let request = UUID()
         pendingWallpapers[target] = request
         WallpaperPickerImport.load(provider) { [weak self] result in

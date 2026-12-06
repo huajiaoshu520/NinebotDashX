@@ -54,7 +54,7 @@ final class DashboardRenderer: @unchecked Sendable {
         ctx.textMatrix = .identity
         UIGraphicsPushContext(ctx)
         defer { UIGraphicsPopContext() }
-        let canvas = DashCanvas(ctx: ctx, size: CGSize(width: model.width, height: model.height), wallpaper: theme == .mechaCockpit && downloaded == nil ? nil : wallpaper)
+        let canvas = DashCanvas(ctx: ctx, size: CGSize(width: model.width, height: model.height), wallpaper: wallpaper)
         canvas.screen = model.screenProfile
         canvas.guidance = guidance
         canvas.themeStyle = style
@@ -105,7 +105,6 @@ final class DashboardRenderer: @unchecked Sendable {
                             style: ThemeStyle = ThemeStyle(), guidance: GuidanceFrame? = nil,
                             showsNavigation: Bool = true, downloaded: DownloadedThemeStore.Installed? = nil) -> UIImage? {
         let size = CGSize(width: model.width, height: model.height)
-        let wallpaper = theme == .mechaCockpit && downloaded == nil ? nil : wallpaper
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
@@ -124,9 +123,7 @@ final class DashboardRenderer: @unchecked Sendable {
 
     private func draw(_ theme: DashboardTheme, downloaded: DownloadedThemeStore.Installed?, on canvas: DashCanvas,
                       snapshot: TelemetrySnapshot, showsNavigation: Bool) {
-        defer {
-            if downloaded != nil || theme != .mechaCockpit { canvas.drawNitroWarp(snapshot) }
-        }
+        defer { canvas.drawNitroWarp(snapshot) }
         let storeDrawing = downloaded?.referenceDrawing
         if let downloaded, storeDrawing == nil {
             downloaded.bundle.draw(on: canvas, snapshot: snapshot, showsNavigation: showsNavigation)
