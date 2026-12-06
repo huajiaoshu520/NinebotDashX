@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "revision": 1,
+  "hybridWheelLifetimeSeconds": 6,
+  "gpsZeroThresholdKph": 1.5
+}
