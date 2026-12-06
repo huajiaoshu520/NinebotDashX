@@ -3,6 +3,16 @@ import ImageIO
 
 /// The store sends an ordered drawing description. Geometry has no access to app state.
 struct DownloadedVectorTheme: Decodable, Sendable {
+    var isAnimated: Bool {
+        layers.contains {
+            switch $0 {
+            case .pathCycle: return true
+            case .spriteCycle(let sprite): return sprite.frameCount > 1
+            default: return false
+            }
+        }
+    }
+
     func usesFullMap(id: String) -> Bool { id == "puremap" && schema == 3 && navigation }
 
     struct Color: Decodable, Sendable {

@@ -14,6 +14,7 @@ import sys
 from urllib.parse import quote
 
 from .dash_theme_source import UpstreamTheme, discover_themes, verify_license
+from .export_asuka_theme import compile_asuka
 from .export_dash_vector_theme import export_theme
 from .export_dash_v3_theme import export_v3_theme
 from .theme_store import (
@@ -190,6 +191,20 @@ def sync(upstream: Path, tag: str, stores: list[tuple[str, Path, Path]], approve
 
     for theme in themes:
         if theme.id in BUILT_IN:
+            continue
+        if theme.id == "asuka" and any((sources / "vector-v3-motion").is_dir() for _, sources, _ in stores):
+            try:
+                bundle = compile_asuka(theme.source.encode("utf-8"), modified)
+            except (OSError, ValueError, subprocess.CalledProcessError) as error:
+                report["needs_adaptation"].extend(
+                    {"id": theme.id, "platform": platform, "source": theme.relative_path, "reason": str(error)}
+                    for platform, _, _ in stores
+                )
+            else:
+                for platform, sources, _ in stores:
+                    target = sources / "vector-v3-motion" / "asuka.json"
+                    if target.parent.is_dir():
+                        stage_vector(target, bundle, {"id": theme.id, "platform": platform, "source": theme.relative_path})
             continue
         vector = None
         vector_v3 = None

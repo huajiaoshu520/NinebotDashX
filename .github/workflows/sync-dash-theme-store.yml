@@ -11,6 +11,8 @@ on:
       - 'tools/sync_dash_theme_store.py'
       - 'tools/export_dash_vector_theme.py'
       - 'tools/export_dash_v3_theme.py'
+      - 'tools/export_asuka_art.py'
+      - 'tools/export_asuka_theme.py'
       - 'tools/dash_theme_source.py'
       - '.github/workflows/sync-dash-theme-store.yml'
   schedule:

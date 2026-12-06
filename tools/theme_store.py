@@ -599,15 +599,18 @@ def generate(stores: list[tuple[str, Path, Path]], *, check: bool = False) -> in
             if len(entries) > MAX_THEMES or len({entry["id"] for entry in entries}) != len(entries):
                 fail(str(sources), "combined catalog exceeds the theme limit or has duplicate IDs")
             editions.append((directory.with_name(f"v{version}"), version, entries, bundles))
-        extended = sources / "vector-v3-extended"
-        if extended.is_dir():
-            overrides, additional = read_sources(extended, platform, schema=3)
+        for channel in ("v3-extended", "v3-motion"):
+            overlay = sources / f"vector-{channel}"
+            if not overlay.is_dir():
+                continue
+            overrides, additional = read_sources(overlay, platform, schema=3)
             catalog = {entry["id"]: entry for entry in entries}
             catalog.update((entry["id"], entry) for entry in overrides)
             if len(catalog) > MAX_THEMES:
-                fail(str(sources), "extended catalog exceeds the theme limit")
-            editions.append((directory.with_name("v3-extended"), 3,
-                             list(catalog.values()), {**bundles, **additional}))
+                fail(str(sources), f"{channel} catalog exceeds the theme limit")
+            entries = list(catalog.values())
+            bundles = {**bundles, **additional}
+            editions.append((directory.with_name(channel), 3, entries, bundles))
         for store, schema, catalog, objects_to_write in editions:
             objects = store / "objects"
             validate_history(objects, set(objects_to_write), schema=schema)

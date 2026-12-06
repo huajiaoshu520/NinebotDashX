@@ -130,7 +130,7 @@ struct DownloadedTheme: Decodable, Sendable {
     private enum CodingKeys: String, CodingKey { case schema, id, title, subtitle, background, layers, attribution }
 
     var hasNavigation: Bool { vector?.navigation ?? layers.contains { $0.kind == .navigation } }
-    var isAnimated: Bool { layers.contains { $0.kind == .pulse } }
+    var isAnimated: Bool { vector?.isAnimated == true || layers.contains { $0.kind == .pulse } }
 
     init(from decoder: Decoder) throws {
         let fields = try decoder.container(keyedBy: CodingKeys.self)
@@ -353,11 +353,11 @@ final class DownloadedThemeStore: ObservableObject {
     }
 
     private static func catalogDirectory(_ version: Int) -> URL {
-        endpoint.appendingPathComponent(version == 3 ? "v3-extended" : "v\(version)", isDirectory: true)
+        endpoint.appendingPathComponent(version == 3 ? "v3-motion" : "v\(version)", isDirectory: true)
     }
 
     private static func cachedIndex(_ directory: URL, version: Int) -> URL {
-        directory.appendingPathComponent(version == 1 ? "index.json" : "index-v\(version).json")
+        directory.appendingPathComponent(version == 3 ? "index-v3-motion.json" : (version == 1 ? "index.json" : "index-v\(version).json"))
     }
 
     private static func maxObjectBytes(_ schema: Int) -> Int {

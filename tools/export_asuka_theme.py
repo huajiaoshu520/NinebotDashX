@@ -70,6 +70,13 @@ def build(source, modified):
     }
 
 
+def compile_asuka(source: bytes, modified: str) -> dict:
+    if sha256(source).hexdigest() != "e60b4f53547c883948bffbc6ab5ba5aaa9de1328fb5117b1fa63878e2000e53d":
+        raise ValueError("upstream Asuka source changed; review the cockpit conversion")
+    return validate_bundle(build(source.decode(), modified), "asuka")
+
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
@@ -77,9 +84,10 @@ def main():
     parser.add_argument("--modified", required=True)
     args = parser.parse_args()
     source = args.source.read_bytes()
-    if sha256(source).hexdigest() != "e60b4f53547c883948bffbc6ab5ba5aaa9de1328fb5117b1fa63878e2000e53d":
-        parser.error("upstream Asuka source changed; review the cockpit conversion")
-    bundle = validate_bundle(build(source.decode(), args.modified), str(args.output))
+    try:
+        bundle = compile_asuka(source, args.modified)
+    except ValueError as error:
+        parser.error(str(error))
     args.output.write_bytes(encode(bundle, str(args.output), maximum=MAX_VECTOR_BYTES))
 
 

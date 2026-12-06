@@ -70,7 +70,7 @@ internal class ThemeStore private constructor(private val context: Context) {
     }.getOrNull()
 
     private fun catalogFile(version: Int) =
-        File(directory, if (version == 1) "index.json" else "index-v$version.json")
+        File(directory, if (version == 3) "index-v3-motion.json" else if (version == 1) "index.json" else "index-v$version.json")
 
     fun refresh(): Catalog {
         for (version in MAX_SCHEMA downTo 2) {
@@ -193,7 +193,7 @@ internal class ThemeStore private constructor(private val context: Context) {
         const val SELECTION = "theme.storeId"
         const val PREFIX = "store:"
         private const val ASSETS = "theme-store"
-        private fun storeFolder(version: Int) = if (version == 3) "v3-extended" else "v$version"
+        private fun storeFolder(version: Int) = if (version == 3) "v3-motion" else "v$version"
 
         private const val ROOT =
             "https://raw.githubusercontent.com/huajiaoshu520/NinebotDashX/main/android/app/src/main/assets/theme-store/"
