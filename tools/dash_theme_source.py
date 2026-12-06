@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 
 THEME_PATH = Path("Sources/NinebotDashCore/Themes")
-MAX_SOURCE_BYTES = 256 * 1024
+MAX_SOURCE_BYTES = 512 * 1024
 MAX_TREE_BYTES = 16 * 1024 * 1024
 MAX_TREE_ENTRIES = 2048
 MAX_DIRECTORY_DEPTH = 8

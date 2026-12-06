@@ -202,6 +202,16 @@ jobs:
                       for row in entries
                   }))
                   print(f"{label} {len(entries)} 个平台条目 · {names}")
+          for key, label in (("needs_adaptation", "待适配详情"), ("issues", "扫描异常")):
+              entries = report[key]
+              if not entries:
+                  continue
+              print(f"\n#### {label}\n")
+              for entry in entries:
+                  name = entry.get("id") or entry.get("relative_path", "")
+                  platform = f" ({entry['platform']})" if "platform" in entry else ""
+                  detail = " ".join(entry["reason"].splitlines())
+                  print(f"- {name}{platform} — {detail}")
           print()
           PY
               printf 'See the **dashx-theme-sync-report** artifact for per-theme results.\n'
