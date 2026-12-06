@@ -7,7 +7,7 @@
 | iOS | `theme-store-src/ios/` | `ios/NinebotDashX/NinebotThemes/store/v1/`、`store/v2/` 和 `store/v3/` |
 | Android | `theme-store-src/android/` | `android/app/src/main/assets/theme-store/v1/`、`theme-store/v2/` 和 `theme-store/v3/` |
 
-两个系统分别读取 GitHub `main` 分支下自己的 `index.json`，并从同目录的 `objects/` 下载带 SHA-256 的主题包。只更新一个平台时，在相应的源码目录操作。本地可运行 `python3 tools/theme_store.py --platform ios` 或 `python3 tools/theme_store.py --platform android` 生成预览目录。将源码提交到 `main` 后，「Sync Dash theme stores」会生成、校验并发布目录。手动运行「Validate theme stores」可从当前分支生成并下载两个平台的候选目录。
+两个系统分别读取 GitHub `main` 分支下自己的 `index.json`，并从同目录的 `objects/` 下载带 SHA-256 的主题包。只更新一个平台时，在相应的源码目录操作。本地可运行 `python3 tools/theme_store.py --platform ios` 或 `python3 tools/theme_store.py --platform android` 生成预览目录。主题完成复核后，提交主题源码和生成的目录到 `main`，App 即可刷新。手动运行「Validate theme stores」可从当前分支生成并下载两个平台的候选目录。
 
 ## 主题包 v1
 
@@ -36,16 +36,16 @@ v2 包以 `paths` 存储原画和速度数字，支持移动、直线、二次�
 
 iOS Build 91 和 Android 0.4.24 从各自的 `v3/index.json` 读取目录，该目录收录本平台各版本可用的主题。iOS 和 Android 的 v3 源数据分别放在 `theme-store-src/ios/vector-v3/` 和 `theme-store-src/android/vector-v3/`。v3 可单独放置功率符号、数字与单位，设置上下分列的胎压胎温、NOS 发光余量条和导航区域。渐变与描边可分别配置常态、回收和氮气释放的颜色，氮气闪烁使用 App 的强度设置。
 
-## GitHub 自动同步
+## 本地转换与发布
 
-「Sync Dash theme stores」每天北京时间 04:17 检查 `zyfzsi/NinebotDash` 最新的 `v主.次.修订` 稳定标签。也支持手动指定标签和试跑。它识别有主题声明的新 Swift 文件，并读取相邻的 `主题名.ios.dashx.json` 或 `主题名.android.dashx.json`。两个系统可各自提供布局，也可各自采用兼容的 `主题名.dashx.json`。转换验证通过后会分别写入对应主题商店并更新目录。App 内置主题继续从应用加载。
+在本地使用主题转换 Skill 复核布局，再用现有导出脚本和 `tools/theme_store.py` 生成目录。需要从上游检出批量检查时，可手动运行 `tools/sync_dash_theme_store.py`。该脚本识别有主题声明的 Swift 文件及相邻的布局 JSON，并生成转换报告。App 内置主题继续从应用加载。
 
 布局文件需要 `schema: 1`、`background` 和 `layers`，由上游主题声明提供 ID、名称及署名。`value` 的 `clock` 或 `time` 会接入行驶时长，`motorPower` 或 `longitudinalG` 会接入 DashX 的 W/W% 与 GPS 纵向 G。布局可在 `anchors` 里给缺少的 `duration`、`power`、`distance`、`battery`、`tires`、`nos` 或 `navigation` 指定显示区域，格式和相应图层一致，省略 `kind` 与 `key`。转换保留其余绘制层和位置。
 
-风切线和星轨邮局由工作流从 Dash v1.6.3 的 Swift 源文件提取原画路径和绘制参数。规则位于 `tools/export_dash_vector_theme.py`，校验上游文件指纹，再生成 `theme-store-src/ios/vector/` 和 `theme-store-src/android/vector/` 下的数据及各自的 v2 商店目录。工作流通过校验后自行提交生成文件。
+风切线和星轨邮局用 `tools/export_dash_vector_theme.py` 从 Dash v1.6.3 的 Swift 源文件提取原画路径和绘制参数。脚本校验上游文件指纹，源主题数据位于各平台的 `vector/`。
 
-新上游主题也可提供 `主题名.dashx-v2.json`，或单独提供 `.ios.dashx-v2.json` 和 `.android.dashx-v2.json`。工作流读取 `schema: 2`、`paths`、`background`、`layers`、`navigation`，从主题声明补齐署名和名称。自动上架要求图层中提供车速、功率、胎压、氮气、骑行时长、里程及导航入口。
+新上游主题也可提供 `主题名.dashx-v2.json`，或单独提供 `.ios.dashx-v2.json` 和 `.android.dashx-v2.json`。转换器读取 `schema: 2`、`paths`、`background`、`layers`、`navigation`，从主题声明补齐署名和名称。上架校验要求图层中提供车速、功率、胎压、氮气、骑行时长、里程及导航入口。
 
-上游布局可提供 `主题名.ios.dashx-v3.json`、`主题名.android.dashx-v3.json` 或兼容双端的 `主题名.dashx-v3.json`。每端优先采用本平台的布局，然后在自己的 v3 目录优先显示同一主题的 v3 包。较早的客户端仍可从各自目录获取相应的 v2 或 v1 包。工作流也会把仓库各平台源码目录中的自制 v3 主题生成可下载文件。
+上游布局可提供 `主题名.ios.dashx-v3.json`、`主题名.android.dashx-v3.json` 或兼容双端的 `主题名.dashx-v3.json`。每端优先采用本平台的布局，然后在自己的 v3 目录优先显示同一主题的 v3 包。较早的客户端仍可从各自目录获取相应的 v2 或 v1 包。生成器也会把仓库各平台源码目录中的自制 v3 主题生成可下载文件。
 
 报告中的 `needs_adaptation` 表示上游绘制需要新增或更新转换规则。新主题通过相应版本的转换和生成校验后，支持该版本的 App 刷新商店即可下载。
