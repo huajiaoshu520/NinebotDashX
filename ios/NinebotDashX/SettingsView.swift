@@ -193,6 +193,9 @@ private struct AppUpdateSection: View {
     @EnvironmentObject private var controller: DashboardController
     @ViewState private var checking = false
     @ViewState private var feedback = ""
+    @ViewState private var checkingSpeedRules = false
+    @ViewState private var speedRulesFeedback = ""
+
     @ViewState private var available: ReleaseUpdates?
     private let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
     private let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
@@ -214,6 +217,19 @@ private struct AppUpdateSection: View {
             } label: {
                 Label("检查主题更新", systemImage: "square.and.arrow.down")
             }
+            Button(checkingSpeedRules ? "正在检查测速规则…" : "检查测速规则更新") {
+                checkingSpeedRules = true
+                speedRulesFeedback = ""
+                Task {
+                    defer { checkingSpeedRules = false }
+                    do {
+                        speedRulesFeedback = try await controller.refreshSpeedRules() ? "已应用新版测速规则" : "测速规则已是最新"
+                    } catch {
+                        speedRulesFeedback = "测速规则更新失败，继续使用当前规则。"
+                    }
+                }
+            }.disabled(checkingSpeedRules)
+            if !speedRulesFeedback.isEmpty { Text(speedRulesFeedback).font(.footnote) }
             if !feedback.isEmpty { Text(feedback).font(.footnote) }
             if let available {
                 Link("前往最新发布 · \(available.iosVersion) (\(available.iosBuild))", destination: available.releasePage)

@@ -165,7 +165,7 @@ public final class MainActivity extends Activity {
     TextView label(String value,int size){TextView v=new TextView(this);v.setText(value);v.setTextSize(size);v.setTextColor(0xffe5eff8);v.setPadding(0,dp(12),0,dp(5));root.addView(v);return v;}
     Button button(String title,View.OnClickListener action){Button b=new Button(this);b.setText(title);b.setAllCaps(false);b.setOnClickListener(action);root.addView(b);return b;}
     Switch option(String title,String key,boolean value){Switch s=new Switch(this);s.setText(title);s.setChecked(prefs.getBoolean(key,value));s.setPadding(0,dp(9),0,dp(9));root.addView(s);s.setOnCheckedChangeListener((btn,on)->prefs.edit().putBoolean(key,on).apply());return s;}
-    public void onCreate(Bundle state){super.onCreate(state);prefs=getSharedPreferences("dash",0);if(state!=null){
+    public void onCreate(Bundle state){super.onCreate(state);prefs=getSharedPreferences("dash",0);SpeedRuleUpdates.restore(prefs);if(state!=null){
         wallTheme=state.getString("wallThemeId");
         wallNOS=state.getBoolean("wallNOS",false);
     }
@@ -285,6 +285,7 @@ public final class MainActivity extends Activity {
         label("应用更新",18);
         button("检查更新",v->ReleaseUpdates.check(this,(Button)v));
         button("检查主题更新", v -> new ThemeStoreDialog(this, this::selectStoreTheme).show());
+        button("检查测速规则更新", v -> SpeedRuleUpdates.check(this, prefs, (Button) v));
     }
 
     private void selectStoreTheme(ThemeStore.Installed installed) {

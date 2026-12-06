@@ -48,6 +48,44 @@ final class DashboardController: ObservableObject {
     @Published private(set) var theme: DashboardTheme = .sport {
         didSet { UserDefaults.standard.set(theme.rawValue, forKey: "dashboard.theme") }
     }
+    private struct SpeedRules: Codable, Equatable {
+        let schema: Int
+        let revision: Int
+        let hybridWheelLifetimeSeconds: Double
+        let gpsZeroThresholdKph: Double
+
+        static let fallback = Self(schema: 1, revision: 0, hybridWheelLifetimeSeconds: 6, gpsZeroThresholdKph: 1.5)
+        static let key = "dashboard.speedRules.v1"
+        static let endpoint = URL(string: "https://raw.githubusercontent.com/huajiaoshu520/NinebotDashX/main/speed-rules/v1/index.json")!
+
+        static func decode(_ data: Data) throws -> Self {
+            guard data.count <= 4096 else { throw URLError(.dataLengthExceedsMaximum) }
+            let rules = try JSONDecoder().decode(Self.self, from: data)
+            guard rules.schema == 1, (1...Int(Int32.max)).contains(rules.revision),
+                  (0.5...6).contains(rules.hybridWheelLifetimeSeconds),
+                  (0...3).contains(rules.gpsZeroThresholdKph) else { throw URLError(.cannotParseResponse) }
+            return rules
+        }
+
+        static func restore() -> Self {
+            guard let data = UserDefaults.standard.data(forKey: key), let rules = try? decode(data) else { return fallback }
+            return rules
+        }
+    }
+
+    private var speedRules = SpeedRules.restore()
+
+    func refreshSpeedRules() async throws -> Bool {
+        let request = URLRequest(url: SpeedRules.endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        let rules = try SpeedRules.decode(data)
+        guard rules.revision > speedRules.revision else { return false }
+        UserDefaults.standard.set(data, forKey: SpeedRules.key)
+        speedRules = rules
+        return true
+    }
+
     let themeStore = DownloadedThemeStore()
     @Published private(set) var downloadedThemeID: String? {
         didSet { UserDefaults.standard.set(downloadedThemeID, forKey: "dashboard.downloadedTheme") }
@@ -782,7 +820,7 @@ final class DashboardController: ObservableObject {
                                                fastSpeed: speedMode != .gps && !demoMode,
                                                canSyncStatusTheme: streaming && !waitingForPower && streamer.state == .streaming,
                                                brakingSince: nil,
-                                               speedLifetime: speedMode == .hybrid ? 6 : StockVehicleField.speed.lifetime)
+                                               speedLifetime: speedMode == .hybrid ? speedRules.hybridWheelLifetimeSeconds : StockVehicleField.speed.lifetime)
         stock.apply(to: &s)
         if uptime - lastStockUI >= 0.5 {
             lastStockUI = uptime
@@ -794,11 +832,14 @@ final class DashboardController: ObservableObject {
         } else {
             let directGPSFallback = speedMode == .bluetooth
             let gpsSpeed = fix?.kph ?? 0
-            let fallbackSpeed = gpsSpeed <= 1.5 ? 0 : (directGPSFallback ? gpsSpeed : fusion.speedKph)
+            let fallbackSpeed = gpsSpeed <= speedRules.gpsZeroThresholdKph ? 0 : (directGPSFallback ? gpsSpeed : fusion.speedKph)
             (s.speedKph, s.speedSource) = speedSelector.select(bluetooth: nil,
                 gps: fix?.kph, fixTime: fix?.time, phoneSpeed: fallbackSpeed,
                 compensatedGPSSpeed: speedSensitivityEnabled && !directGPSFallback ? fusion.speedKph : nil,
                 wheelRequestAt: stock.speedRequestAt, now: uptime)
+            if speedRules.revision > 0, s.speedSource == .gps, s.speedKph <= speedRules.gpsZeroThresholdKph {
+                s.speedKph = 0
+            }
         }
 
         trip.record(speed: s.speedKph, watts: s.vehiclePowerWatts, at: uptime)

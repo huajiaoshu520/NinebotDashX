@@ -17,7 +17,9 @@ final class Ride {
     private static final long NOS_RELEASE_HOLD = 1250;
     static final long GPS_SPEED_LIFETIME = 2500;
     private static final long WHEEL_SPEED_LIFETIME = 1500;
-    private static final long HYBRID_WHEEL_SPEED_LIFETIME = 6000;
+    static volatile int speedRuleRevision;
+    static volatile long hybridWheelLifetimeMillis = 6000;
+    static volatile double gpsZeroThresholdKph = 1.5;
     private static final double WHEEL_DISPLAY_MIN_KPH = 0.5;
     private static final long BRAKE_CONFIRM_MILLIS = 80;
     private static final long BRAKE_RELEASE_MILLIS = 150;
@@ -116,7 +118,7 @@ final class Ride {
     synchronized boolean usesWheel() { return speedMode != SpeedMode.GPS; }
     synchronized boolean usesFastWheel() { return usesWheel(); }
     private long wheelSpeedLifetime() {
-        return speedMode == SpeedMode.HYBRID ? HYBRID_WHEEL_SPEED_LIFETIME : WHEEL_SPEED_LIFETIME;
+        return speedMode == SpeedMode.HYBRID ? hybridWheelLifetimeMillis : WHEEL_SPEED_LIFETIME;
     }
 
     private void clearWheel() {
@@ -268,7 +270,9 @@ final class Ride {
     }
     private double displayedSpeed(long now) {
         if (speedMode == SpeedMode.BLUETOOTH || phoneSpeedPredictionFixAt != gpsTime || !fresh(now, phoneSpeedPredictionAt, 250)) return speed;
-        return source == Source.GPS ? phoneSpeedPrediction : speed;
+        return source == Source.GPS
+                ? speedRuleRevision > 0 && phoneSpeedPrediction <= gpsZeroThresholdKph ? 0 : phoneSpeedPrediction
+                : speed;
     }
     private void recordSpeed(long now) {
         selectSpeed(now);
@@ -313,7 +317,8 @@ final class Ride {
                 || !fresh(now, sample, GPS_SPEED_LIFETIME)) return false;
         double gap = gpsTime < 0 ? 0 : (sample - gpsTime) / 1000.0;
         double previous = phoneSpeed;
-        moving = moving && gap < 2.5 ? kph > 1.5 : kph >= 2.2;
+        double zeroThreshold = gpsZeroThresholdKph;
+        moving = moving && gap < 2.5 ? kph > zeroThreshold : kph >= Math.max(2.2, zeroThreshold);
         phoneSpeed = moving ? kph : 0;
         double rawG = gap > 0 && gap < 2.5 ? (phoneSpeed - previous) / 3.6 / gap / 9.80665 : 0;
         g = accelerationDisplay.update(rawG, sample);
