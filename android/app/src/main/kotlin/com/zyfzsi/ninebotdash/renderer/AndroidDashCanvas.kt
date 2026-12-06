@@ -387,6 +387,13 @@ class AndroidDashCanvas(
         }
     }
 
+    override fun drawThemeFrame(bitmap: Bitmap, source: android.graphics.Rect, destination: DashRect) {
+        tempRectF.set(destination.x.toFloat(), destination.y.toFloat(),
+            (destination.x + destination.width).toFloat(), (destination.y + destination.height).toFloat())
+        bitmapPaint.alpha = 255
+        canvas.drawBitmap(bitmap, source, tempRectF, bitmapPaint)
+    }
+
     override fun drawImage(
         name: String,
         cx: Double,

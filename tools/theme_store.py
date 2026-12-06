@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import struct
 from datetime import date
 from hashlib import sha256
 import json
@@ -252,21 +254,44 @@ def validate_vector_scene(data: dict, field: str) -> None:
         if width == 0 or height == 0 or x + width > 848 or y + height > 480:
             fail(nav_field, "expected a positive area below the status row and inside 848×480")
     path_cost = 0
+    sprite_pixels = 0
     for group, commands in (("background", background), ("layers", layers)):
         for index, command in enumerate(commands):
             validate_vector_command(command, f"{field}.{group}[{index}]", len(paths),
                                     background=group == "background", schema=data["schema"])
             opcode = command[0]
+            if opcode == "spriteCycle":
+                width, height = sprite_size(command[6], field)
+                sprite_pixels += width * height
             if opcode in {"path", "stroke"} | VECTOR_PAINT_OPS:
                 path_cost += len(paths[command[1]])
+            elif opcode == "pathCycle":
+                path_cost += max(len(paths[frame]) for frame in command[1])
             elif opcode == "portrait":
                 path_cost += sum(len(paths[ink[0]]) for ink in command[2])
             elif opcode == "speed":
                 path_cost += 4 * max(len(paths[digit]) for digit in command[3])
+    if sprite_pixels > 4_194_304:
+        fail(field, "sprite sheets exceed the decoded pixel budget")
     if path_cost > 60_000:
         fail(field, "maximum of 60,000 path instructions per frame")
     if not any(command[0] == "speed" or command[:2] == ["value", "speedKph"] for command in layers):
         fail(field + ".layers", "expected a speed command")
+
+
+def sprite_size(encoded: object, field: str) -> tuple[int, int]:
+    if not isinstance(encoded, str) or len(encoded) > 1_500_000:
+        fail(field, "expected a bounded PNG sprite sheet")
+    try:
+        raw = base64.b64decode(encoded, validate=True)
+    except ValueError:
+        fail(field, "invalid sprite encoding")
+    if len(raw) < 33 or raw[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR":
+        fail(field, "expected a PNG sprite sheet")
+    width, height = struct.unpack(">II", raw[16:24])
+    if not (1 <= width <= 2048 and 1 <= height <= 2048 and width * height <= 2_097_152):
+        fail(field, "sprite sheet dimensions exceed the decoded pixel budget")
+    return width, height
 
 
 def validate_vector_command(command: object, field: str, path_count: int, *, background: bool, schema: int = 2) -> None:
@@ -279,7 +304,7 @@ def validate_vector_command(command: object, field: str, path_count: int, *, bac
     value_keys = VECTOR_VALUE_KEYS
     if schema == 3:
         counts.update(value=(11, 12), paintLinear=(7,), paintRadial=(7,), paintStroke=(4,),
-                      nosBar=(7,), batteryBar=(4,), needle=(9,))
+                      nosBar=(7,), batteryBar=(4,), needle=(9,), pathCycle=(4,), spriteCycle=(7,))
         background_ops = background_ops | VECTOR_PAINT_OPS
         value_keys = value_keys | VECTOR_V3_VALUE_KEYS
     if not isinstance(command, list) or not command or not isinstance(command[0], str):
@@ -424,6 +449,25 @@ def validate_vector_command(command: object, field: str, path_count: int, *, bac
         start, end = (limit(angle, -720, 720) for angle in args[3:5])
         if schema == 3 and not 0 < end - start <= 360:
             fail(field, "expected a positive NOS arc sweep of at most 360 degrees")
+    elif op == "spriteCycle":
+        box(args[0])
+        columns, rows, count, fps, encoded = args[1:]
+        if (type(columns) is not int or type(rows) is not int or type(count) is not int
+                or not 1 <= columns <= 16 or not 1 <= rows <= 16
+                or not 1 <= count <= min(64, columns * rows)):
+            fail(field, "invalid sprite grid or frame count")
+        limit(fps, 1, 30)
+        width, height = sprite_size(encoded, field)
+        if width % columns or height % rows:
+            fail(field, "sprite sheet dimensions must match the frame grid")
+    elif op == "pathCycle":
+        frames = args[0]
+        if not isinstance(frames, list) or not 2 <= len(frames) <= 64:
+            fail(field, "expected 2…64 animation frames")
+        for frame in frames:
+            path_index(frame)
+        limit(args[1], 1, 30)
+        ink(args[2])
     elif op == "needle":
         coords(args[:2])
         positive(args[2], 4096)

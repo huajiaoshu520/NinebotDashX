@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import Foundation
+import CoreGraphics
 
 // MARK: - Cross-Platform NinebotThemeCanvas Primitives (Swift Source-of-Truth <-> Kotlin Twin)
 //
@@ -293,6 +294,7 @@ protocol NinebotThemeCanvas: AnyObject {
     var hasWallpaper: Bool { get }
     var usesCenterNOSGlow: Bool { get }
     func drawNOSBackdrop()
+    func drawThemeFrame(_ image: CGImage, in rect: CGRect)
     func drawNavigation(in rect: DashRect, alpha: Double)
     func save()
     func restore()

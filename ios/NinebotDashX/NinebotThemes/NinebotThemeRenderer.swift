@@ -150,6 +150,14 @@ private final class NinebotThemeGraphics: NinebotThemeCanvas {
         self.nosEffectStrength = nosEffectStrength
     }
 
+    func drawThemeFrame(_ image: CGImage, in rect: CGRect) {
+        ctx.saveGState()
+        ctx.translateBy(x: rect.minX, y: rect.maxY)
+        ctx.scaleBy(x: 1, y: -1)
+        ctx.draw(image, in: CGRect(origin: .zero, size: rect.size))
+        ctx.restoreGState()
+    }
+
     func drawNOSBackdrop() {
         DashCanvas.drawNOSBackground(in: ctx, screen: screen, phase: centerNOSPhase,
                                      intensity: nosGlowIntensity, strength: nosEffectStrength, light: theme == .daylight)

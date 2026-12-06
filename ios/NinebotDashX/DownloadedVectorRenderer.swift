@@ -150,6 +150,18 @@ private struct DrawFrame {
             let angle = (start + sweep * fraction) * Double.pi / 180
             canvas.drawLine(x1: x, y1: y, x2: x + radius * cos(angle), y2: y + radius * sin(angle),
                             color: color.ink, width: width, cap: .round)
+        case let .spriteCycle(sprite):
+            let elapsed = context.now
+            guard elapsed.isFinite, elapsed >= 0 else { return }
+            let phase = elapsed.truncatingRemainder(dividingBy: Double(sprite.frameCount) / sprite.fps)
+            let index = min(sprite.frameCount - 1, Int(phase * sprite.fps))
+            if let image = sprite.frame(at: index) { canvas.drawThemeFrame(image, in: sprite.rect) }
+        case let .pathCycle(frames, fps, color):
+            let elapsed = context.now
+            guard elapsed.isFinite, elapsed >= 0 else { return }
+            let phase = elapsed.truncatingRemainder(dividingBy: Double(frames.count) / fps)
+            let index = min(frames.count - 1, Int(phase * fps))
+            canvas.fillPath(path: paths[frames[index]], color: color.ink)
         case let .portrait(shift, inks):
             let alpha = stage.upperAltSlot.alpha
             guard alpha > 0.01 else { return }

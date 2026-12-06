@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 
 /// The store sends an ordered drawing description. Geometry has no access to app state.
 struct DownloadedVectorTheme: Decodable, Sendable {
@@ -142,6 +143,68 @@ struct DownloadedVectorTheme: Decodable, Sendable {
         }
     }
 
+    final class SpriteCycle: @unchecked Sendable {
+        let rect: CGRect
+        let fps: Double
+        let frameCount: Int
+        let pixels: Int
+        private let bytes: Data
+        private let columns: Int
+        private let cellWidth: Int
+        private let cellHeight: Int
+        private let lock = NSLock()
+        private var decodedFrames: [CGImage]?
+
+        func frame(at index: Int) -> CGImage? {
+            lock.lock()
+            defer { lock.unlock() }
+            if decodedFrames == nil {
+                guard let source = CGImageSourceCreateWithData(bytes as CFData, nil),
+                      let sheet = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+                    decodedFrames = []
+                    return nil
+                }
+                decodedFrames = (0..<frameCount).map { index in
+                    let rect = CGRect(x: index % columns * cellWidth, y: index / columns * cellHeight,
+                                      width: cellWidth, height: cellHeight)
+                    return sheet.cropping(to: rect)
+                }.reduce(into: [CGImage]()) { frames, image in
+                    if let image { frames.append(image) }
+                }
+            }
+            guard let frames = decodedFrames, frames.count == frameCount else { return nil }
+            return frames[index]
+        }
+
+        init(from fields: inout UnkeyedDecodingContainer) throws {
+            rect = try fields.rect()
+            let columns = try fields.decode(Int.self)
+            let rows = try fields.decode(Int.self)
+            let count = try fields.decode(Int.self)
+            fps = try fields.number(in: 1...30)
+            let encoded = try fields.decode(String.self)
+            guard (1...16).contains(columns), (1...16).contains(rows),
+                  (1...64).contains(count), count <= columns * rows,
+                  encoded.utf8.count <= 1_500_000, let bytes = Data(base64Encoded: encoded),
+                  let source = CGImageSourceCreateWithData(bytes as CFData, nil),
+                  CGImageSourceGetType(source) as String? == "public.png",
+                  CGImageSourceGetCount(source) == 1,
+                  let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+                  let width = properties[kCGImagePropertyPixelWidth] as? Int,
+                  let height = properties[kCGImagePropertyPixelHeight] as? Int,
+                  (1...2048).contains(width), (1...2048).contains(height),
+                  width * height <= 2_097_152, width % columns == 0, height % rows == 0 else {
+                throw ThemeStoreError.invalid
+            }
+            self.bytes = bytes
+            self.columns = columns
+            frameCount = count
+            pixels = width * height
+            cellWidth = width / columns
+            cellHeight = height / rows
+        }
+    }
+
     enum Operation: Decodable, Sendable {
         case rect(CGRect, Color)
         case path(Int, Color, Modifier?)
@@ -153,6 +216,8 @@ struct DownloadedVectorTheme: Decodable, Sendable {
         case speed(CGRect, Color, [Int], advance: Double, tail: Double, stretch: Double, leftGap: Double, rightGap: Double)
         case power(Double, Double, Double, Color, Double)
         case needle(Double, Double, Double, Double, Double, Double, Double, Color)
+        case pathCycle([Int], Double, Color)
+        case spriteCycle(SpriteCycle)
         case portrait(Double, [Ink])
         case tires(CGRect, Color)
         case nosTrack(Double, Double, Double, Double, Double, Double)
@@ -216,6 +281,11 @@ struct DownloadedVectorTheme: Decodable, Sendable {
                 self = try .needle(fields.coordinate(), fields.coordinate(), fields.positive(maximum: 4096),
                                    fields.number(in: -360...360), fields.positive(maximum: 360),
                                    fields.positive(maximum: 4096), fields.positive(maximum: 40), fields.decode(Color.self))
+            case "spriteCycle": self = try .spriteCycle(SpriteCycle(from: &fields))
+            case "pathCycle":
+                let frames = try fields.decode([Int].self)
+                guard (2...64).contains(frames.count) else { throw ThemeStoreError.invalid }
+                self = try .pathCycle(frames, fields.number(in: 1...30), fields.decode(Color.self))
             case "portrait":
                 let translation = try fields.coordinate()
                 let inks = try fields.decode([Ink].self)
@@ -267,6 +337,7 @@ struct DownloadedVectorTheme: Decodable, Sendable {
             case .path(let index, _, _), .stroke(let index, _, _), .paintStroke(let index, _, _),
                  .paintLinear(let index, _, _, _, _, _), .paintRadial(let index, _, _, _, _, _): return valid(index)
             case .speed(_, _, let digits, _, _, _, _, _): return digits.allSatisfy(valid)
+            case .pathCycle(let frames, _, _): return frames.allSatisfy(valid)
             case .portrait(_, let inks): return inks.allSatisfy { valid($0.path) }
             default: return true
             }
@@ -279,6 +350,7 @@ struct DownloadedVectorTheme: Decodable, Sendable {
                 return paths[index].count
             case .speed(_, _, let digits, _, _, _, _, _):
                 return 4 * (digits.map { paths[$0].count }.max() ?? 0)
+            case .pathCycle(let frames, _, _): return frames.map { paths[$0].count }.max() ?? 0
             case .portrait(_, let inks):
                 return inks.reduce(0) { $0 + paths[$1.path].count }
             default: return 0
@@ -290,7 +362,7 @@ struct DownloadedVectorTheme: Decodable, Sendable {
             case .value(let key, _, _, _, _, let offset): return key.requiresV3 || offset != nil
             case .path(_, _, let rule), .line(_, _, _, _, _, _, let rule):
                 return rule?.requiresExtendedRules == true
-            case .paintLinear, .paintRadial, .paintStroke, .nosBar, .batteryBar, .needle: return true
+            case .paintLinear, .paintRadial, .paintStroke, .nosBar, .batteryBar, .needle, .pathCycle, .spriteCycle: return true
             default: return false
             }
         }
@@ -300,6 +372,11 @@ struct DownloadedVectorTheme: Decodable, Sendable {
             case .rect, .path, .stroke, .circle, .line, .text, .paintLinear, .paintRadial, .paintStroke: return true
             default: return false
             }
+        }
+
+        var spritePixels: Int {
+            if case let .spriteCycle(sprite) = self { return sprite.pixels }
+            return 0
         }
 
         var displaysSpeed: Bool {
@@ -369,7 +446,8 @@ struct DownloadedVectorTheme: Decodable, Sendable {
             guard !commands.contains(where: \.requiresV3) else { throw ThemeStoreError.invalid }
         } else {
             guard background.allSatisfy(\.isDecoration),
-                  commands.reduce(0, { $0 + $1.pathCost(in: paths) }) <= 60_000 else {
+                  commands.reduce(0, { $0 + $1.pathCost(in: paths) }) <= 60_000,
+                  commands.reduce(0, { $0 + $1.spritePixels }) <= 4_194_304 else {
                 throw ThemeStoreError.invalid
             }
         }

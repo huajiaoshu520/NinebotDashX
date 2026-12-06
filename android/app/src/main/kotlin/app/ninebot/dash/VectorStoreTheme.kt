@@ -1,5 +1,9 @@
 package app.ninebot.dash
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Rect as BitmapRect
+import android.util.Base64
 import android.util.JsonReader
 import android.util.JsonToken
 import com.zyfzsi.ninebotdash.renderer.DashColor
@@ -51,6 +55,10 @@ internal class VectorStoreTheme(
     data class Power(val x: Double, val y: Double, val size: Double, val color: DashColor, val skew: Double) : Op
     data class Needle(val x: Double, val y: Double, val radius: Double, val start: Double, val sweep: Double,
                       val span: Double, val width: Double, val color: DashColor) : Op
+    class SpriteCycle(val box: DashRect, val fps: Double, val pixels: Int, val frames: List<BitmapRect>, bytes: ByteArray) : Op {
+        val sheet: Bitmap? by lazy { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }
+    }
+    data class PathCycle(val frames: List<Int>, val fps: Double, val color: DashColor) : Op
     data class Portrait(val rightShift: Double, val inks: List<Ink>) : Op
     data class Tires(val frame: DashRect, val color: DashColor) : Op
     data class NosTrack(val x1: Double, val y1: Double, val x2: Double, val y2: Double, val labelX: Double, val labelY: Double) : Op
@@ -124,6 +132,12 @@ internal class VectorStoreTheme(
                 "needle" -> Needle(reader.coordinate(), reader.coordinate(), reader.positive(4096.0),
                     reader.vectorNumber(-360.0, 360.0), reader.positive(360.0), reader.positive(4096.0),
                     reader.positive(40.0), reader.vectorColor())
+                "spriteCycle" -> readSpriteCycle(reader)
+                "pathCycle" -> {
+                    val frames = reader.vectorArray(64) { reader.pathId() }
+                    if (frames.size < 2) invalid()
+                    PathCycle(frames, reader.vectorNumber(1.0, 30.0), reader.vectorColor())
+                }
                 "portrait" -> readPortrait(reader)
                 "tires" -> Tires(reader.vectorRect(), reader.vectorColor())
                 "nosTrack" -> NosTrack(reader.coordinate(), reader.coordinate(), reader.coordinate(), reader.coordinate(),
@@ -164,6 +178,8 @@ internal class VectorStoreTheme(
             if (navigationFrame != null && (schema != 3 || !navigation)) invalid()
             val operations = background + layers
             val pathCost = operations.sumOf { it.pathCost(paths) }
+            val spritePixels = operations.filterIsInstance<SpriteCycle>().sumOf { it.pixels }
+            if (spritePixels > 4_194_304) invalid()
             if (schema == 2 && operations.any { it.requiresV3() }) invalid()
             if (schema == 3 && (pathCost > MAX_FRAME_PATH_COMMANDS || background.any { !it.isDecoration() }
                     || operations.any { it is NosArc && (it.end <= it.start || it.end - it.start > 360) })) invalid()
@@ -179,6 +195,7 @@ internal class VectorStoreTheme(
                 is PaintRadial -> commandCount(path)
                 is PaintStroke -> commandCount(path)
                 is Speed -> 4 * digits.maxOf(::commandCount)
+                is PathCycle -> frames.maxOf(::commandCount)
                 is Portrait -> inks.sumOf { commandCount(it.path) }
                 else -> 0
             }
@@ -188,7 +205,7 @@ internal class VectorStoreTheme(
             is Reading -> key.requiresV3 || navYOffset != null
             is FillPath -> paint.requiresExtendedRules
             is Line -> paint.requiresExtendedRules
-            is PaintLinear, is PaintRadial, is PaintStroke, is NosBar, is BatteryBar, is Needle -> true
+            is PaintLinear, is PaintRadial, is PaintStroke, is NosBar, is BatteryBar, is Needle, is PathCycle, is SpriteCycle -> true
             else -> false
         }
 
@@ -197,6 +214,32 @@ internal class VectorStoreTheme(
             is Line -> paint.signal == null
             is Rect, is StrokePath, is Circle, is Text, is PaintLinear, is PaintRadial, is PaintStroke -> true
             else -> false
+        }
+
+        private fun readSpriteCycle(reader: JsonReader): SpriteCycle {
+            val box = reader.vectorRect()
+            val columns = reader.nextInt()
+            val rows = reader.nextInt()
+            val count = reader.nextInt()
+            val fps = reader.vectorNumber(1.0, 30.0)
+            val encoded = reader.vectorString(1_500_000)
+            if (columns !in 1..16 || rows !in 1..16 || count !in 1..64 || count > columns * rows) invalid()
+            val bytes = try { Base64.decode(encoded, Base64.NO_WRAP) }
+                        catch (_: IllegalArgumentException) { invalid() }
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            val width = bounds.outWidth
+            val height = bounds.outHeight
+            if (bounds.outMimeType != "image/png" || width !in 1..2048 || height !in 1..2048 ||
+                width * height > 2_097_152 || width % columns != 0 || height % rows != 0) invalid()
+            val cellWidth = width / columns
+            val cellHeight = height / rows
+            val frames = List(count) { index ->
+                val x = index % columns * cellWidth
+                val y = index / columns * cellHeight
+                BitmapRect(x, y, x + cellWidth, y + cellHeight)
+            }
+            return SpriteCycle(box, fps, width * height, frames, bytes)
         }
 
         private fun readSpeed(reader: JsonReader): Speed {

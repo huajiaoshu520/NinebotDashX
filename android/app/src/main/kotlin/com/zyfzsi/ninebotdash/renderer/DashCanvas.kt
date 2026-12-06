@@ -258,6 +258,7 @@ interface DashCanvas {
         kern: Double = 0.0,
         horizontal: Boolean = false
     )
+    fun drawThemeFrame(bitmap: android.graphics.Bitmap, source: android.graphics.Rect, destination: DashRect)
     fun drawImage(
         name: String,
         cx: Double,

@@ -158,7 +158,23 @@ internal object VectorStoreThemeRenderer {
                     is VectorStoreTheme.Reading -> reading(op)
                     is VectorStoreTheme.Speed -> speed(op)
                     is VectorStoreTheme.Power -> power(op)
-                    is VectorStoreTheme.Needle -> {
+                    is VectorStoreTheme.SpriteCycle -> {
+                    val elapsed = ctx.now
+                    if (elapsed.isFinite() && elapsed >= 0.0) {
+                        val phase = elapsed % (op.frames.size / op.fps)
+                        val index = (phase * op.fps).toInt().coerceAtMost(op.frames.lastIndex)
+                        op.sheet?.let { canvas.drawThemeFrame(it, op.frames[index], op.box) }
+                    }
+                }
+                is VectorStoreTheme.PathCycle -> {
+                    val elapsed = ctx.now
+                    if (elapsed.isFinite() && elapsed >= 0.0) {
+                        val phase = elapsed % (op.frames.size / op.fps)
+                        val index = (phase * op.fps).toInt().coerceAtMost(op.frames.lastIndex)
+                        canvas.fillPath(theme.paths[op.frames[index]], op.color)
+                    }
+                }
+                is VectorStoreTheme.Needle -> {
                         val fraction = s.vehiclePowerWatts?.let { (it.coerceAtLeast(0.0) % op.span) / op.span }
                             ?: kotlin.math.abs(s.longitudinalG).coerceAtMost(1.0)
                         val angle = Math.toRadians(op.start + op.sweep * fraction)
