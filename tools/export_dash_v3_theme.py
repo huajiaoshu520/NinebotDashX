@@ -2,7 +2,9 @@
 
 
 from __future__ import annotations
+from colorsys import hsv_to_rgb
 from hashlib import sha256
+from math import cos, radians, sin
 
 from .dash_theme_source import UpstreamTheme
 
@@ -10,6 +12,8 @@ from .dash_theme_source import UpstreamTheme
 SOURCES = {
     "aurorachord": ("AuroraChordTheme.swift", "a3bb20cbe836425ec50c44d04aac10678f1b67528fd4d2348c2f55c94838ac4a"),
     "puremap": ("PureMapTheme.swift", "4b830e38400e72e9f1883dd67b4ce4cdd94cb81e69bde38e865287a1ae38be02"),
+    "chromaflux": ("Community/ChromaFluxTheme.swift", "7f554284b8f72b1ded023d8eec8891b00a22b4637a1e9e6dd1e37ad7aeadb35c"),
+    "studio4580012345": ("Community/Studio4580012345Theme.swift", "c3e8f0da8060eb45a8f9d58b03e423e5c95c8b00f7256aa7d01a925cbebfd755"),
 }
 
 
@@ -128,6 +132,77 @@ def pure_map(paths, digits):
     return background, layers, [285, 64, 316, 374]
 
 
+
+def dial_segments(cx, cy, radius, start, end, count, signal, inactive, active):
+    layers = []
+    for index in range(count):
+        x1, x2 = (radians(start + (end - start) * offset / count) for offset in (index, index + 0.7))
+        layers.append(["line", cx + radius * cos(x1), cy + radius * sin(x1),
+                       cx + radius * cos(x2), cy + radius * sin(x2),
+                       4, inactive, [signal, (index + 1) / count, active]])
+    return layers
+
+
+def chroma_flux(paths, digits):
+    cyan = [100, 230, 255, 1]
+    white = [235, 251, 255, 1]
+    muted = [118, 153, 177, 1]
+    inactive = [23, 42, 64, 1]
+    background = [["rect", [0, 0, 848, 480], [5, 11, 23, 1]]]
+    for x in range(-160, 1081, 68):
+        background.append(["line", 400 + (x - 400) * 0.17, 250, x, 480, 1, [47, 116, 180, 0.25]])
+    for y in (266, 289, 320, 360, 410, 469):
+        background.append(["line", 0, y, 848, y, 1, [40, 124, 165, 0.24]])
+    layers = []
+    for index in range(26):
+        x = 44 + index * 21
+        top = 95 - index * 0.45
+        color = [round(channel * 255) for channel in hsv_to_rgb(0.70 - 0.67 * index / 25, 0.68, 0.94)]
+        path = polygon(paths, [(x + 4, top), (x + 19, top), (x + 14, 105), (x, 105)])
+        layers.append(["path", path, [*color, 0.60]])
+    layers += dial_segments(312, 240, 142, 140, 220, 18, "regen", inactive, [52, 241, 164, 1])
+    layers += dial_segments(312, 240, 142, 40, -40, 18, "drive", inactive, cyan)
+    layers += [
+        value("duration", 40, 148, 20, white, 124),
+        ["speed", [220, 144, 184, 126], white, digits, 63, 89, 1, 7, 8],
+        ["text", "km/h", 312, 278, 15, cyan, "center", 0],
+        ["power", 312, 318, 23, white, 0],
+        ["line", 38, 377, 813, 377, 1, muted],
+        caption("单程", 38, 402, 13, muted), value("distance", 38, 426, 21, white, 145),
+        caption("极速", 202, 402, 13, muted), value("peakKm", 202, 426, 21, white, 130),
+        value("batteryPercent", 388, 426, 19, cyan, 86), value("range", 493, 426, 19, white, 120),
+        ["tires", [37, 445, 311, 21], muted],
+        ["nosBar", [388, 448, 180, 5], 585, 453, 12, cyan, muted],
+    ]
+    return background, layers, [622, 280, 194, 93]
+
+
+def ferrari_giallo(paths, digits):
+    white = [246, 244, 232, 1]
+    gold = [255, 196, 39, 1]
+    dark = [55, 45, 24, 1]
+    red = [251, 54, 35, 1]
+    muted = [161, 154, 135, 1]
+    background = [["rect", [0, 0, 848, 480], [12, 12, 14, 1]],
+                  ["circle", 330, 231, 151, [23, 20, 14, 1]],
+                  ["circle", 330, 231, 132, [12, 11, 10, 1]]]
+    layers = dial_segments(330, 231, 145, 144, 396, 30, "drive", dark, gold)
+    layers += dial_segments(330, 231, 131, 144, 215, 9, "regen", dark, [83, 227, 143, 1])
+    layers += [
+        ["text", "GIALLO", 330, 133, 20, gold, "center", 0],
+        ["speed", [242, 160, 176, 100], white, digits, 63, 89, 1, 7, 8],
+        ["text", "km/h", 330, 282, 14, muted, "center", 0],
+        ["power", 330, 319, 22, red, 0],
+        value("duration", 42, 150, 24, white, 121),
+        caption("峰值", 42, 230, 14, gold), value("peakKm", 42, 255, 21, white, 128),
+        caption("单程", 42, 290, 14, gold), value("distance", 42, 314, 21, white, 128),
+        ["line", 38, 390, 814, 390, 1, gold],
+        ["tires", [38, 407, 286, 23], muted],
+        value("batteryPercent", 377, 423, 23, gold, 90), value("range", 487, 423, 20, white, 138),
+        ["nosBar", [380, 446, 176, 5], 572, 451, 12, red, muted],
+    ]
+    return background, layers, [621, 282, 194, 104]
+
 def export_v3_theme(theme: UpstreamTheme, revision: str, modified: str) -> dict | None:
     approved = SOURCES.get(theme.id)
     if approved is None:
@@ -138,7 +213,10 @@ def export_v3_theme(theme: UpstreamTheme, revision: str, modified: str) -> dict 
         raise ValueError(f"upstream {theme.id} drawing changed and needs export adaptation")
     paths = []
     digits = speed_glyphs(paths)
-    draw = aurora if theme.id == "aurorachord" else pure_map
+    draw = {
+        "aurorachord": aurora, "puremap": pure_map,
+        "chromaflux": chroma_flux, "studio4580012345": ferrari_giallo,
+    }[theme.id]
     background, layers, navigation_frame = draw(paths, digits)
     return {
         "schema": 3, "id": theme.id, "title": theme.name, "subtitle": theme.short_tag or theme.subtitle[:100],
