@@ -48,7 +48,7 @@ precondition(StockVehicleField.allCases.map { Array(try! $0.request.encode()) } 
     [0x5a,0xa5,1,0x3e,1,1,0xbd,2], [0x5a,0xa5,1,0x3e,1,1,0xaf,2], [0x5a,0xa5,1,0x3e,1,1,0x26,2],
     [0x5a,0xa5,1,0x3e,4,1,0x8a,10],
     [0x5a,0xa5,1,0x3e,1,1,0xb9,2], [0x5a,0xa5,1,0x3e,1,1,0xba,2],
-    [0x5a,0xa5,1,0x3e,1,1,0x5e,2]
+    [0x5a,0xa5,1,0x3e,1,1,0x5e,2], [0x5a,0xa5,1,0x3e,1,1,0x09,2]
 ])
 precondition(!allowed(VehicleBLEFrame(src: 0x3e, dst: 1, command: 1, index: 0x8a, payload: Data([10]))))
 precondition(!allowed(VehicleBLEFrame(src: 0x3e, dst: 4, command: 1, index: 0xb5, payload: Data([2]))))
@@ -580,3 +580,27 @@ for field: StockVehicleField in [.battery, .power, .nos, .tripDistance, .running
     precondition(fastCounts[field, default: 0] > 0, "High-rate speed polling starved \(field)")
 }
 print("PASS Bluetooth-only high-rate speed polling and telemetry fairness")
+
+
+precondition(StockVehicleField.gear.decode(Data([3])) == 3)
+precondition(StockVehicleField.gear.decode(Data([6, 0])) == 6)
+for invalid: [UInt8] in [[], [16], [3, 1], [255, 255], [1, 0, 0]] {
+    precondition(StockVehicleField.gear.decode(Data(invalid)) == nil)
+}
+var gearPoller = StockVehicleTelemetry()
+var observedGear = false
+for step in 0..<80 {
+    let now = Double(step) * 0.1
+    let enabled = now >= 2
+    guard let field = gearPoller.next(at: now, canSend: true, includeGear: enabled, report: { _ in }) else { continue }
+    let payload: [UInt8] = field == .gear ? [now < 4 ? 2 : 3, 0] : [0, 0]
+    if field == .gear {
+        precondition(enabled)
+        observedGear = true
+    }
+    gearPoller.accept(VehicleBLEFrame(src: field == .tires ? 4 : 1, dst: 0x3e, command: 4,
+                                     index: field.rawValue, payload: Data(payload)), at: now + 0.01) { _ in }
+}
+precondition(observedGear && gearPoller.readings(at: 8).gearRaw == 3)
+precondition(gearPoller.readings(at: 12).gearRaw == nil)
+print("Optional gear polling reads the display register and expires old values.")

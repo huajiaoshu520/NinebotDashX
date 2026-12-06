@@ -21,10 +21,10 @@ internal class VectorStoreTheme(
     val schema: Int = 2,
     val navigationFrame: DashRect? = null
 ) {
-    enum class Signal { DRIVE, REGEN, SPEED, SPEED_RATIO, POWER, CHARGE, VOLTAGE, RANGE, ACCELERATION, NOS }
+    enum class Signal { DRIVE, REGEN, SPEED, SPEED_RATIO, POWER, CHARGE, VOLTAGE, RANGE, ACCELERATION, NOS, GEAR_MATCH, GEAR_FLASH }
     enum class Value(val requiresV3: Boolean = false) {
         DURATION, PEAK, PEAK_KM, DISTANCE, VOLTAGE, LOAD_LABEL,
-        SPEED_KPH(true), AVERAGE_KPH(true), VIRTUAL_POWER_GEAR(true), POWER_SIGN(true), POWER_NUMBER(true), POWER_UNIT(true), POWER_CAPTION(true),
+        SPEED_KPH(true), AVERAGE_KPH(true), VIRTUAL_POWER_GEAR(true), VEHICLE_GEAR(true), POWER_SIGN(true), POWER_NUMBER(true), POWER_UNIT(true), POWER_CAPTION(true),
         BATTERY_PERCENT(true), RANGE(true), FRONT_PRESSURE(true), FRONT_TEMPERATURE(true),
         REAR_PRESSURE(true), REAR_TEMPERATURE(true)
     }
@@ -317,6 +317,8 @@ internal class VectorStoreTheme(
                 "regen" -> Signal.REGEN
                 "speed" -> Signal.SPEED
                 "speedRatio" -> Signal.SPEED_RATIO
+                "gearMatch" -> Signal.GEAR_MATCH
+                "gearFlash" -> Signal.GEAR_FLASH
                 "power" -> Signal.POWER
                 "charge" -> Signal.CHARGE
                 "voltage" -> Signal.VOLTAGE
@@ -353,6 +355,7 @@ internal class VectorStoreTheme(
             "speedKph" -> Value.SPEED_KPH
             "averageKph" -> Value.AVERAGE_KPH
             "virtualPowerGear" -> Value.VIRTUAL_POWER_GEAR
+            "vehicleGear" -> Value.VEHICLE_GEAR
             "peak" -> Value.PEAK
             "peakKm" -> Value.PEAK_KM
             "distance" -> Value.DISTANCE

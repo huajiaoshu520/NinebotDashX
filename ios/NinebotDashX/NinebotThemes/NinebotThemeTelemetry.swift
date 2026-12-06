@@ -43,6 +43,8 @@ struct NinebotThemeTelemetry: Equatable {
     let powerScaleOverride: Double?
     let showsNavigation: Bool
     let tires: StockTires
+    let gearRaw: Int?
+    let gearFlash: Double
     let nosPercent: Int?
     let nosReleasing: Bool
     let nosGlowIntensity: Double
@@ -99,6 +101,8 @@ struct NinebotThemeTelemetry: Equatable {
         timestamp = snapshot.timestamp
         self.showsNavigation = showsNavigation
         tires = snapshot.stockVehicle.tires
+        gearRaw = snapshot.stockVehicle.gearRaw
+        gearFlash = snapshot.stockVehicle.gearFlash
         nosPercent = snapshot.stockVehicle.nosPercent
         nosReleasing = snapshot.stockVehicle.nosReleaseStartedAt != nil
         nosGlowIntensity = snapshot.nosGlowIntensity * snapshot.nosEffectStrength

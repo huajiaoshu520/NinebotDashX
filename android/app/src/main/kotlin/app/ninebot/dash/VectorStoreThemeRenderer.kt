@@ -211,6 +211,11 @@ internal object VectorStoreThemeRenderer {
                 VectorStoreTheme.Signal.RANGE -> s.vehicleRangeKm
                 VectorStoreTheme.Signal.ACCELERATION -> s.longitudinalG
                 VectorStoreTheme.Signal.NOS -> s.nosPercent?.toDouble()
+                VectorStoreTheme.Signal.GEAR_MATCH -> {
+                    val gear = s.vehicleGear ?: return paint.color
+                    return if (kotlin.math.abs(gear / 15.0 - paint.threshold) < 0.0001) paint.active else paint.color
+                }
+                VectorStoreTheme.Signal.GEAR_FLASH -> return mixColor(paint.color, paint.active, s.vehicleGearFlash.coerceIn(0.0, 1.0))
                 null -> return paint.color
             }
             val value = load?.takeIf { it.isFinite() }?.let { it * paint.scale + paint.offset }
@@ -280,6 +285,9 @@ internal object VectorStoreThemeRenderer {
             val value = when (op.key) {
                 VectorStoreTheme.Value.DURATION -> s.formattedDuration
                 VectorStoreTheme.Value.SPEED_KPH -> if (hasSpeed) fmt0(s.speedKmh) else "—"
+                VectorStoreTheme.Value.VEHICLE_GEAR -> s.vehicleGear?.let { gear ->
+                    when (gear) { 0 -> "A"; 1 -> "E"; 2 -> "D"; 3 -> "S"; 4 -> "4"; 5 -> "X1"; 6 -> "X2"; else -> "G$gear" }
+                } ?: return
                 VectorStoreTheme.Value.AVERAGE_KPH -> fmt1(s.avgSpeedKmh) + " km/h"
                 VectorStoreTheme.Value.VIRTUAL_POWER_GEAR -> s.vehiclePowerWatts?.let {
                     if (it < 0) "REG" else fmt0(kotlin.math.floor(it / 1000) + 1)

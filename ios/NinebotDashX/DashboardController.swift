@@ -818,6 +818,7 @@ final class DashboardController: ObservableObject {
         let uptime = ProcessInfo.processInfo.systemUptime
         let stock = vehicle.pollStockTelemetry(at: uptime, includeSpeed: speedMode != .gps,
                                                fastSpeed: speedMode != .gps && !demoMode,
+                                               includeGear: selectedDownloadedTheme?.id == "gearshift" && !demoMode,
                                                canSyncStatusTheme: streaming && !waitingForPower && streamer.state == .streaming,
                                                brakingSince: nil,
                                                speedLifetime: speedMode == .hybrid ? speedRules.hybridWheelLifetimeSeconds : StockVehicleField.speed.lifetime)

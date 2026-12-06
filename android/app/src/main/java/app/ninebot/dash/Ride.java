@@ -9,6 +9,26 @@ final class Ride {
     static final int GEN2_READ_LENGTH = 2;
     static final int NOS_REGISTER = 0x5e;
     static final int WHEEL_SPEED_REGISTER = 0x26;
+    static final int VEHICLE_GEAR_REGISTER = 0x09;
+    private static final long GEAR_LIFETIME = 2500;
+    int vehicleGear = -1;
+    double vehicleGearFlash;
+    private long gearAt = -1;
+    private long gearChangedAt = -1;
+
+    synchronized boolean readGear(byte[] data, long time) {
+        if (data.length == 0 || data.length > 2 || (data[0] & 255) > 15 ||
+            (data.length == 2 && data[1] != 0)) {
+            vehicleGear = -1;
+            gearAt = gearChangedAt = -1;
+            return false;
+        }
+        int nextGear = data[0] & 255;
+        if (fresh(time, gearAt, GEAR_LIFETIME) && nextGear != vehicleGear) gearChangedAt = time;
+        vehicleGear = nextGear;
+        gearAt = time;
+        return true;
+    }
     static final long NOS_GLOW_PERIOD_MILLIS = 1020;
     private static final long NOS_LIFETIME = 2500;
     private static final long NOS_DECREASE_WINDOW = 1600;
@@ -486,7 +506,7 @@ final class Ride {
         double x = Math.max(0, Math.min(1, fraction));
         return x * x * (3 - 2 * x);
     }
-    synchronized void clearVehicle(){setBrakeAssistAvailable(false);clearWheel();clearTires();clearGen2Trip();clearNos();authenticated=false;batteryAt=rangeAt=powerAt=-1;}
+    synchronized void clearVehicle(){setBrakeAssistAvailable(false);clearWheel();clearTires();clearGen2Trip();clearNos();vehicleGear=-1;gearAt=gearChangedAt=-1;authenticated=false;batteryAt=rangeAt=powerAt=-1;}
     synchronized String speedSourceAt(long now) {
         selectSpeed(now);
         return source.label;
@@ -526,6 +546,10 @@ final class Ride {
         }
         r.range=rangeAt>=0&&now-rangeAt<9000?range:Double.NaN;
         r.tires=authenticated&&fresh(now,tiresAt,TireReadings.LIFETIME)?tires:null;
+        if (authenticated && fresh(now, gearAt, GEAR_LIFETIME)) {
+            r.vehicleGear = vehicleGear;
+            if (fresh(now, gearChangedAt, 650)) r.vehicleGearFlash = 1 - (now - gearChangedAt) / 650.0;
+        }
         if (authenticated && fresh(now, gen2DistanceAt, GEN2_TRIP_LIFETIME)) {
             r.gen2DistanceKm = gen2DistanceKm;
             r.gen2DistanceAt = gen2DistanceAt;

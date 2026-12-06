@@ -272,6 +272,11 @@ private struct DrawFrame {
         case .range: sample = s.vehicleRangeKm
         case .acceleration: sample = s.longitudinalG
         case .nos: sample = s.nosPercent.map(Double.init)
+        case .gearMatch:
+            guard let gear = s.gearRaw else { return color.ink }
+            return abs(Double(gear) / 15 - modifier.threshold) < 0.0001 ? modifier.activeColor.ink : color.ink
+        case .gearFlash:
+            return mixColor(color.ink, modifier.activeColor.ink, dClamp(s.gearFlash, 0, 1))
         }
         guard let sample, sample.isFinite else { return color.ink }
         let value = sample * modifier.scale + modifier.offset
@@ -290,6 +295,10 @@ private struct DrawFrame {
         switch key {
         case .duration: return s.formattedDuration
         case .speedKph: return validSpeed ? fmt0(s.speedKmh) : "—"
+        case .vehicleGear:
+            guard let gear = s.gearRaw else { return nil }
+            let labels = ["A", "E", "D", "S", "4", "X1", "X2"]
+            return gear < labels.count ? labels[gear] : "G\(gear)"
         case .averageKph: return fmt1(s.avgSpeedKmh) + " km/h"
         case .virtualPowerGear:
             return s.vehiclePowerWatts.map { $0 < 0 ? "REG" : fmt0(floor($0 / 1000) + 1) }

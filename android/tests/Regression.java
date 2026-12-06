@@ -204,6 +204,16 @@ public final class Regression {
               "demo restores ordinary wallpaper before refill");
     }
     public static void main(String[] args)throws Exception{
+        Ride gearRide = new Ride();
+        gearRide.authenticated = true;
+        check(gearRide.readGear(new byte[]{2}, 1000), "valid one-byte gear");
+        check(gearRide.readGear(new byte[]{3, 0}, 1100), "valid two-byte gear");
+        Ride gearSample = gearRide.snapshot(1150, 80);
+        check(gearSample.vehicleGear == 3 && gearSample.vehicleGearFlash > 0, "gear shift pulse");
+        check(gearRide.snapshot(4000, 80).vehicleGear == -1, "stale gear expires");
+        check(!gearRide.readGear(new byte[]{3, 1}, 4100), "invalid gear high byte");
+        gearRide.clearVehicle();
+        check(gearRide.snapshot(4200, 80).vehicleGear == -1, "disconnect clears gear");
         verifyHardBrakePriority();
         Ride speedPolling = new Ride();
         check(speedPolling.usesFastWheel(), "hybrid uses the same wheel polling frequency as Bluetooth-only");

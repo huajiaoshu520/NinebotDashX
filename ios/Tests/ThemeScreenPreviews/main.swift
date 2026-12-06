@@ -39,7 +39,12 @@ for model in DashboardScreenModel.allCases {
         try save(renderer.renderPreviewImage(snapshot: snapshot, theme: theme), name: "builtin-\(theme.rawValue)")
     }
     for theme in themes {
-        try save(renderer.renderPreviewImage(snapshot: snapshot, theme: .sport, downloaded: theme), name: "store-\(theme.id)")
+        var sample = snapshot
+        if theme.id == "gearshift" {
+            sample.stockVehicle.gearRaw = 3
+            sample.stockVehicle.gearFlash = 0.4
+        }
+        try save(renderer.renderPreviewImage(snapshot: sample, theme: .sport, downloaded: theme), name: "store-\(theme.id)")
     }
 
     let buffer = renderer.makePixelBuffer()!

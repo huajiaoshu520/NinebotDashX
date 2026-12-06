@@ -67,6 +67,8 @@ internal class SyncedDashboardThemes {
                 else -> TelemetrySource.GPS_IMU
             },
             vehiclePowerWatts = ride.power.takeIf { it.isFinite() },
+            vehicleGear = ride.vehicleGear.takeIf { it >= 0 },
+            vehicleGearFlash = ride.vehicleGearFlash,
             powerDisplay = powerDisplay,
             powerScaleOverride = if (theme == "virtualCockpit") {
                 powerDisplay.driveWatts.toDouble()

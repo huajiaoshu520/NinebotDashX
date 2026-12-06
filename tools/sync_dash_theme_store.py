@@ -18,6 +18,7 @@ from .dash_theme_source import UpstreamTheme, discover_themes, verify_license
 from .export_asuka_theme import compile_asuka
 from .export_dash_vector_theme import export_theme
 from .export_dash_character_sprites import render_sheets
+from .export_dash_gear_theme import build as build_gear
 from .export_dash_character_themes import REVISION as CHARACTER_REVISION, THEMES as CHARACTER_THEMES, build as build_character
 from .export_dash_v3_theme import export_v3_theme
 from .theme_store import (
@@ -209,6 +210,17 @@ def sync(upstream: Path, tag: str, stores: list[tuple[str, Path, Path]], approve
     for theme in themes:
         if theme.id in BUILT_IN:
             continue
+        if theme.id == "gearshift" and any((sources / "vector-v3-gear").is_dir() for _, sources, _ in stores):
+            for platform, sources, _ in stores:
+                target = sources / "vector-v3-gear" / "gearshift.json"
+                if not target.parent.is_dir():
+                    continue
+                status = {"id": theme.id, "platform": platform, "source": theme.relative_path}
+                if revision == CHARACTER_REVISION:
+                    stage_vector(target, validate_bundle(build_gear(modified), theme.relative_path), status)
+                else:
+                    report["needs_adaptation"].append({**status, "reason": "upstream gear cockpit changed; review the gear recipe"})
+            continue
         if theme.id in CHARACTER_THEMES and any((sources / "vector-v3-reactive").is_dir() for _, sources, _ in stores):
             for platform, sources, _ in stores:
                 target = sources / "vector-v3-reactive" / f"{theme.id}.json"
@@ -221,18 +233,29 @@ def sync(upstream: Path, tag: str, stores: list[tuple[str, Path, Path]], approve
                     report["needs_adaptation"].append({**status, "reason": character_error})
             continue
         if theme.id == "asuka" and any((sources / "vector-v3-motion").is_dir() for _, sources, _ in stores):
-            try:
-                bundle = compile_asuka(theme.source.encode("utf-8"), modified)
-            except (OSError, ValueError, subprocess.CalledProcessError) as error:
-                report["needs_adaptation"].extend(
-                    {"id": theme.id, "platform": platform, "source": theme.relative_path, "reason": str(error)}
-                    for platform, _, _ in stores
-                )
-            else:
-                for platform, sources, _ in stores:
-                    target = sources / "vector-v3-motion" / "asuka.json"
-                    if target.parent.is_dir():
-                        stage_vector(target, bundle, {"id": theme.id, "platform": platform, "source": theme.relative_path})
+            targets = [(platform, sources / "vector-v3-motion" / "asuka.json")
+                       for platform, sources, _ in stores if (sources / "vector-v3-motion").is_dir()]
+            expected_source = f"{UPSTREAM_URL}/blob/{revision}/{theme.relative_path}"
+            needs_compile = []
+            for platform, target in targets:
+                status = {"id": theme.id, "platform": platform, "source": theme.relative_path}
+                try:
+                    saved = validate_bundle(read_json(target, maximum=MAX_VECTOR_BYTES), str(target))
+                    matching = saved["attribution"]["sourceUrl"] == expected_source
+                except (OSError, ValueError, KeyError, RecursionError):
+                    matching = False
+                if matching:
+                    report["existing"].append({**status, "schema": 3})
+                else:
+                    needs_compile.append((target, status))
+            if needs_compile:
+                try:
+                    bundle = compile_asuka(theme.source.encode("utf-8"), modified)
+                except (OSError, ValueError, subprocess.CalledProcessError) as error:
+                    report["needs_adaptation"].extend({**status, "reason": str(error)} for _, status in needs_compile)
+                else:
+                    for target, status in needs_compile:
+                        stage_vector(target, bundle, status)
             continue
         vector = None
         vector_v3 = None

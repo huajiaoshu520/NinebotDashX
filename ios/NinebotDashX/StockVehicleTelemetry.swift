@@ -11,6 +11,7 @@ enum StockVehicleField: UInt8, CaseIterable {
     case tripDistance = 0xb9
     case runningTime = 0xba
     case nos = 0x5e
+    case gear = 0x09
 
     static let display: UInt8 = 0x01
     static let bluetooth: UInt8 = 0x04
@@ -34,6 +35,7 @@ enum StockVehicleField: UInt8, CaseIterable {
         switch self {
         case .tires: return 30
         case .speed: return 0.5
+        case .gear: return 0.65
         case .power, .nos: return 0.25
         default: return 2.5
         }
@@ -42,6 +44,7 @@ enum StockVehicleField: UInt8, CaseIterable {
         switch self {
         case .tires: return 75
         case .speed: return 1.5
+        case .gear: return 2.5
         case .power, .nos: return 2.5
         default: return 9
         }
@@ -51,6 +54,7 @@ enum StockVehicleField: UInt8, CaseIterable {
         case .tires: return 1.25
         case .tripDistance, .runningTime: return 0.5
         case .nos: return 0.35
+        case .gear: return 0.35
         default: return 0.8
         }
     }
@@ -65,6 +69,7 @@ enum StockVehicleField: UInt8, CaseIterable {
         case .tripDistance: return "原车本次里程"
         case .runningTime: return "原车运行时长"
         case .nos: return "原厂 NOS 余量"
+        case .gear: return "车辆挡位 0x09"
         }
     }
 
@@ -72,6 +77,10 @@ enum StockVehicleField: UInt8, CaseIterable {
         guard let low = bytes.first else { return nil }
         if self == .battery {
             return bytes.count <= 2 && low <= 100 ? Double(low) : nil
+        }
+        if self == .gear {
+            guard bytes.count <= 2, low <= 15, bytes.count == 1 || bytes.last == 0 else { return nil }
+            return Double(low)
         }
         guard bytes.count == 2 else { return nil }
         let word = UInt16(low) | (UInt16(bytes[bytes.index(after: bytes.startIndex)]) << 8)
@@ -83,7 +92,7 @@ enum StockVehicleField: UInt8, CaseIterable {
         case .speed: return word <= 30_000 ? Double(word) / 10 : nil
         // OpenNinebot's MMAX90 Gen2 mapping. Drop unknown encodings and sentinels.
         case .nos: return (256...356).contains(word) ? Double(word - 256) : nil
-        case .battery, .tires: return nil
+        case .battery, .tires, .gear: return nil
         }
     }
 }
@@ -142,6 +151,8 @@ struct StockVehicleReadings {
     var runningTimeSec: TimeInterval?
     var nosPercent: Int?
     var nosReleaseStartedAt: TimeInterval?
+    var gearRaw: Int?
+    var gearFlash = 0.0
 
     static func rangeText(_ km: Double?) -> String {
         km.map { String(format: "%.1f km", $0) } ?? "—"
@@ -173,6 +184,7 @@ struct StockVehicleTelemetry {
     }
 
     private var samples: [StockVehicleField: Sample] = [:]
+    private var gearChangedAt: TimeInterval?
     private var tireSample: (value: StockTires, time: TimeInterval)?
     private var due: [StockVehicleField: TimeInterval] = [:]
     private var failed: Set<StockVehicleField> = []
@@ -216,7 +228,7 @@ struct StockVehicleTelemetry {
 
     // One outstanding read. Each missing field backs off independently so the other fields still progress.
     mutating func next(at now: TimeInterval, canSend: Bool, includeSpeed: Bool = true,
-                       includeTires: Bool = true, brakingSince: TimeInterval? = nil, fastSpeed: Bool = false,
+                       includeTires: Bool = true, includeGear: Bool = false, brakingSince: TimeInterval? = nil, fastSpeed: Bool = false,
                        report: (String) -> Void) -> StockVehicleField? {
         if let request = pending {
             guard now >= request.deadline else { return nil }
@@ -248,11 +260,12 @@ struct StockVehicleTelemetry {
             return beginRead(.speed, at: now)
         }
         let fields: [StockVehicleField] = [.battery, rangeMode.field, .power, .speed, .tires,
-                                          .tripDistance, .runningTime, .nos]
+                                          .tripDistance, .runningTime, .nos, .gear]
         for offset in fields.indices {
             let index = (cursor + offset) % fields.count
             let field = fields[index]
             guard (field != .speed || includeSpeed), (field != .tires || includeTires),
+                  (field != .gear || includeGear),
                   now >= due[field, default: 0] else { continue }
             cursor = (index + 1) % fields.count
             return beginRead(field, at: now)
@@ -296,6 +309,8 @@ struct StockVehicleTelemetry {
             return
         }
         pending = nil
+        if field == .gear, let previous = samples[field], now - previous.time < field.lifetime,
+           previous.value != value { gearChangedAt = now }
         let recovered = failed.remove(field) != nil
         if samples[field] == nil || recovered {
             if field == rangeMode.field {
@@ -390,11 +405,13 @@ struct StockVehicleTelemetry {
         let releaseOnset = nos != nil && (recentNosPower(at: now) ?? 0) > 0 ? nosRelease.flatMap {
             ($0.onset..<$0.expires).contains(now) ? $0.onset : nil
         } : nil
+        let gear = value(.gear).map(Int.init)
+        let gearFlash = gear == nil ? 0 : gearChangedAt.map { max(0, 1 - (now - $0) / 0.65) } ?? 0
         let speed = value(.speed)
         return StockVehicleReadings(batteryPercent: value(.battery).map(Int.init), rangeKm: value(rangeMode.field),
                                     watts: value(.power), speedKph: speed, speedRequestAt: speed == nil ? nil : samples[.speed]?.requestAt,
                                     rangeMode: rangeMode, tires: tires,
                                     tripDistanceKm: value(.tripDistance), runningTimeSec: value(.runningTime),
-                                    nosPercent: nos, nosReleaseStartedAt: releaseOnset)
+                                    nosPercent: nos, nosReleaseStartedAt: releaseOnset, gearRaw: gear, gearFlash: gearFlash)
     }
 }

@@ -54,6 +54,8 @@ data class TelemetrySnapshot(
     val longitudinalG: Double = 0.0,
     val telemetrySource: TelemetrySource = TelemetrySource.GPS_IMU,
     val vehiclePowerWatts: Double? = null,
+    val vehicleGear: Int? = null,
+    val vehicleGearFlash: Double = 0.0,
     val peakPowerWatts: Double = 0.0,
     val peakRegenWatts: Double = 0.0,
     val vehicleBatteryPercent: Int? = null,

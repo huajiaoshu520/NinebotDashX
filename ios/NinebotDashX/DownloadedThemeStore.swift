@@ -353,11 +353,11 @@ final class DownloadedThemeStore: ObservableObject {
     }
 
     private static func catalogDirectory(_ version: Int) -> URL {
-        endpoint.appendingPathComponent(version == 3 ? "v3-reactive" : "v\(version)", isDirectory: true)
+        endpoint.appendingPathComponent(version == 3 ? "v3-gear" : "v\(version)", isDirectory: true)
     }
 
     private static func cachedIndex(_ directory: URL, version: Int) -> URL {
-        directory.appendingPathComponent(version == 3 ? "index-v3-reactive.json" : (version == 1 ? "index.json" : "index-v\(version).json"))
+        directory.appendingPathComponent(version == 3 ? "index-v3-gear.json" : (version == 1 ? "index.json" : "index-v\(version).json"))
     }
 
     private static func maxObjectBytes(_ schema: Int) -> Int {

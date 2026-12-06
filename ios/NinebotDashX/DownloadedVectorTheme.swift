@@ -7,6 +7,7 @@ struct DownloadedVectorTheme: Decodable, Sendable {
         layers.contains {
             switch $0 {
             case .pathCycle: return true
+            case .path(_, _, let modifier): return modifier?.signal == .gearFlash
             case .spriteCycle(let sprite): return sprite.frameCount > 1
             default: return false
             }
@@ -56,7 +57,7 @@ struct DownloadedVectorTheme: Decodable, Sendable {
 
     enum ValueKey: String, Decodable, Sendable {
         case duration, peak, peakKm, distance, voltage, loadLabel
-        case speedKph, averageKph, virtualPowerGear
+        case speedKph, averageKph, virtualPowerGear, vehicleGear
         case powerSign, powerNumber, powerUnit, powerCaption, batteryPercent, range
         case frontPressure, frontTemperature, rearPressure, rearTemperature
 
@@ -96,7 +97,7 @@ struct DownloadedVectorTheme: Decodable, Sendable {
 
     struct Modifier: Decodable, Sendable {
         enum Signal: String, Decodable, Sendable {
-            case drive, regen, speed, speedRatio, power, charge, voltage, range, acceleration, nos
+            case drive, regen, speed, speedRatio, power, charge, voltage, range, acceleration, nos, gearMatch, gearFlash
         }
         let signal: Signal
         let threshold: Double

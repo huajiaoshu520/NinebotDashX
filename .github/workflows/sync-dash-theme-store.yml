@@ -15,6 +15,7 @@ on:
       - 'tools/export_asuka_theme.py'
       - 'tools/export_dash_character_sprites.py'
       - 'tools/export_dash_character_themes.py'
+      - 'tools/export_dash_gear_theme.py'
       - 'tools/dash_theme_source.py'
       - '.github/workflows/sync-dash-theme-store.yml'
   schedule:

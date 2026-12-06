@@ -36,7 +36,7 @@ VALUE_KEYS = {
 }
 VECTOR_VALUE_KEYS = {"duration", "peak", "peakKm", "distance", "voltage", "loadLabel"}
 VECTOR_V3_VALUE_KEYS = {
-    "speedKph", "averageKph", "virtualPowerGear",
+    "speedKph", "averageKph", "virtualPowerGear", "vehicleGear",
     "powerSign", "powerNumber", "powerUnit", "powerCaption", "batteryPercent", "range",
     "frontPressure", "frontTemperature", "rearPressure", "rearTemperature",
 }
@@ -371,7 +371,7 @@ def validate_vector_command(command: object, field: str, path_count: int, *, bac
             fail(field, "invalid meter modifier")
         signals = {"drive", "regen"}
         if schema == 3:
-            signals |= {"speed", "speedRatio", "power", "charge", "voltage", "range", "acceleration", "nos"}
+            signals |= {"speed", "speedRatio", "power", "charge", "voltage", "range", "acceleration", "nos", "gearMatch", "gearFlash"}
         choice(value[0], field, signals)
         limit(value[1], 0, 1)
         ink(value[2])
@@ -604,7 +604,7 @@ def generate(stores: list[tuple[str, Path, Path]], *, check: bool = False) -> in
             if len(entries) > MAX_THEMES or len({entry["id"] for entry in entries}) != len(entries):
                 fail(str(sources), "combined catalog exceeds the theme limit or has duplicate IDs")
             editions.append((directory.with_name(f"v{version}"), version, entries, bundles))
-        for channel in ("v3-extended", "v3-motion", "v3-reactive"):
+        for channel in ("v3-extended", "v3-motion", "v3-reactive", "v3-gear"):
             overlay = sources / f"vector-{channel}"
             if not overlay.is_dir():
                 continue
