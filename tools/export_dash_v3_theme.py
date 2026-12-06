@@ -143,65 +143,100 @@ def dial_segments(cx, cy, radius, start, end, count, signal, inactive, active):
     return layers
 
 
+def linear(path, start, end, *colors):
+    return ["paintLinear", path, *start, *end,
+            [[i / (len(colors) - 1), [color] * 3] for i, color in enumerate(colors)]]
+
+
 def chroma_flux(paths, digits):
-    cyan = [100, 230, 255, 1]
-    white = [235, 251, 255, 1]
-    muted = [118, 153, 177, 1]
-    inactive = [23, 42, 64, 1]
-    background = [["rect", [0, 0, 848, 480], [5, 11, 23, 1]]]
-    for x in range(-160, 1081, 68):
-        background.append(["line", 400 + (x - 400) * 0.17, 250, x, 480, 1, [47, 116, 180, 0.25]])
-    for y in (266, 289, 320, 360, 410, 469):
-        background.append(["line", 0, y, 848, y, 1, [40, 124, 165, 0.24]])
+    cyan, pink = [78, 237, 255, 1], [247, 74, 229, 1]
+    white, muted = [242, 251, 255, 1], [148, 178, 204, 1]
+    field = polygon(paths, [(0, 0), (848, 0), (848, 480), (0, 480)])
+    background = [linear(field, (0, 420), (848, 120),
+                         [5, 33, 53, 1], [8, 13, 34, 1], [44, 12, 54, 1])]
+    for x in range(-220, 1100, 57):
+        ink = cyan if x < 320 else pink
+        background.append(["line", 314 + (x - 314) * 0.13, 219, x, 480, 1, [*ink[:3], 0.16]])
     layers = []
     for index in range(26):
-        x = 44 + index * 21
-        top = 95 - index * 0.45
-        color = [round(channel * 255) for channel in hsv_to_rgb(0.70 - 0.67 * index / 25, 0.68, 0.94)]
-        path = polygon(paths, [(x + 4, top), (x + 19, top), (x + 14, 105), (x, 105)])
-        layers.append(["path", path, [*color, 0.60]])
-    layers += dial_segments(312, 240, 142, 140, 220, 18, "regen", inactive, [52, 241, 164, 1])
-    layers += dial_segments(312, 240, 142, 40, -40, 18, "drive", inactive, cyan)
+        x = 25 + index * 21.5
+        color = [round(c * 255) for c in hsv_to_rgb(0.53 + 0.35 * index / 25, 0.77, 1)]
+        path = polygon(paths, [(x + 7, 58), (x + 20, 58), (x + 13, 84), (x, 84)])
+        layers.append(["path", path, [*color, 0.28], ["speedRatio", (index + 1) / 26, [*color, 1]]])
+    inactive = [61, 81, 112, 0.62]
+    layers += dial_segments(312, 236, 226, 155, 205, 18, "regen", inactive, [45, 255, 169, 1])
+    layers += dial_segments(312, 236, 226, 25, -25, 18, "drive", inactive, pink)
+    layers += dial_segments(312, 236, 244, 153, 207, 16, "speedRatio", [42, 111, 137, 0.5], cyan)
+    layers += dial_segments(312, 236, 244, 27, -27, 16, "speedRatio", [88, 44, 117, 0.5], pink)
     layers += [
-        value("duration", 40, 148, 20, white, 124),
-        ["speed", [220, 144, 184, 126], white, digits, 63, 89, 1, 7, 8],
-        ["text", "km/h", 312, 278, 15, cyan, "center", 0],
-        ["power", 312, 318, 23, white, 0],
-        ["line", 38, 377, 813, 377, 1, muted],
-        caption("单程", 38, 402, 13, muted), value("distance", 38, 426, 21, white, 145),
-        caption("极速", 202, 402, 13, muted), value("peakKm", 202, 426, 21, white, 130),
-        value("batteryPercent", 388, 426, 19, cyan, 86), value("range", 493, 426, 19, white, 120),
-        ["tires", [37, 445, 311, 21], muted],
-        ["nosBar", [388, 448, 180, 5], 585, 453, 12, cyan, muted],
+        value("speedKph", 312, 231, 190, white, 365, "center"),
+        ["rect", [158, 342, 305, 38], [5, 30, 48, 0.89]],
+        caption("km/h", 178, 361, 17, cyan),
+        ["power", 366, 361, 24, white, 0],
+        value("duration", 652, 319, 31, white, 160),
+        ["tires", [645, 376, 185, 24], cyan],
+        ["rect", [0, 415, 848, 65], [6, 11, 24, 0.96]],
+        ["line", 20, 416, 827, 416, 1, [56, 130, 164, 0.65]],
+        caption("里程", 27, 435, 12, muted), value("distance", 27, 457, 19, white, 113),
+        caption("均速", 151, 435, 12, muted), value("averageKph", 151, 457, 19, white, 93),
+        caption("极速", 245, 435, 12, muted), value("peakKm", 245, 457, 19, white, 95),
+        value("range", 350, 455, 19, white, 100),
+        value("batteryPercent", 477, 455, 19, cyan, 70),
+        value("voltage", 566, 455, 19, white, 94),
+        ["nosBar", [674, 451, 85, 4], 768, 453, 10, pink, muted],
     ]
-    return background, layers, [622, 280, 194, 93]
+    return background, layers, [628, 178, 199, 104]
 
 
 def ferrari_giallo(paths, digits):
-    white = [246, 244, 232, 1]
-    gold = [255, 196, 39, 1]
-    dark = [55, 45, 24, 1]
-    red = [251, 54, 35, 1]
-    muted = [161, 154, 135, 1]
-    background = [["rect", [0, 0, 848, 480], [12, 12, 14, 1]],
-                  ["circle", 330, 231, 151, [23, 20, 14, 1]],
-                  ["circle", 330, 231, 132, [12, 11, 10, 1]]]
-    layers = dial_segments(330, 231, 145, 144, 396, 30, "drive", dark, gold)
-    layers += dial_segments(330, 231, 131, 144, 215, 9, "regen", dark, [83, 227, 143, 1])
-    layers += [
-        ["text", "GIALLO", 330, 133, 20, gold, "center", 0],
-        ["speed", [242, 160, 176, 100], white, digits, 63, 89, 1, 7, 8],
-        ["text", "km/h", 330, 282, 14, muted, "center", 0],
-        ["power", 330, 319, 22, red, 0],
-        value("duration", 42, 150, 24, white, 121),
-        caption("峰值", 42, 230, 14, gold), value("peakKm", 42, 255, 21, white, 128),
-        caption("单程", 42, 290, 14, gold), value("distance", 42, 314, 21, white, 128),
-        ["line", 38, 390, 814, 390, 1, gold],
-        ["tires", [38, 407, 286, 23], muted],
-        value("batteryPercent", 377, 423, 23, gold, 90), value("range", 487, 423, 20, white, 138),
-        ["nosBar", [380, 446, 176, 5], 572, 451, 12, red, muted],
+    white, gold, red = [248, 247, 232, 1], [255, 204, 69, 1], [255, 59, 45, 1]
+    muted, dark = [177, 176, 168, 1], [25, 25, 26, 1]
+    cx, cy = 334, 257
+    dial = polygon(paths, [(cx + 183 * cos(radians(i * 5)), cy + 183 * sin(radians(i * 5)))
+                           for i in range(72)])
+    strip = polygon(paths, [(3, 379), (845, 379), (845, 425), (3, 425)])
+    background = [
+        ["rect", [0, 0, 848, 480], [12, 12, 14, 1]],
+        ["circle", cx, cy, 194, [101, 100, 95, 1]],
+        ["circle", cx, cy, 189, [23, 24, 26, 1]],
+        linear(dial, (192, 102), (465, 416),
+               [255, 231, 89, 1], [232, 170, 15, 1], [156, 101, 7, 1]),
+        ["circle", cx, cy, 106, [86, 62, 20, 1]],
+        ["circle", cx, cy, 99, [34, 30, 22, 1]],
+        linear(strip, (0, 379), (0, 425),
+               [47, 47, 47, 1], [97, 96, 86, 1], [26, 26, 27, 1]),
     ]
-    return background, layers, [621, 282, 194, 104]
+    layers = []
+    for index in range(51):
+        angle = radians(90 + 225 * index / 50)
+        dx, dy = cos(angle), sin(angle)
+        major = index % 5 == 0
+        inner = 158 if major else 170
+        ink = red if index >= 43 else dark
+        layers.append(["line", cx + inner*dx, cy + inner*dy, cx + 181*dx, cy + 181*dy,
+                       3 if major else 1.2, ink])
+        if major:
+            layers.append(["text", str(index // 5), cx + 140*dx, cy + 140*dy, 20, ink, "center", 0])
+    layers += [
+        ["needle", cx, cy, 155, 90, 225, 1000, 7, red],
+        ["circle", cx, cy, 13, [130, 111, 57, 1]],
+        ["circle", cx, cy, 9, dark],
+        ["rect", [353, 205, 181, 67], [133, 131, 119, 1]],
+        ["rect", [355, 207, 177, 63], [38, 38, 38, 1]],
+        ["speed", [367, 215, 118, 48], white, digits, 63, 89, 1, 7, 8],
+        caption("km/h", 492, 251, 12, white),
+        ["rect", [414, 283, 120, 43], [65, 65, 63, 1]],
+        value("virtualPowerGear", 474, 305, 35, gold, 100, "center"),
+        caption("电量", 22, 202, 12, muted), value("batteryPercent", 22, 226, 22, gold, 97),
+        caption("里程", 22, 272, 12, muted), value("distance", 22, 295, 20, white, 117),
+        ["power", 723, 348, 23, gold, 0],
+        value("voltage", 647, 401, 19, white, 84),
+        value("duration", 745, 401, 19, white, 86),
+        ["tires", [566, 443, 267, 24], white],
+        ["nosBar", [27, 446, 119, 5], 156, 449, 11, red, muted],
+    ]
+    return background, layers, [628, 250, 195, 77]
+
 
 def export_v3_theme(theme: UpstreamTheme, revision: str, modified: str) -> dict | None:
     approved = SOURCES.get(theme.id)

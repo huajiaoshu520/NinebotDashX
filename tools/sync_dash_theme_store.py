@@ -202,6 +202,9 @@ def sync(upstream: Path, tag: str, stores: list[tuple[str, Path, Path]], approve
         for platform, sources, _ in stores:
             status = {"id": theme.id, "platform": platform, "source": theme.relative_path}
             v3_target = sources / "vector-v3" / f"{theme.id}.json"
+            extended_target = sources / "vector-v3-extended" / v3_target.name
+            if extended_target.is_file():
+                v3_target = extended_target
             has_v3 = v3_target.exists() or v3_target.is_symlink()
             v3_layout = portable_layout(upstream, theme, platform, schema=3)
             if v3_layout is not None:

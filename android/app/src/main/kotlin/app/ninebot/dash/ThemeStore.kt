@@ -75,7 +75,7 @@ internal class ThemeStore private constructor(private val context: Context) {
     fun refresh(): Catalog {
         for (version in MAX_SCHEMA downTo 2) {
             try {
-                val data = ThemeResources.download(ROOT + "v$version/index.json", MAX_CATALOG_BYTES)
+                val data = ThemeResources.download(ROOT + storeFolder(version) + "/index.json", MAX_CATALOG_BYTES)
                 val catalog = parseCatalogVersion(data, version)
                 write(catalogFile(version), data)
                 return Catalog(catalog, true)
@@ -103,7 +103,7 @@ internal class ThemeStore private constructor(private val context: Context) {
             runCatching { verifiedObject(readAsset(version, objectPath, limit)) }.getOrNull()
         }
         val (bytes, verified) = bundled ?: verifiedObject(
-            ThemeResources.download(ROOT + "v${entry.catalogVersion}/$objectPath", limit)
+            ThemeResources.download(ROOT + storeFolder(entry.catalogVersion) + "/$objectPath", limit)
         )
         val saved = entry.sha256.toByteArray(Charsets.US_ASCII) + bytes
         write(themeFile(entry.id), saved)
@@ -193,6 +193,8 @@ internal class ThemeStore private constructor(private val context: Context) {
         const val SELECTION = "theme.storeId"
         const val PREFIX = "store:"
         private const val ASSETS = "theme-store"
+        private fun storeFolder(version: Int) = if (version == 3) "v3-extended" else "v$version"
+
         private const val ROOT =
             "https://raw.githubusercontent.com/huajiaoshu520/NinebotDashX/main/android/app/src/main/assets/theme-store/"
         private const val MAX_THEME_BYTES = 64 * 1024

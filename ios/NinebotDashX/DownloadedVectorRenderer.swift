@@ -143,6 +143,13 @@ private struct DrawFrame {
                       leftGap: leftGap, rightGap: rightGap)
         case let .power(x, y, size, color, skew):
             drawPower(x: x, y: y, size: size, color: color.ink, skew: skew)
+        case let .needle(x, y, radius, start, sweep, span, width, color):
+            let s = context.s
+            let fraction = s.vehiclePowerWatts.map { max(0, $0).truncatingRemainder(dividingBy: span) / span }
+                ?? min(1, abs(s.longitudinalG))
+            let angle = (start + sweep * fraction) * Double.pi / 180
+            canvas.drawLine(x1: x, y1: y, x2: x + radius * cos(angle), y2: y + radius * sin(angle),
+                            color: color.ink, width: width, cap: .round)
         case let .portrait(shift, inks):
             let alpha = stage.upperAltSlot.alpha
             guard alpha > 0.01 else { return }
@@ -269,6 +276,11 @@ private struct DrawFrame {
         let s = context.s
         switch key {
         case .duration: return s.formattedDuration
+        case .speedKph: return validSpeed ? fmt0(s.speedKmh) : "—"
+        case .averageKph: return fmt1(s.avgSpeedKmh) + " km/h"
+        case .virtualPowerGear:
+            return s.vehiclePowerWatts.map { $0 < 0 ? "REG" : fmt0(floor($0 / 1000) + 1) }
+                ?? String(format: "%+.2f G", s.longitudinalG)
         case .peak, .peakKm:
             let peak = validSpeed ? max(s.speedKmh, s.maxSpeedKmh) : s.maxSpeedKmh
             let number = peak > 0 || validSpeed ? fmt1(peak) : "--"

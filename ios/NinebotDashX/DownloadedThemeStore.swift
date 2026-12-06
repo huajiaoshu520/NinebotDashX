@@ -353,7 +353,7 @@ final class DownloadedThemeStore: ObservableObject {
     }
 
     private static func catalogDirectory(_ version: Int) -> URL {
-        endpoint.appendingPathComponent("v\(version)", isDirectory: true)
+        endpoint.appendingPathComponent(version == 3 ? "v3-extended" : "v\(version)", isDirectory: true)
     }
 
     private static func cachedIndex(_ directory: URL, version: Int) -> URL {

@@ -20,7 +20,7 @@ internal class VectorStoreTheme(
     enum class Signal { DRIVE, REGEN, SPEED, SPEED_RATIO, POWER, CHARGE, VOLTAGE, RANGE, ACCELERATION, NOS }
     enum class Value(val requiresV3: Boolean = false) {
         DURATION, PEAK, PEAK_KM, DISTANCE, VOLTAGE, LOAD_LABEL,
-        POWER_SIGN(true), POWER_NUMBER(true), POWER_UNIT(true), POWER_CAPTION(true),
+        SPEED_KPH(true), AVERAGE_KPH(true), VIRTUAL_POWER_GEAR(true), POWER_SIGN(true), POWER_NUMBER(true), POWER_UNIT(true), POWER_CAPTION(true),
         BATTERY_PERCENT(true), RANGE(true), FRONT_PRESSURE(true), FRONT_TEMPERATURE(true),
         REAR_PRESSURE(true), REAR_TEMPERATURE(true)
     }
@@ -49,6 +49,8 @@ internal class VectorStoreTheme(
     data class Speed(val box: DashRect, val color: DashColor, val digits: List<Int>, val advance: Double, val tail: Double,
                      val stretch: Double, val leftGap: Double, val rightGap: Double) : Op
     data class Power(val x: Double, val y: Double, val size: Double, val color: DashColor, val skew: Double) : Op
+    data class Needle(val x: Double, val y: Double, val radius: Double, val start: Double, val sweep: Double,
+                      val span: Double, val width: Double, val color: DashColor) : Op
     data class Portrait(val rightShift: Double, val inks: List<Ink>) : Op
     data class Tires(val frame: DashRect, val color: DashColor) : Op
     data class NosTrack(val x1: Double, val y1: Double, val x2: Double, val y2: Double, val labelX: Double, val labelY: Double) : Op
@@ -119,6 +121,9 @@ internal class VectorStoreTheme(
                 "speed" -> readSpeed(reader)
                 "power" -> Power(reader.coordinate(), reader.coordinate(), reader.positive(256.0),
                     reader.vectorColor(), reader.vectorNumber(-1.0, 1.0))
+                "needle" -> Needle(reader.coordinate(), reader.coordinate(), reader.positive(4096.0),
+                    reader.vectorNumber(-360.0, 360.0), reader.positive(360.0), reader.positive(4096.0),
+                    reader.positive(40.0), reader.vectorColor())
                 "portrait" -> readPortrait(reader)
                 "tires" -> Tires(reader.vectorRect(), reader.vectorColor())
                 "nosTrack" -> NosTrack(reader.coordinate(), reader.coordinate(), reader.coordinate(), reader.coordinate(),
@@ -155,7 +160,7 @@ internal class VectorStoreTheme(
 
         fun validated(paths: List<DashPath>, background: List<Op>, layers: List<Op>, navigation: Boolean,
                       schema: Int = 2, navigationFrame: DashRect? = null): VectorStoreTheme {
-            if (schema !in 2..3 || background.size + layers.size > MAX_DRAW_OPS || layers.none { it is Speed }) invalid()
+            if (schema !in 2..3 || background.size + layers.size > MAX_DRAW_OPS || layers.none { it is Speed || (it is Reading && it.key == Value.SPEED_KPH) }) invalid()
             if (navigationFrame != null && (schema != 3 || !navigation)) invalid()
             val operations = background + layers
             val pathCost = operations.sumOf { it.pathCost(paths) }
@@ -183,7 +188,7 @@ internal class VectorStoreTheme(
             is Reading -> key.requiresV3 || navYOffset != null
             is FillPath -> paint.requiresExtendedRules
             is Line -> paint.requiresExtendedRules
-            is PaintLinear, is PaintRadial, is PaintStroke, is NosBar, is BatteryBar -> true
+            is PaintLinear, is PaintRadial, is PaintStroke, is NosBar, is BatteryBar, is Needle -> true
             else -> false
         }
 
@@ -298,6 +303,9 @@ internal class VectorStoreTheme(
 
         private fun JsonReader.vectorValue(): Value = when (vectorString(16)) {
             "duration" -> Value.DURATION
+            "speedKph" -> Value.SPEED_KPH
+            "averageKph" -> Value.AVERAGE_KPH
+            "virtualPowerGear" -> Value.VIRTUAL_POWER_GEAR
             "peak" -> Value.PEAK
             "peakKm" -> Value.PEAK_KM
             "distance" -> Value.DISTANCE

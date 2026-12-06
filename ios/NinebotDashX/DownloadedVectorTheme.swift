@@ -45,6 +45,7 @@ struct DownloadedVectorTheme: Decodable, Sendable {
 
     enum ValueKey: String, Decodable, Sendable {
         case duration, peak, peakKm, distance, voltage, loadLabel
+        case speedKph, averageKph, virtualPowerGear
         case powerSign, powerNumber, powerUnit, powerCaption, batteryPercent, range
         case frontPressure, frontTemperature, rearPressure, rearTemperature
 
@@ -151,6 +152,7 @@ struct DownloadedVectorTheme: Decodable, Sendable {
         case value(ValueKey, TextStyle, fitWidth: Double, lengthScale: Double, padding: Double, navYOffset: Double?)
         case speed(CGRect, Color, [Int], advance: Double, tail: Double, stretch: Double, leftGap: Double, rightGap: Double)
         case power(Double, Double, Double, Color, Double)
+        case needle(Double, Double, Double, Double, Double, Double, Double, Color)
         case portrait(Double, [Ink])
         case tires(CGRect, Color)
         case nosTrack(Double, Double, Double, Double, Double, Double)
@@ -210,6 +212,10 @@ struct DownloadedVectorTheme: Decodable, Sendable {
             case "power":
                 self = try .power(fields.coordinate(), fields.coordinate(), fields.positive(maximum: 256),
                                   fields.decode(Color.self), fields.number(in: -1...1))
+            case "needle":
+                self = try .needle(fields.coordinate(), fields.coordinate(), fields.positive(maximum: 4096),
+                                   fields.number(in: -360...360), fields.positive(maximum: 360),
+                                   fields.positive(maximum: 4096), fields.positive(maximum: 40), fields.decode(Color.self))
             case "portrait":
                 let translation = try fields.coordinate()
                 let inks = try fields.decode([Ink].self)
@@ -284,7 +290,7 @@ struct DownloadedVectorTheme: Decodable, Sendable {
             case .value(let key, _, _, _, _, let offset): return key.requiresV3 || offset != nil
             case .path(_, _, let rule), .line(_, _, _, _, _, _, let rule):
                 return rule?.requiresExtendedRules == true
-            case .paintLinear, .paintRadial, .paintStroke, .nosBar, .batteryBar: return true
+            case .paintLinear, .paintRadial, .paintStroke, .nosBar, .batteryBar, .needle: return true
             default: return false
             }
         }
@@ -298,6 +304,7 @@ struct DownloadedVectorTheme: Decodable, Sendable {
 
         var displaysSpeed: Bool {
             if case .speed = self { return true }
+            if case .value(.speedKph, _, _, _, _, _) = self { return true }
             return false
         }
     }

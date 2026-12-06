@@ -34,6 +34,7 @@ VALUE_KEYS = {
 }
 VECTOR_VALUE_KEYS = {"duration", "peak", "peakKm", "distance", "voltage", "loadLabel"}
 VECTOR_V3_VALUE_KEYS = {
+    "speedKph", "averageKph", "virtualPowerGear",
     "powerSign", "powerNumber", "powerUnit", "powerCaption", "batteryPercent", "range",
     "frontPressure", "frontTemperature", "rearPressure", "rearTemperature",
 }
@@ -264,7 +265,7 @@ def validate_vector_scene(data: dict, field: str) -> None:
                 path_cost += 4 * max(len(paths[digit]) for digit in command[3])
     if path_cost > 60_000:
         fail(field, "maximum of 60,000 path instructions per frame")
-    if not any(command[0] == "speed" for command in layers):
+    if not any(command[0] == "speed" or command[:2] == ["value", "speedKph"] for command in layers):
         fail(field + ".layers", "expected a speed command")
 
 
@@ -278,7 +279,7 @@ def validate_vector_command(command: object, field: str, path_count: int, *, bac
     value_keys = VECTOR_VALUE_KEYS
     if schema == 3:
         counts.update(value=(11, 12), paintLinear=(7,), paintRadial=(7,), paintStroke=(4,),
-                      nosBar=(7,), batteryBar=(4,))
+                      nosBar=(7,), batteryBar=(4,), needle=(9,))
         background_ops = background_ops | VECTOR_PAINT_OPS
         value_keys = value_keys | VECTOR_V3_VALUE_KEYS
     if not isinstance(command, list) or not command or not isinstance(command[0], str):
@@ -423,6 +424,14 @@ def validate_vector_command(command: object, field: str, path_count: int, *, bac
         start, end = (limit(angle, -720, 720) for angle in args[3:5])
         if schema == 3 and not 0 < end - start <= 360:
             fail(field, "expected a positive NOS arc sweep of at most 360 degrees")
+    elif op == "needle":
+        coords(args[:2])
+        positive(args[2], 4096)
+        limit(args[3], -360, 360)
+        positive(args[4], 360)
+        positive(args[5], 4096)
+        positive(args[6], 40)
+        ink(args[7])
     elif op == "nosBar":
         box(args[0])
         coords(args[1:3])
@@ -546,6 +555,15 @@ def generate(stores: list[tuple[str, Path, Path]], *, check: bool = False) -> in
             if len(entries) > MAX_THEMES or len({entry["id"] for entry in entries}) != len(entries):
                 fail(str(sources), "combined catalog exceeds the theme limit or has duplicate IDs")
             editions.append((directory.with_name(f"v{version}"), version, entries, bundles))
+        extended = sources / "vector-v3-extended"
+        if extended.is_dir():
+            overrides, additional = read_sources(extended, platform, schema=3)
+            catalog = {entry["id"]: entry for entry in entries}
+            catalog.update((entry["id"], entry) for entry in overrides)
+            if len(catalog) > MAX_THEMES:
+                fail(str(sources), "extended catalog exceeds the theme limit")
+            editions.append((directory.with_name("v3-extended"), 3,
+                             list(catalog.values()), {**bundles, **additional}))
         for store, schema, catalog, objects_to_write in editions:
             objects = store / "objects"
             validate_history(objects, set(objects_to_write), schema=schema)

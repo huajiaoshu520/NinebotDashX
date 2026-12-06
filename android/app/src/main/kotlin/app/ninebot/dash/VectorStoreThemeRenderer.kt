@@ -158,6 +158,13 @@ internal object VectorStoreThemeRenderer {
                     is VectorStoreTheme.Reading -> reading(op)
                     is VectorStoreTheme.Speed -> speed(op)
                     is VectorStoreTheme.Power -> power(op)
+                    is VectorStoreTheme.Needle -> {
+                        val fraction = s.vehiclePowerWatts?.let { (it.coerceAtLeast(0.0) % op.span) / op.span }
+                            ?: kotlin.math.abs(s.longitudinalG).coerceAtMost(1.0)
+                        val angle = Math.toRadians(op.start + op.sweep * fraction)
+                        canvas.drawLine(op.x, op.y, op.x + op.radius * kotlin.math.cos(angle),
+                            op.y + op.radius * kotlin.math.sin(angle), op.color, op.width, DashLineCap.ROUND)
+                    }
                     is VectorStoreTheme.Portrait -> portrait(op)
                     is VectorStoreTheme.Tires -> drawTirePressureWidget(canvas, op.frame, ctx,
                         storeTirePalette(if (fullMap && !darkMap) WHITE else BLACK, if (darkMap) WHITE else op.color))
@@ -255,6 +262,11 @@ internal object VectorStoreThemeRenderer {
             val tires = s.tirePressure
             val value = when (op.key) {
                 VectorStoreTheme.Value.DURATION -> s.formattedDuration
+                VectorStoreTheme.Value.SPEED_KPH -> if (hasSpeed) fmt0(s.speedKmh) else "—"
+                VectorStoreTheme.Value.AVERAGE_KPH -> fmt1(s.avgSpeedKmh) + " km/h"
+                VectorStoreTheme.Value.VIRTUAL_POWER_GEAR -> s.vehiclePowerWatts?.let {
+                    if (it < 0) "REG" else fmt0(kotlin.math.floor(it / 1000) + 1)
+                } ?: String.format(java.util.Locale.US, "%+.2f G", s.longitudinalG)
                 VectorStoreTheme.Value.PEAK -> peak()
                 VectorStoreTheme.Value.PEAK_KM -> peak() + " km/h"
                 VectorStoreTheme.Value.DISTANCE -> fmt1(s.tripDistanceKm) + " km"
