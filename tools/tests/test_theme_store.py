@@ -94,6 +94,20 @@ class ThemeStoreTests(unittest.TestCase):
         directory = self.stores[index][2]
         return json.loads((directory / "index.json").read_bytes())
 
+    def test_remote_threshold_rule_is_bounded_and_requires_v3(self):
+        theme = vector_v3_bundle()
+        modifier = ["speedRatio", 0.5, [255, 80, 60, 1], 2, -0.25]
+        theme["layers"][1][-1] = modifier
+        store.validate_bundle(theme, "extended")
+        for invalid in (["unknown", *modifier[1:]], modifier[:-1], [*modifier[:-1], 4097]):
+            theme["layers"][1][-1] = invalid
+            with self.assertRaises(ValueError):
+                store.validate_bundle(theme, "invalid")
+        legacy = vector_bundle()
+        legacy["layers"][1][-1] = modifier
+        with self.assertRaises(ValueError):
+            store.validate_bundle(legacy, "legacy")
+
     def test_vector_catalog_is_separate_and_preserves_legacy_catalog(self):
         stores = [(p, src, out / "v1") for p, src, out in self.stores]
         self.write_source(0, bundle())

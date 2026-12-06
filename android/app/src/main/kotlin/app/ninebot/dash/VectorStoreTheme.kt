@@ -17,14 +17,20 @@ internal class VectorStoreTheme(
     val schema: Int = 2,
     val navigationFrame: DashRect? = null
 ) {
-    enum class Signal { DRIVE, REGEN }
+    enum class Signal { DRIVE, REGEN, SPEED, SPEED_RATIO, POWER, CHARGE, VOLTAGE, RANGE, ACCELERATION, NOS }
     enum class Value(val requiresV3: Boolean = false) {
         DURATION, PEAK, PEAK_KM, DISTANCE, VOLTAGE, LOAD_LABEL,
         POWER_SIGN(true), POWER_NUMBER(true), POWER_UNIT(true), POWER_CAPTION(true),
         BATTERY_PERCENT(true), RANGE(true), FRONT_PRESSURE(true), FRONT_TEMPERATURE(true),
         REAR_PRESSURE(true), REAR_TEMPERATURE(true)
     }
-    data class Paint(val color: DashColor, val signal: Signal? = null, val threshold: Double = 0.0, val active: DashColor = color)
+    data class Paint(
+        val color: DashColor, val signal: Signal? = null, val threshold: Double = 0.0,
+        val active: DashColor = color, val scale: Double = 1.0, val offset: Double = 0.0
+    ) {
+        val requiresExtendedRules: Boolean
+            get() = (signal != null && signal != Signal.DRIVE && signal != Signal.REGEN) || scale != 1.0 || offset != 0.0
+    }
     data class PaintColor(val normal: DashColor, val regen: DashColor, val nos: DashColor)
     data class GradientStop(val position: Double, val color: PaintColor)
     data class Ink(val path: Int, val color: DashColor)
@@ -175,6 +181,8 @@ internal class VectorStoreTheme(
 
         private fun Op.requiresV3(): Boolean = when (this) {
             is Reading -> key.requiresV3 || navYOffset != null
+            is FillPath -> paint.requiresExtendedRules
+            is Line -> paint.requiresExtendedRules
             is PaintLinear, is PaintRadial, is PaintStroke, is NosBar, is BatteryBar -> true
             else -> false
         }
@@ -252,15 +260,26 @@ internal class VectorStoreTheme(
             val color = vectorColor()
             if (!hasNext()) return Paint(color)
             beginArray()
-            val signal = when (vectorString(5)) {
+            val signal = when (vectorString(12)) {
                 "drive" -> Signal.DRIVE
                 "regen" -> Signal.REGEN
+                "speed" -> Signal.SPEED
+                "speedRatio" -> Signal.SPEED_RATIO
+                "power" -> Signal.POWER
+                "charge" -> Signal.CHARGE
+                "voltage" -> Signal.VOLTAGE
+                "range" -> Signal.RANGE
+                "acceleration" -> Signal.ACCELERATION
+                "nos" -> Signal.NOS
                 else -> invalid()
             }
             val threshold = vectorNumber(0.0, 1.0)
             val active = vectorColor()
+            val extended = hasNext()
+            val scale = if (extended) vectorNumber(-4096.0, 4096.0) else 1.0
+            val offset = if (extended) vectorNumber(-4096.0, 4096.0) else 0.0
             endArray()
-            return Paint(color, signal, threshold, active)
+            return Paint(color, signal, threshold, active, scale, offset)
         }
 
         private fun JsonReader.vectorTextStyle(): TextStyle {

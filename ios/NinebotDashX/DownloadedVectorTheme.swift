@@ -83,16 +83,30 @@ struct DownloadedVectorTheme: Decodable, Sendable {
     }
 
     struct Modifier: Decodable, Sendable {
-        enum Signal: String, Decodable, Sendable { case drive, regen }
+        enum Signal: String, Decodable, Sendable {
+            case drive, regen, speed, speedRatio, power, charge, voltage, range, acceleration, nos
+        }
         let signal: Signal
         let threshold: Double
         let activeColor: Color
+        let scale: Double
+        let offset: Double
+        var requiresExtendedRules: Bool {
+            (signal != .drive && signal != .regen) || scale != 1 || offset != 0
+        }
 
         init(from decoder: Decoder) throws {
             var values = try decoder.unkeyedContainer()
             signal = try values.decode(Signal.self)
             threshold = try values.number(in: 0...1)
             activeColor = try values.decode(Color.self)
+            if values.isAtEnd {
+                scale = 1
+                offset = 0
+            } else {
+                scale = try values.number(in: -4096...4096)
+                offset = try values.number(in: -4096...4096)
+            }
             try values.requireEnd()
         }
     }
@@ -268,6 +282,8 @@ struct DownloadedVectorTheme: Decodable, Sendable {
         var requiresV3: Bool {
             switch self {
             case .value(let key, _, _, _, _, let offset): return key.requiresV3 || offset != nil
+            case .path(_, _, let rule), .line(_, _, _, _, _, _, let rule):
+                return rule?.requiresExtendedRules == true
             case .paintLinear, .paintRadial, .paintStroke, .nosBar, .batteryBar: return true
             default: return false
             }

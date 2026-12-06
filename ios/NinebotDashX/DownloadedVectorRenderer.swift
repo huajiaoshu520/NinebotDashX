@@ -239,8 +239,23 @@ private struct DrawFrame {
 
     private func ink(_ color: DownloadedVectorTheme.Color, modifier: DownloadedVectorTheme.Modifier?) -> DashColor {
         guard let modifier else { return color.ink }
-        let fraction = modifier.signal == .drive ? context.fx.loadOutFrac : context.fx.loadRegenFrac
-        return fraction > modifier.threshold ? modifier.activeColor.ink : color.ink
+        let s = context.s
+        let sample: Double?
+        switch modifier.signal {
+        case .drive: sample = context.fx.loadOutFrac
+        case .regen: sample = context.fx.loadRegenFrac
+        case .speed: sample = validSpeed ? s.speedKmh : nil
+        case .speedRatio: sample = validSpeed ? s.speedKmh / max(1, s.maxScaleKmh) : nil
+        case .power: sample = s.vehiclePowerWatts
+        case .charge: sample = context.battery.percent.map(Double.init)
+        case .voltage: sample = s.vehicleBatteryVoltage
+        case .range: sample = s.vehicleRangeKm
+        case .acceleration: sample = s.longitudinalG
+        case .nos: sample = s.nosPercent.map(Double.init)
+        }
+        guard let sample, sample.isFinite else { return color.ink }
+        let value = sample * modifier.scale + modifier.offset
+        return value.isFinite && value > modifier.threshold ? modifier.activeColor.ink : color.ink
     }
 
     private func drawText(_ text: String, x: Double, y: Double, size: Double, color: DashColor,

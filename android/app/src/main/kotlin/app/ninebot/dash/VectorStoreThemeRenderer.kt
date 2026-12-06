@@ -179,9 +179,18 @@ internal object VectorStoreThemeRenderer {
             val load = when (paint.signal) {
                 VectorStoreTheme.Signal.DRIVE -> ctx.fx.loadOutFrac
                 VectorStoreTheme.Signal.REGEN -> ctx.fx.loadRegenFrac
+                VectorStoreTheme.Signal.SPEED -> s.speedKmh.takeIf { hasSpeed }
+                VectorStoreTheme.Signal.SPEED_RATIO -> (s.speedKmh / s.maxScaleKmh.coerceAtLeast(1.0)).takeIf { hasSpeed }
+                VectorStoreTheme.Signal.POWER -> s.vehiclePowerWatts
+                VectorStoreTheme.Signal.CHARGE -> ctx.battery.percent?.toDouble()
+                VectorStoreTheme.Signal.VOLTAGE -> s.vehicleBatteryVoltage
+                VectorStoreTheme.Signal.RANGE -> s.vehicleRangeKm
+                VectorStoreTheme.Signal.ACCELERATION -> s.longitudinalG
+                VectorStoreTheme.Signal.NOS -> s.nosPercent?.toDouble()
                 null -> return paint.color
             }
-            return if (load > paint.threshold) paint.active else paint.color
+            val value = load?.takeIf { it.isFinite() }?.let { it * paint.scale + paint.offset }
+            return if (value != null && value.isFinite() && value > paint.threshold) paint.active else paint.color
         }
 
         private fun color(paint: VectorStoreTheme.PaintColor): DashColor {

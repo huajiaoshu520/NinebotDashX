@@ -203,6 +203,17 @@ private struct AppUpdateSection: View {
             Button(checking ? "正在检查…" : "检查更新") {
                 Task { await check() }
             }.disabled(checking)
+            NavigationLink {
+                DownloadedThemeStoreView(
+                    store: controller.themeStore,
+                    selectedID: controller.downloadedThemeID,
+                    select: controller.selectDownloadedTheme,
+                    didInstall: controller.downloadedThemeDidUpdate,
+                    didDelete: controller.downloadedThemeDidDelete
+                )
+            } label: {
+                Label("检查主题更新", systemImage: "square.and.arrow.down")
+            }
             if !feedback.isEmpty { Text(feedback).font(.footnote) }
             if let available {
                 Link("前往最新发布 · \(available.iosVersion) (\(available.iosBuild))", destination: available.releasePage)

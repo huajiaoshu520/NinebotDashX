@@ -284,6 +284,7 @@ public final class MainActivity extends Activity {
         option("仪表重新上电后重投","reconnect",true);
         label("应用更新",18);
         button("检查更新",v->ReleaseUpdates.check(this,(Button)v));
+        button("检查主题更新", v -> new ThemeStoreDialog(this, this::selectStoreTheme).show());
     }
 
     private void selectStoreTheme(ThemeStore.Installed installed) {

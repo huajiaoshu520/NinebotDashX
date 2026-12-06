@@ -341,11 +341,16 @@ def validate_vector_command(command: object, field: str, path_count: int, *, bac
             fail(field, "path reference is out of range")
 
     def meter(value):
-        if not isinstance(value, list) or len(value) != 3 or background:
+        if not isinstance(value, list) or len(value) not in ({3, 5} if schema == 3 else {3}) or background:
             fail(field, "invalid meter modifier")
-        choice(value[0], field, {"drive", "regen"})
+        signals = {"drive", "regen"}
+        if schema == 3:
+            signals |= {"speed", "speedRatio", "power", "charge", "voltage", "range", "acceleration", "nos"}
+        choice(value[0], field, signals)
         limit(value[1], 0, 1)
         ink(value[2])
+        for coefficient in value[3:]:
+            limit(coefficient, -4096, 4096)
 
     if op in {"rect", "tires"}:
         box(args[0])
