@@ -175,7 +175,7 @@ internal class ThemeStore private constructor(private val context: Context) {
         const val PREFIX = "store:"
         private const val ASSETS = "theme-store/v3"
         private const val ROOT =
-            "https://raw.githubusercontent.com/huajiaoshu520/NinebotDashX/main/android/app/src/main/assets/" + ASSETS
+            "https://raw.githubusercontent.com/huajiaoshu520/NinebotDashX/refs/heads/main/android/app/src/main/assets/" + ASSETS
         private const val MAX_THEME_BYTES = 64 * 1024
         private const val MAX_CATALOG_BYTES = 64 * 1024
         private const val MAX_SCHEMA = 3
