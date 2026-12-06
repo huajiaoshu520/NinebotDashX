@@ -55,7 +55,7 @@ internal class VectorStoreTheme(
     data class Power(val x: Double, val y: Double, val size: Double, val color: DashColor, val skew: Double) : Op
     data class Needle(val x: Double, val y: Double, val radius: Double, val start: Double, val sweep: Double,
                       val span: Double, val width: Double, val color: DashColor) : Op
-    class SpriteCycle(val box: DashRect, val fps: Double, val pixels: Int, val frames: List<BitmapRect>, bytes: ByteArray) : Op {
+    class SpriteCycle(val box: DashRect, val fps: Double, val pixels: Int, val frames: List<BitmapRect>, bytes: ByteArray, val minimumSpeed: Double, val maximumSpeed: Double) : Op {
         val sheet: Bitmap? by lazy { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }
     }
     data class PathCycle(val frames: List<Int>, val fps: Double, val color: DashColor) : Op
@@ -223,6 +223,10 @@ internal class VectorStoreTheme(
             val count = reader.nextInt()
             val fps = reader.vectorNumber(1.0, 30.0)
             val encoded = reader.vectorString(1_500_000)
+            val hasBand = reader.hasNext()
+            val minimumSpeed = if (hasBand) reader.vectorNumber(0.0, 300.0) else 0.0
+            val maximumSpeed = if (hasBand) reader.vectorNumber(0.0, 4096.0) else Double.POSITIVE_INFINITY
+            if (maximumSpeed <= minimumSpeed) invalid()
             if (columns !in 1..16 || rows !in 1..16 || count !in 1..64 || count > columns * rows) invalid()
             val bytes = try { Base64.decode(encoded, Base64.NO_WRAP) }
                         catch (_: IllegalArgumentException) { invalid() }
@@ -239,7 +243,7 @@ internal class VectorStoreTheme(
                 val y = index / columns * cellHeight
                 BitmapRect(x, y, x + cellWidth, y + cellHeight)
             }
-            return SpriteCycle(box, fps, width * height, frames, bytes)
+            return SpriteCycle(box, fps, width * height, frames, bytes, minimumSpeed, maximumSpeed)
         }
 
         private fun readSpeed(reader: JsonReader): Speed {

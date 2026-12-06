@@ -157,6 +157,7 @@ struct DownloadedVectorTheme: Decodable, Sendable {
         let rect: CGRect
         let fps: Double
         let frameCount: Int
+        let speedBand: Range<Double>?
         let pixels: Int
         private let bytes: Data
         private let columns: Int
@@ -193,6 +194,14 @@ struct DownloadedVectorTheme: Decodable, Sendable {
             let count = try fields.decode(Int.self)
             fps = try fields.number(in: 1...30)
             let encoded = try fields.decode(String.self)
+            if fields.isAtEnd {
+                speedBand = nil
+            } else {
+                let minimum = try fields.number(in: 0...300)
+                let maximum = try fields.number(in: 0...4096)
+                guard maximum > minimum else { throw ThemeStoreError.invalid }
+                speedBand = minimum..<maximum
+            }
             guard (1...16).contains(columns), (1...16).contains(rows),
                   (1...64).contains(count), count <= columns * rows,
                   encoded.utf8.count <= 1_500_000, let bytes = Data(base64Encoded: encoded),

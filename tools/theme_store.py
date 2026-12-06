@@ -304,7 +304,7 @@ def validate_vector_command(command: object, field: str, path_count: int, *, bac
     value_keys = VECTOR_VALUE_KEYS
     if schema == 3:
         counts.update(value=(11, 12), paintLinear=(7,), paintRadial=(7,), paintStroke=(4,),
-                      nosBar=(7,), batteryBar=(4,), needle=(9,), pathCycle=(4,), spriteCycle=(7,))
+                      nosBar=(7,), batteryBar=(4,), needle=(9,), pathCycle=(4,), spriteCycle=(7, 9))
         background_ops = background_ops | VECTOR_PAINT_OPS
         value_keys = value_keys | VECTOR_V3_VALUE_KEYS
     if not isinstance(command, list) or not command or not isinstance(command[0], str):
@@ -451,7 +451,12 @@ def validate_vector_command(command: object, field: str, path_count: int, *, bac
             fail(field, "expected a positive NOS arc sweep of at most 360 degrees")
     elif op == "spriteCycle":
         box(args[0])
-        columns, rows, count, fps, encoded = args[1:]
+        columns, rows, count, fps, encoded = args[1:6]
+        if len(args) == 8:
+            minimum = limit(args[6], 0, 300)
+            maximum = limit(args[7], 0, 4096)
+            if maximum <= minimum:
+                fail(field, "invalid sprite speed band")
         if (type(columns) is not int or type(rows) is not int or type(count) is not int
                 or not 1 <= columns <= 16 or not 1 <= rows <= 16
                 or not 1 <= count <= min(64, columns * rows)):
@@ -599,7 +604,7 @@ def generate(stores: list[tuple[str, Path, Path]], *, check: bool = False) -> in
             if len(entries) > MAX_THEMES or len({entry["id"] for entry in entries}) != len(entries):
                 fail(str(sources), "combined catalog exceeds the theme limit or has duplicate IDs")
             editions.append((directory.with_name(f"v{version}"), version, entries, bundles))
-        for channel in ("v3-extended", "v3-motion"):
+        for channel in ("v3-extended", "v3-motion", "v3-reactive"):
             overlay = sources / f"vector-{channel}"
             if not overlay.is_dir():
                 continue

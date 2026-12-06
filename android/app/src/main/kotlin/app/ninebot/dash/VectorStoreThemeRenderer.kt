@@ -160,7 +160,8 @@ internal object VectorStoreThemeRenderer {
                     is VectorStoreTheme.Power -> power(op)
                     is VectorStoreTheme.SpriteCycle -> {
                     val elapsed = ctx.now
-                    if (elapsed.isFinite() && elapsed >= 0.0) {
+                    val speed = if (hasSpeed) s.speedKmh else 0.0
+                    if (elapsed.isFinite() && elapsed >= 0.0 && speed >= op.minimumSpeed && speed < op.maximumSpeed) {
                         val phase = elapsed % (op.frames.size / op.fps)
                         val index = (phase * op.fps).toInt().coerceAtMost(op.frames.lastIndex)
                         op.sheet?.let { canvas.drawThemeFrame(it, op.frames[index], op.box) }

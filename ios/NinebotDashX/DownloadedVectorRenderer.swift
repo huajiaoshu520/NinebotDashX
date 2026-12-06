@@ -151,6 +151,7 @@ private struct DrawFrame {
             canvas.drawLine(x1: x, y1: y, x2: x + radius * cos(angle), y2: y + radius * sin(angle),
                             color: color.ink, width: width, cap: .round)
         case let .spriteCycle(sprite):
+            if let band = sprite.speedBand, !band.contains(validSpeed ? context.s.speedKmh : 0) { return }
             let elapsed = context.now
             guard elapsed.isFinite, elapsed >= 0 else { return }
             let phase = elapsed.truncatingRemainder(dividingBy: Double(sprite.frameCount) / sprite.fps)

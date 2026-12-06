@@ -10,12 +10,15 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 import sys
 from urllib.parse import quote
 
 from .dash_theme_source import UpstreamTheme, discover_themes, verify_license
 from .export_asuka_theme import compile_asuka
 from .export_dash_vector_theme import export_theme
+from .export_dash_character_sprites import render_sheets
+from .export_dash_character_themes import REVISION as CHARACTER_REVISION, THEMES as CHARACTER_THEMES, build as build_character
 from .export_dash_v3_theme import export_v3_theme
 from .theme_store import (
     MAX_VECTOR_BYTES, SOURCE_ROOT, STORE_DIRECTORIES, encode, generate, read_json, same_bytes, validate_bundle,
@@ -189,8 +192,33 @@ def sync(upstream: Path, tag: str, stores: list[tuple[str, Path, Path]], approve
             pending.append((target, content))
             report["updated" if exists else "added"].append(record)
 
+    character_bundles = {}
+    character_error = "upstream character rendering changed; review the sprite conversion"
+    if revision == CHARACTER_REVISION and any((sources / "vector-v3-reactive").is_dir() for _, sources, _ in stores):
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                sheets = Path(directory)
+                render_sheets(upstream, sheets)
+                character_bundles = {
+                    theme_id: validate_bundle(build_character(theme_id, sheets, modified), theme_id)
+                    for theme_id in CHARACTER_THEMES
+                }
+        except (OSError, ValueError, subprocess.CalledProcessError) as error:
+            character_error = str(error)
+
     for theme in themes:
         if theme.id in BUILT_IN:
+            continue
+        if theme.id in CHARACTER_THEMES and any((sources / "vector-v3-reactive").is_dir() for _, sources, _ in stores):
+            for platform, sources, _ in stores:
+                target = sources / "vector-v3-reactive" / f"{theme.id}.json"
+                if not target.parent.is_dir():
+                    continue
+                status = {"id": theme.id, "platform": platform, "source": theme.relative_path}
+                if theme.id in character_bundles:
+                    stage_vector(target, character_bundles[theme.id], status)
+                else:
+                    report["needs_adaptation"].append({**status, "reason": character_error})
             continue
         if theme.id == "asuka" and any((sources / "vector-v3-motion").is_dir() for _, sources, _ in stores):
             try:
