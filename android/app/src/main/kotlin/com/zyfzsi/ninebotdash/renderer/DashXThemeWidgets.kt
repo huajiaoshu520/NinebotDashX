@@ -4,6 +4,7 @@
 package com.zyfzsi.ninebotdash.renderer
 
 import com.zyfzsi.ninebotdash.core.battery.BatterySourceKind
+import com.zyfzsi.ninebotdash.renderer.generated.DashScaleMetrics
 import com.zyfzsi.ninebotdash.renderer.generated.DashThemeContext
 import com.zyfzsi.ninebotdash.renderer.generated.DashThemePalette
 import com.zyfzsi.ninebotdash.renderer.generated.SlotPlacement
@@ -85,55 +86,58 @@ fun hasPriorityTirePressure(ctx: DashThemeContext): Boolean = ctx.s.tirePressure
 
 fun tireVisibility(ctx: DashThemeContext): Double = if (hasPriorityTirePressure(ctx)) 1.0 else 0.0
 
-fun drawTirePressureWidget(canvas: DashCanvas, rect: DashRect, ctx: DashThemeContext, pal: DashThemePalette) {
-    if (!hasPriorityTirePressure(ctx) || rect.width < 56.0 || rect.height < 14.0) return
-    val m = ctx.metrics
-    val inline = rect.width >= mWx(m, 204.0) || rect.height < mHy(m, 34.0)
-    val gap = if (inline) mWx(m, 8.0) else mHy(m, 2.0)
+/** Frameless TPMS using Dash v1.6.7 spacing. */
+fun drawTirePressureWidget(
+    canvas: DashCanvas, rect: DashRect, ctx: DashThemeContext, pal: DashThemePalette,
+    metrics: DashScaleMetrics = ctx.metrics
+) {
+    if (!hasPriorityTirePressure(ctx) || rect.width <= 42.0 || rect.height <= 10.0) return
+    val m = metrics
+    val minWheelWidth = mPx(m, 6.0) + mWx(m, 4.5) + mSp(m, 12.2) * 0.96
+        + mSp(m, 16.0) * 2.02 + mSp(m, 12.0) * 2.55
+    val minInlineWidth = minWheelWidth * 2.0 + mWx(m, 8.0)
+    val inline = rect.width >= minInlineWidth || rect.height < mSp(m, 16.0) * 1.85
+    val gap = if (inline) mWx(m, if (rect.width >= minInlineWidth + mWx(m, 12.0)) 10.0 else 6.0)
+        else dClamp(rect.height * 0.08, mHy(m, 2.0), mHy(m, 6.0))
     val width = if (inline) (rect.width - gap) / 2.0 else rect.width
-    val height = if (inline) rect.height else (rect.height - gap) / 2.0
-    val scale = dMin(1.0, dMin(width / mWx(m, 104.0), height / mHy(m, 18.0)))
-    val layoutWidth = dMin(width, mWx(m, 128.0) * scale)
-    val unit = layoutWidth / 104.0
-    val readings = ctx.s.tirePressure
+    val height = if (inline) rect.height else dMin(mHy(m, 20.5), (rect.height - gap) / 2.0)
+    val tight = inline && width < mSp(m, 17.5) * 4.95
+    val fit = dMin(1.0, dMin(width / minWheelWidth, height / mHy(m, 18.0)))
+    val dotRadius = mPx(m, 3.0) * fit
+    val tagSize = mSp(m, if (tight) 12.2 else 13.5) * fit
+    val pressureSize = mSp(m, if (tight) 16.0 else 17.5) * fit
+    val temperatureSize = mSp(m, if (tight) 12.0 else 13.5) * fit
+    val tires = ctx.s.tirePressure
     val wheels = listOf(
-        Triple("F", readings.frontPressureBar, readings.frontTemperatureC),
-        Triple("R", readings.rearPressureBar, readings.rearTemperatureC)
+        Triple("F", tires.frontPressureBar, tires.frontTemperatureC),
+        Triple("R", tires.rearPressureBar, tires.rearTemperatureC)
     )
-
     canvas.save()
-    canvas.clipRect(rect)
-    for ((index, wheel) in wheels.withIndex()) {
-        val (axle, pressureBar, temperatureC) = wheel
-        val x = rect.x + if (inline) index * (width + gap) else 0.0
-        val cy = rect.y + (if (inline) 0.0 else index * (height + gap)) + height / 2.0
-        val severity = tireAlertLevel(pressureBar, temperatureC)
-        val temperatureSeverity = tireAlertLevel(null, temperatureC)
-        val alert = tirePressureAlertColor(severity, pal, pal.accentPrimary)
-        val pressure = pressureBar?.let(::fmt1) ?: "—"
-        val temperature = (temperatureC?.let(::fmt0) ?: "—") + "°C"
-
-        canvas.fillCircle(x + unit * 3.0, cy, mPx(m, 2.5) * scale, alert)
-        canvas.drawText(
-            axle, x + unit * 8.0, cy, mSp(m, 13.0) * scale,
-            DashFontWeight.HEAVY, pal.textPrimary, DashTextAlign.LEFT
-        )
-        canvas.drawText(
-            pressure, x + unit * 47.0, cy, mSp(m, 17.0) * scale, DashFontWeight.HEAVY,
-            if (pressureBar == null || severity == 0) pal.textPrimary else alert,
-            DashTextAlign.RIGHT, monoDigits = true
-        )
-        canvas.drawText(
-            "bar", x + unit * 50.0, cy + mHy(m, 1.0) * scale, mSp(m, 11.0) * scale,
-            DashFontWeight.BOLD, pal.textSecondary, DashTextAlign.LEFT
-        )
-        canvas.drawText(
-            temperature, x + layoutWidth, cy, mSp(m, if (temperature.length > 4) 11.5 else 13.0) * scale,
-            DashFontWeight.BOLD, tirePressureAlertColor(temperatureSeverity, pal, pal.textSecondary),
-            DashTextAlign.RIGHT, monoDigits = true
-        )
+    try {
+        canvas.clipRect(rect)
+        for ((index, wheel) in wheels.withIndex()) {
+            val (tag, pressure, temp) = wheel
+            val x = rect.x + if (inline) index * (width + gap) else 0.0
+            val cy = rect.midY + if (inline) 0.0 else (index - 0.5) * (height + gap)
+            val severity = tireAlertLevel(pressure, temp)
+            val tempSeverity = tireAlertLevel(null, temp)
+            val alert = tirePressureAlertColor(severity, pal, pal.accentPrimary)
+            val tagX = x + dotRadius * 2.0 + mWx(m, 4.5) * fit
+            val pressureX = tagX + tagSize * 0.96
+            val temperatureX = if (inline) pressureX + pressureSize * 2.02 else rect.maxX
+            canvas.fillCircle(x + dotRadius + mWx(m, 1.0), cy, dotRadius, withAlpha(alert, if (severity > 0) 1.0 else 0.88))
+            canvas.drawText(tag, tagX, cy, tagSize, DashFontWeight.HEAVY,
+                if (severity > 0) alert else pal.textMuted, DashTextAlign.LEFT, monoDigits = true)
+            canvas.drawText(pressure?.let(::fmt1) ?: "—", pressureX, cy, pressureSize, DashFontWeight.HEAVY,
+                if (severity == 0) pal.textPrimary else alert, DashTextAlign.LEFT, monoDigits = true)
+            canvas.drawText((temp?.let(::fmt0) ?: "—") + "°C", temperatureX,
+                cy + if (inline) mHy(m, 0.5) else 0.0, temperatureSize, DashFontWeight.BOLD,
+                tirePressureAlertColor(tempSeverity, pal, pal.textSecondary),
+                if (inline) DashTextAlign.LEFT else DashTextAlign.RIGHT, monoDigits = true)
+        }
+    } finally {
+        canvas.restore()
     }
-    canvas.restore()
 }
 
 private fun tireAlertLevel(pressureBar: Double?, temperatureC: Double?): Int = when {
@@ -175,7 +179,6 @@ internal fun gpsSourceLabel(accuracy: Double): String = "GPS ±${fmt0(dMax(1.0, 
 
 internal fun platformVoltageLabel(): String = "电池电压"
 
-internal fun navHudDurationWeight(): DashFontWeight = DashFontWeight.HEAVY
 
 @Suppress("UNUSED_PARAMETER")
 internal fun cockpitNavigationMaskRect(slot: DashRect, slideOffsetX: Double): DashRect = slot

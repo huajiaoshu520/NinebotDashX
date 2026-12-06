@@ -10,7 +10,6 @@
 		F5493D97D8054C3CAA60D6A1 /* DownloadedThemeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8FD1C9209DE4E06994984C1; };
 		F5493D97D8054C3CAA60D6A2 /* DownloadedThemeRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8FD1C9209DE4E06994984C2; };
 		F5493D97D8054C3CAA60D6A3 /* DownloadedThemeStoreView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8FD1C9209DE4E06994984C3; };
-		F5493D97D8054C3CAA60D6A4 /* Theme store v1 in Resources */ = {isa = PBXBuildFile; fileRef = B8FD1C9209DE4E06994984C4; };
 		A100000000000000000001 /* NinebotDashXApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000001; };
 		A100000000000000000002 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000002; };
 		A100000000000000000003 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000003; };
@@ -135,6 +134,8 @@
 		4273D3B20EED5768CD4F54F2 /* ReactiveLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FD3542C53567C2F73E30E47; };
 		F513AC581C02CA345C45E840 /* ReactiveThemeCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B16FA7989314CDAA626FF58; };
 		09ED932AFA4582E76CF5359D /* ReactiveWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85721F1346AB497AB4869B68; };
+		D48A8F4A74851FC880078002 /* AuroraChordTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B972AFA8D35C4F0CF5A06A43; };
+		421591F17396603D2FA63C5A /* ChromaFluxTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 034BDBF95A69C19B3C39E63A; };
 		8AD8F447DAEA8264B00A88BC /* ApexDialTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D59588690888C3A9B409C4E; };
 		5BDE3F38F492A64C42A85DFD /* CoinOpTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 380CDF314BAA4DD92A3E9B07; };
 		9E87C1EEBC7DA74085F991AC /* LightDotsTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C627A813C6B299025514279; };
@@ -142,15 +143,12 @@
 		CE1EA5170F5457B87C3B589A /* PocketArcadeTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADCD5E3A2102EE2434DB5303; };
 		D2F82DE0E9F74E17A9132010 /* DownloadedVectorTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2F82DE0E9F74E17A9132011; };
 		D2F82DE0E9F74E17A9132020 /* DownloadedVectorRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2F82DE0E9F74E17A9132021; };
-		D2F82DE0E9F74E17A9132030 /* Theme store v2 in Resources */ = {isa = PBXBuildFile; fileRef = D2F82DE0E9F74E17A9132031; };
-		E7D04A9B81AC43CE8A55F020 /* Theme store v3 in Resources */ = {isa = PBXBuildFile; fileRef = E7D04A9B81AC43CE8A55F021; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		B8FD1C9209DE4E06994984C1 /* DownloadedThemeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadedThemeStore.swift; sourceTree = "<group>"; };
 		B8FD1C9209DE4E06994984C2 /* DownloadedThemeRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadedThemeRenderer.swift; sourceTree = "<group>"; };
 		B8FD1C9209DE4E06994984C3 /* DownloadedThemeStoreView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadedThemeStoreView.swift; sourceTree = "<group>"; };
-		B8FD1C9209DE4E06994984C4 /* Theme store v1 */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "Theme store v1"; path = NinebotThemes/store/v1; sourceTree = "<group>"; };
 		B100000000000000000001 /* NinebotDashXApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NinebotDashXApp.swift; sourceTree = "<group>"; };
 		B100000000000000000002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		B100000000000000000003 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -278,6 +276,8 @@
 		0FD3542C53567C2F73E30E47 /* ReactiveLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NinebotThemes/ReactiveLayout.swift; sourceTree = "<group>"; };
 		5B16FA7989314CDAA626FF58 /* ReactiveThemeCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NinebotThemes/ReactiveThemeCore.swift; sourceTree = "<group>"; };
 		85721F1346AB497AB4869B68 /* ReactiveWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NinebotThemes/ReactiveWidgets.swift; sourceTree = "<group>"; };
+		B972AFA8D35C4F0CF5A06A43 /* AuroraChordTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NinebotThemes/AuroraChordTheme.swift; sourceTree = "<group>"; };
+		034BDBF95A69C19B3C39E63A /* ChromaFluxTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NinebotThemes/ChromaFluxTheme.swift; sourceTree = "<group>"; };
 		5D59588690888C3A9B409C4E /* ApexDialTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NinebotThemes/ApexDialTheme.swift; sourceTree = "<group>"; };
 		380CDF314BAA4DD92A3E9B07 /* CoinOpTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NinebotThemes/CoinOpTheme.swift; sourceTree = "<group>"; };
 		6C627A813C6B299025514279 /* LightDotsTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NinebotThemes/LightDotsTheme.swift; sourceTree = "<group>"; };
@@ -285,8 +285,6 @@
 		ADCD5E3A2102EE2434DB5303 /* PocketArcadeTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NinebotThemes/PocketArcadeTheme.swift; sourceTree = "<group>"; };
 		D2F82DE0E9F74E17A9132011 /* DownloadedVectorTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadedVectorTheme.swift; sourceTree = "<group>"; };
 		D2F82DE0E9F74E17A9132021 /* DownloadedVectorRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadedVectorRenderer.swift; sourceTree = "<group>"; };
-		D2F82DE0E9F74E17A9132031 /* Theme store v2 */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "Theme store v2"; path = NinebotThemes/store/v2; sourceTree = "<group>"; };
-		E7D04A9B81AC43CE8A55F021 /* Theme store v3 */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "Theme store v3"; path = NinebotThemes/store/v3; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -338,6 +336,8 @@
 				BFA6A5CB1FA27A6BDB2516A8 /* TrackProTheme.swift */,
 				6FB9A331D8A12CD7887E08E7 /* VirtualCockpitTheme.swift */,
 				19BFDC65E7ED73AD9A212FD6 /* WarpTunnelTheme.swift */,
+				B972AFA8D35C4F0CF5A06A43 /* AuroraChordTheme.swift */,
+				034BDBF95A69C19B3C39E63A /* ChromaFluxTheme.swift */,
 				5D59588690888C3A9B409C4E /* ApexDialTheme.swift */,
 				380CDF314BAA4DD92A3E9B07 /* CoinOpTheme.swift */,
 				6C627A813C6B299025514279 /* LightDotsTheme.swift */,
@@ -349,9 +349,6 @@
 				B8FD1C9209DE4E06994984C3 /* DownloadedThemeStoreView.swift */,
 				D2F82DE0E9F74E17A9132011 /* DownloadedVectorTheme.swift */,
 				D2F82DE0E9F74E17A9132021 /* DownloadedVectorRenderer.swift */,
-				D2F82DE0E9F74E17A9132031 /* Theme store v2 */,
-				E7D04A9B81AC43CE8A55F021 /* Theme store v3 */,
-				B8FD1C9209DE4E06994984C4 /* Theme store v1 */,
 				B100000000000000000097 /* ReleaseUpdates.swift */,
 				B100000000000000000114 /* HomeUpdateBanner.swift */,
 				B100000000000000000113 /* NavigationCellular.swift */,
@@ -522,9 +519,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				A100000000000000000020 /* Assets.xcassets in Resources */,
-				D2F82DE0E9F74E17A9132030 /* Theme store v2 in Resources */,
-				E7D04A9B81AC43CE8A55F020 /* Theme store v3 in Resources */,
-				F5493D97D8054C3CAA60D6A4 /* Theme store v1 in Resources */,
 				F31A67802A00AA7FD06371A1 /* NinebotDash-GPL-3.0.txt in Resources */,
 				F31A67802A00AA7FD06371B1 /* NinebotDash-theme-upstream in Resources */,
 			);
@@ -564,6 +558,8 @@
 				62B9395BB0C57F4869539052 /* TrackProTheme.swift in Sources */,
 				ACF386031EF12936F25074CA /* VirtualCockpitTheme.swift in Sources */,
 				98B4C94CA809FA09D99161BC /* WarpTunnelTheme.swift in Sources */,
+				D48A8F4A74851FC880078002 /* AuroraChordTheme.swift in Sources */,
+				421591F17396603D2FA63C5A /* ChromaFluxTheme.swift in Sources */,
 				8AD8F447DAEA8264B00A88BC /* ApexDialTheme.swift in Sources */,
 				5BDE3F38F492A64C42A85DFD /* CoinOpTheme.swift in Sources */,
 				9E87C1EEBC7DA74085F991AC /* LightDotsTheme.swift in Sources */,
@@ -731,7 +727,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 130;
+				CURRENT_PROJECT_VERSION = 136;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_BITCODE = NO;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -758,7 +754,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 130;
+				CURRENT_PROJECT_VERSION = 136;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_BITCODE = NO;
 				GENERATE_INFOPLIST_FILE = NO;

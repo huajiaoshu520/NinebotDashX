@@ -56,6 +56,8 @@ internal object GeneratedDashboardThemeRegistry {
     fun isContinuousDynamic(theme: String): Boolean = when (theme) {
         "warpTunnel" -> true
         "lightdots" -> true
+        "aurorachord" -> true
+        "chromaflux" -> true
         else -> false
     }
 
@@ -81,6 +83,8 @@ internal object GeneratedDashboardThemeRegistry {
             "moon" -> drawMoonTheme(canvas, powerFX, reactiveFX, snapshot)
             "pocketarcade" -> drawPocketArcadeTheme(canvas, powerFX, reactiveFX, snapshot)
             "lightdots" -> drawLightDotsTheme(canvas, powerFX, reactiveFX, snapshot)
+            "aurorachord" -> drawAuroraChordTheme(canvas, powerFX, reactiveFX, snapshot)
+            "chromaflux" -> drawChromaFluxTheme(canvas, powerFX, reactiveFX, snapshot)
             "coinop" -> drawCoinOpTheme(canvas, powerFX, reactiveFX, snapshot)
             else -> error("未知仪表主题")
         }

@@ -43,8 +43,8 @@ private func makeDotsPalette() -> DashThemePalette {
         textMuted: rgba(170.0, 168.0, 196.0),
         accentPrimary: rgba(255.0, 196.0, 60.0),
         accentSecondary: rgba(197.0, 139.0, 255.0),
-        accentWarn: rgba(255.0, 150.0, 40.0),
-        accentDanger: rgba(255.0, 80.0, 80.0),
+        accentWarn: rgba(255.0, 248.0, 223.0),
+        accentDanger: rgba(255.0, 240.0, 209.0),
         accentRegen: rgba(87.0, 214.0, 64.0)
     )
 }
@@ -71,13 +71,13 @@ private func dotsDist(_ dx: Double, _ dy: Double) -> Double {
 }
 
 private func dotsWave(_ r: Double, _ age: Double, _ ringR: Double, _ travel: Double, _ width: Double) -> Double {
-    let waveSec = 0.56
+    let waveSec = 0.64
     if age < 0.0 || age >= waveSec {
         return 0.0
     }
     let a = age / waveSec
-    let radius = ringR + travel * 0.2 + travel * (1.0 - (1.0 - a) * (1.0 - a))
-    return 0.8 * (1.0 - a) * dotsGauss((r - radius) / width)
+    let radius = ringR + travel * 0.16 + travel * (1.0 - (1.0 - a) * (1.0 - a))
+    return 0.84 * (1.0 - 0.72 * a) * dotsGauss((r - radius) / width)
 }
 
 private func dotsHeadColor(_ h: Double) -> DashColor {
@@ -90,22 +90,24 @@ private func dotsHeadColor(_ h: Double) -> DashColor {
 private func drawDotsField(canvas: NinebotThemeCanvas, ctx: DashThemeContext, stage: ResponsiveStage, cx: Double, cy: Double, ringR: Double) {
     let m = ctx.metrics
     let sp = ctx.screen
-    let wr = stage.workRect
     let now = ctx.now
 
     let beat = 0.32
     let age0 = dRem(now, beat)
     let age1 = age0 + beat
     // The 0.32 s pulse keeps beating at a standstill too (continuousDynamic keeps it smooth at red lights).
+    // Spec v3.3: Dynamic shockwave expands across the FULL 0..sp.width x 0..sp.height screen, ignoring keep-outs!
     let flash = dExp(-age0 / 0.17)
     let ringGain = 0.62 + 0.38 * flash
     let gap = mPx(m, 19.0)
-    let travel = mPx(m, 200.0)
-    // Bright dots fade out above the tire-pressure / metrics band so the numbers stay clean.
-    let maskY = stage.lowerLeftSlot.rect.minY
-    let maskFade = gap * 2.5
-    let edgeFade = gap * 2.5
-    let waveW = mPx(m, 24.0)
+    let maxCornerR = dotsDist(dMax(cx, sp.width - cx), dMax(cy, sp.height - cy))
+    let travel = dMax(mPx(m, 340.0), (maxCornerR - ringR) * 0.90)
+    // Gently attenuate right behind the bottom telemetry readout strip so numbers stay crisp while the wave still passes to all edges.
+    let metricsTop = stage.lowerLeftSlot.rect.minY - gap * 0.6
+    let metricsBot = stage.lowerLeftSlot.rect.maxY + gap * 0.4
+    let metricsX0 = stage.lowerLeftSlot.rect.minX - gap * 0.6
+    let metricsX1 = stage.lowerRightSlot.rect.maxX + gap * 0.6
+    let waveW = mPx(m, 26.0)
 
     var xs: [Double] = []
     var ys: [Double] = []
@@ -113,55 +115,44 @@ private func drawDotsField(canvas: NinebotThemeCanvas, ctx: DashThemeContext, st
     var rs: [Double] = []
 
     let faint = rgba(235.0, 232.0, 255.0, 0.55)
-    let navOn = stage.navSlot.alpha > 0.5
+    let navOn = stage.navSlot.alpha > 0.05
+    let navFade = dClamp(stage.navSlot.alpha, 0.0, 1.0)
     var row = 0
-    var y = wr.minY + gap * 0.5
-    while y < wr.maxY {
+    var y = gap * 0.5
+    while y < sp.height {
         var col = 0
-        var x = wr.minX + gap * 0.5
-        while x < wr.maxX {
-            var hidden = false
-            if let fk = sp.floatingKeepout {
-                if x >= fk.minX - 2.0 && x <= fk.maxX + 2.0 && y >= fk.minY - 2.0 && y <= fk.maxY + 2.0 {
-                    hidden = true
-                }
+        var x = gap * 0.5
+        while x < sp.width {
+            let dx = x - cx
+            let dy = y - cy
+            let r = dMax(1.0, dotsDist(dx, dy))
+            var maskGain = 1.0
+            if x >= metricsX0 && x <= metricsX1 && y >= metricsTop && y <= metricsBot {
+                let dyIn = dMin(y - metricsTop, metricsBot - y)
+                let fadeK = dClamp(dyIn / (gap * 1.8), 0.0, 1.0)
+                maskGain = 1.0 - 0.80 * fadeK
             }
             if navOn {
                 let nr = stage.navSlot.rect
                 if x >= nr.minX && x <= nr.maxX && y >= nr.minY && y <= nr.maxY {
-                    hidden = true
+                    maskGain = maskGain * (1.0 - navFade)
                 }
             }
-            if !hidden {
-                let dx = x - cx
-                let dy = y - cy
-                let r = dMax(1.0, dotsDist(dx, dy))
-                // Soft edges: fade toward the top keep-out, the native overlay and the metrics band,
-                // so nothing ends in a hard cut on the pure-black canvas.
-                var edge = dClamp((y - wr.minY) / edgeFade, 0.0, 1.0)
-                edge = dMin(edge, dClamp((maskY - y) / maskFade, 0.0, 1.0))
-                if let fk = sp.floatingKeepout {
-                    let ox = dMax(fk.minX - x, x - fk.maxX)
-                    let oy = dMax(fk.minY - y, y - fk.maxY)
-                    edge = dMin(edge, dClamp(dMax(ox, oy) / edgeFade, 0.0, 1.0))
-                }
-                // Background grid only around the ring (no full-screen dot field: keeps H.264 bitrate low).
-                let near = 1.0 - dClamp((r - ringR * 1.5) / (ringR * 1.3), 0.0, 1.0)
-                let faintA = 0.45 * near * edge
-                if faintA > 0.03 {
-                    canvas.fillRect(rect: DashRect(x: x - 0.8, y: y - 0.8, width: 1.6, height: 1.6), color: withAlpha(faint, faintA))
-                }
-                let z = r < ringR ? (ringR - r) / (ringR * 0.23) : (r - ringR) / (ringR * 0.41)
-                let ring = dotsGauss(z)
-                let wave = dMax(dotsWave(r, age0, ringR, travel, waveW), dotsWave(r, age1, ringR, travel, waveW))
-                var h = dMin(1.0, dMax(ring * ringGain, wave)) * edge
-                h = h * (0.9 + 0.1 * dSin(hashUnit(row * 64 + col, 7) * DASH_PI * 2.0 + dRem(now, 1000.0) * 3.2))
-                if h > 0.06 {
-                    xs.append(x)
-                    ys.append(y)
-                    hs.append(h)
-                    rs.append(r)
-                }
+            let near = 1.0 - dClamp((r - ringR * 1.6) / (ringR * 1.6), 0.0, 1.0)
+            let faintA = (0.12 + 0.34 * near) * maskGain
+            if faintA > 0.03 {
+                canvas.fillRect(rect: DashRect(x: x - 0.8, y: y - 0.8, width: 1.6, height: 1.6), color: withAlpha(faint, faintA))
+            }
+            let z = r < ringR ? (ringR - r) / (ringR * 0.23) : (r - ringR) / (ringR * 0.41)
+            let ring = dotsGauss(z)
+            let wave = dMax(dotsWave(r, age0, ringR, travel, waveW), dotsWave(r, age1, ringR, travel, waveW))
+            var h = dMin(1.0, dMax(ring * ringGain, wave)) * maskGain
+            h = h * (0.9 + 0.1 * dSin(hashUnit(row * 64 + col, 7) * DASH_PI * 2.0 + dRem(now, 1000.0) * 3.2))
+            if h > 0.05 {
+                xs.append(x)
+                ys.append(y)
+                hs.append(h)
+                rs.append(r)
             }
             x += gap
             col += 1
@@ -252,37 +243,56 @@ func drawLightDotsTheme(
 
     canvas.fillRect(rect: DashRect(x: 0.0, y: 0.0, width: sp.width, height: sp.height), color: pal.bgPrimary)
     // DASHX-ANDROID-WALLPAPER
+    let work = stage.workRect
+    let heroHeight = stage.upperHeroSlot.rect.height
+    let cx = work.midX
+    let cy = work.minY + heroHeight * 0.54
+    let ringR = dMax(mPx(m, 54.0), dMin(heroHeight * 0.49, mPx(m, 108.0)))
+    drawDotsField(canvas: canvas, ctx: ctx, stage: stage, cx: cx, cy: cy, ringR: ringR)
+
     canvas.save()
     canvas.clipOutKeepouts()
     canvas.drawNOSBackdrop()
 
-    // Pure black canvas (no tinted work area): keep-outs blend in and the stream stays cheap to encode.
-    let hero = stage.upperHeroSlot.rect
-    let cx = hero.midX
-    let cy = hero.midY + mHy(m, 12.0)
-    // Keep the visible ring glow (~1.45 R) below the top keep-out.
-    let headroom = cy - stage.workRect.minY - mHy(m, 4.0)
-    let ringR = dMax(mPx(m, 44.0), dMin(dMin(hero.height * 0.40, hero.width * 0.34), headroom / 1.45))
-
-    drawDotsField(canvas: canvas, ctx: ctx, stage: stage, cx: cx, cy: cy, ringR: ringR)
+    var halfClear = dMin(cx - work.minX, work.maxX - cx) - mWx(m, 14.0)
+    if let fk = sp.floatingKeepout {
+        if cy + mHy(m, 56.0) >= fk.minY && cy - mHy(m, 56.0) <= fk.maxY {
+            if fk.minX > cx {
+                halfClear = dMin(halfClear, fk.minX - cx - mWx(m, 12.0))
+            } else if fk.maxX < cx {
+                halfClear = dMin(halfClear, cx - fk.maxX - mWx(m, 12.0))
+            }
+        }
+    }
+    if stage.navSlot.isVisible {
+        let nr = stage.navSlot.rect
+        if nr.maxX < cx {
+            halfClear = dMin(halfClear, cx - nr.maxX - mWx(m, 12.0))
+        } else if nr.minX > cx {
+            halfClear = dMin(halfClear, nr.minX - cx - mWx(m, 12.0))
+        }
+    }
 
     let glow = rgba(0.0, 0.0, 0.0, 0.8)
     let started = s.speedKmh >= 1.0 || s.maxSpeedKmh >= 1.0
     if started {
         let spStr = "\(iMax(0, roundInt(s.speedKmh)))"
+        let baseSp = strLen(spStr) >= 3 ? 114.0 : 132.0
+        let maxFitSp = dMax(mSp(m, 64.0), (halfClear * 2.0) / (toDouble(iMax(2, strLen(spStr))) * 0.62))
+        let spSize = dMin(mSp(m, baseSp), maxFitSp)
         canvas.drawText(
-            text: spStr, x: cx, y: cy - mHy(m, 4.0),
-            size: mSp(m, strLen(spStr) >= 3 ? 92.0 : 104.0), weight: DashFontWeight.heavy, color: pal.textPrimary,
+            text: spStr, x: cx, y: cy - mHy(m, 6.0),
+            size: spSize, weight: DashFontWeight.heavy, color: pal.textPrimary,
             align: DashTextAlign.center, monoDigits: true, glowColor: glow
         )
         canvas.drawText(
-            text: "km/h", x: cx, y: cy + ringR * 0.62,
-            size: mSp(m, 15.0), weight: DashFontWeight.bold, color: rgba(255.0, 255.0, 255.0, 0.72), align: DashTextAlign.center
+            text: "km/h", x: cx, y: cy + ringR * 0.60,
+            size: mSp(m, 16.5), weight: DashFontWeight.bold, color: rgba(255.0, 255.0, 255.0, 0.76), align: DashTextAlign.center
         )
     } else {
         canvas.drawText(
             text: "READY", x: cx, y: cy,
-            size: mSp(m, 40.0), weight: DashFontWeight.heavy, color: pal.textPrimary,
+            size: mSp(m, 48.0), weight: DashFontWeight.heavy, color: pal.textPrimary,
             align: DashTextAlign.center, glowColor: glow
         )
     }

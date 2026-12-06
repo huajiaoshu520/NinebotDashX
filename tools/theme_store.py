@@ -20,9 +20,10 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_ROOT = ROOT / "theme-store-src"
 STORE_DIRECTORIES = {
-    "ios": ROOT / "ios/NinebotDashX/NinebotThemes/store/v1",
-    "android": ROOT / "android/app/src/main/assets/theme-store/v1",
+    "ios": ROOT / "ios/NinebotDashX/NinebotThemes/store/v3",
+    "android": ROOT / "android/app/src/main/assets/theme-store/v3",
 }
+CATALOG_SCHEMA = 3
 MAX_BYTES = 64 * 1024
 MAX_VECTOR_BYTES = 2 * 1024 * 1024
 MAX_THEMES = 256
@@ -550,7 +551,7 @@ def read_sources(directory: Path, platform: str, *, schema: int = 1) -> tuple[li
     return entries, bundles
 
 
-def validate_history(directory: Path, current_names: set[str], *, schema: int = 1) -> None:
+def validate_history(directory: Path, current_names: set[str]) -> None:
     if directory.is_symlink() or (directory.exists() and not directory.is_dir()):
         fail(str(directory), "expected a theme object directory")
     for path in sorted(directory.glob("*.json")):
@@ -559,10 +560,10 @@ def validate_history(directory: Path, current_names: set[str], *, schema: int = 
         if path.name in current_names:
             continue
         # Clients with a cached older index can still request its immutable objects.
-        previous = validate_bundle(read_json(path, digest=path.stem,
-                                           maximum=MAX_VECTOR_BYTES if schema > 1 else MAX_BYTES), str(path))
-        if previous["schema"] > schema:
-            fail(str(path), "historical object requires a newer catalog version")
+        data = read_json(path, digest=path.stem, maximum=MAX_VECTOR_BYTES)
+        previous = validate_bundle(data, str(path))
+        if previous["schema"] == 1 and path.stat().st_size > MAX_BYTES:
+            fail(str(path), "historical schema 1 object exceeds 64 KiB")
 
 
 def same_bytes(path: Path, expected: bytes) -> bool:
@@ -587,44 +588,25 @@ def generate(stores: list[tuple[str, Path, Path]], *, check: bool = False) -> in
     pending = []
     summaries = []
     for platform, sources, directory in stores:
-        entries, bundles = read_sources(sources, platform)
-        editions = [(directory, 1, entries, bundles)]
+        base_entries, bundles = read_sources(sources, platform)
+        entries = {entry["id"]: entry for entry in base_entries}
         for version, folder in ((2, "vector"), (3, "vector-v3")):
             vector_sources = sources / folder
             if not (vector_sources.exists() or vector_sources.is_symlink()):
                 continue
             vector_entries, vector_bundles = read_sources(vector_sources, platform, schema=version)
-            if version == 3:
-                entries_by_id = {entry["id"]: entry for entry in entries}
-                entries_by_id.update((entry["id"], entry) for entry in vector_entries)
-                entries = list(entries_by_id.values())
-            else:
-                entries = entries + vector_entries
-            bundles = {**bundles, **vector_bundles}
-            if len(entries) > MAX_THEMES or len({entry["id"] for entry in entries}) != len(entries):
-                fail(str(sources), "combined catalog exceeds the theme limit or has duplicate IDs")
-            editions.append((directory.with_name(f"v{version}"), version, entries, bundles))
-        for channel in ("v3-extended", "v3-motion", "v3-reactive", "v3-gear"):
-            overlay = sources / f"vector-{channel}"
-            if not overlay.is_dir():
-                continue
-            overrides, additional = read_sources(overlay, platform, schema=3)
-            catalog = {entry["id"]: entry for entry in entries}
-            catalog.update((entry["id"], entry) for entry in overrides)
-            if len(catalog) > MAX_THEMES:
-                fail(str(sources), f"{channel} catalog exceeds the theme limit")
-            entries = list(catalog.values())
-            bundles = {**bundles, **additional}
-            editions.append((directory.with_name(channel), 3, entries, bundles))
-        for store, schema, catalog, objects_to_write in editions:
-            objects = store / "objects"
-            validate_history(objects, set(objects_to_write), schema=schema)
-            index = store / "index.json"
-            # Write the catalog after the objects it names have been installed.
-            outputs = [(objects / name, data) for name, data in objects_to_write.items()]
-            outputs.append((index, encode({"schema": schema, "themes": catalog}, str(index))))
-            pending.extend((path, data) for path, data in outputs if not same_bytes(path, data))
-            summaries.append(f"{platform} v{schema} {len(catalog)}")
+            entries.update((entry["id"], entry) for entry in vector_entries)
+            bundles.update(vector_bundles)
+        if len(entries) > MAX_THEMES:
+            fail(str(sources), f"combined catalog exceeds the {MAX_THEMES} theme limit")
+        objects = directory / "objects"
+        validate_history(objects, set(bundles))
+        index = directory / "index.json"
+        # Write the catalog after the objects it names have been installed.
+        outputs = [(objects / name, data) for name, data in bundles.items()]
+        outputs.append((index, encode({"schema": CATALOG_SCHEMA, "themes": list(entries.values())}, str(index))))
+        pending.extend((path, data) for path, data in outputs if not same_bytes(path, data))
+        summaries.append(f"{platform} v{CATALOG_SCHEMA} {len(entries)}")
 
     if check and pending:
         for path, _ in pending:

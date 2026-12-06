@@ -3,6 +3,7 @@ import Foundation
 
 var slots = [[Any]]()
 var recordLayout = false
+var exportFireflyArtwork = false
 let dir = URL(fileURLWithPath: CommandLine.arguments[1])
 let renderer = DashboardRenderer()
 for theme in DashboardTheme.allCases where theme == .firefly {
@@ -34,13 +35,16 @@ for theme in DashboardTheme.allCases where theme == .firefly {
         s.batteryPercent=n*5
         try write(s,"b"+String(n))
     }
-    if theme == .firefly {
-        for n in 0..<20 {
-            var s=zero
-            s.timestamp=Date(timeIntervalSinceReferenceDate:Double(n)*0.205)
-            try write(s,"f"+String(n))
-        }
+    var art = zero
+    art.speedKph = 52
+    art.vehiclePowerWatts = 1295
+    try write(art, "art-reference")
+    exportFireflyArtwork = true
+    for n in 0..<20 {
+        art.timestamp = Date(timeIntervalSinceReferenceDate: Double(n) * 0.205)
+        try write(art, "f" + String(n))
     }
+    exportFireflyArtwork = false
     var presets:[String:[[Any]]] = [:]
     for limit in SpeedometerScale.presets {
         var s=zero
@@ -48,7 +52,7 @@ for theme in DashboardTheme.allCases where theme == .firefly {
         s.isSimulated=true; s.hasGPSFix=true; s.speedKph=43.7
         s.tripDistanceKm=12.34;s.maxSpeedKph=67.8;s.avgSpeedKph=31.2;s.tripDurationSec=732
         s.vehiclePowerWatts=1456;s.peakPowerWatts=3421;s.peakRegenWatts=765
-        s.batteryPercent=87;s.batteryVoltage=79.4;s.vehicleRangeKm=62.3
+        s.batteryPercent=87;s.vehicleRangeKm=62.3
         s.headingDegrees=128;s.altitudeMeters=287;s.longitudinalG = -0.37
         s.cockpitPowerMix=1;s.cockpitLastWatts=1456
         slots=[];recordLayout=true

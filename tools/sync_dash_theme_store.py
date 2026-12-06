@@ -22,7 +22,7 @@ from .export_dash_gear_theme import build as build_gear
 from .export_dash_character_themes import REVISION as CHARACTER_REVISION, THEMES as CHARACTER_THEMES, build as build_character
 from .export_dash_v3_theme import export_v3_theme
 from .theme_store import (
-    MAX_VECTOR_BYTES, SOURCE_ROOT, STORE_DIRECTORIES, encode, generate, read_json, same_bytes, validate_bundle,
+    MAX_BYTES, MAX_VECTOR_BYTES, SOURCE_ROOT, STORE_DIRECTORIES, encode, generate, read_json, same_bytes, validate_bundle,
     write_atomically,
 )
 
@@ -171,15 +171,16 @@ def sync(upstream: Path, tag: str, stores: list[tuple[str, Path, Path]], approve
     }
     pending = []
 
-    def stage_vector(target: Path, bundle: dict, status: dict) -> None:
+    def stage_bundle(target: Path, bundle: dict, status: dict) -> None:
         label = str(target)
-        content = encode(bundle, label, maximum=MAX_VECTOR_BYTES)
+        maximum = MAX_BYTES if bundle["schema"] == 1 else MAX_VECTOR_BYTES
+        content = encode(bundle, label, maximum=maximum)
         record = {**status, "schema": bundle["schema"]}
         unchanged = same_bytes(target, content)
         exists = target.exists()
         if exists and not unchanged:
             try:
-                previous = validate_bundle(read_json(target, maximum=MAX_VECTOR_BYTES), label)
+                previous = validate_bundle(read_json(target, maximum=maximum), label)
             except (OSError, ValueError, RecursionError):
                 pass
             else:
@@ -195,7 +196,10 @@ def sync(upstream: Path, tag: str, stores: list[tuple[str, Path, Path]], approve
 
     character_bundles = {}
     character_error = "upstream character rendering changed; review the sprite conversion"
-    if revision == CHARACTER_REVISION and any((sources / "vector-v3-reactive").is_dir() for _, sources, _ in stores):
+    if revision == CHARACTER_REVISION and any(
+        (sources / "vector-v3" / f"{theme_id}.json").is_file()
+        for _, sources, _ in stores for theme_id in CHARACTER_THEMES
+    ):
         try:
             with tempfile.TemporaryDirectory() as directory:
                 sheets = Path(directory)
@@ -210,34 +214,31 @@ def sync(upstream: Path, tag: str, stores: list[tuple[str, Path, Path]], approve
     for theme in themes:
         if theme.id in BUILT_IN:
             continue
-        if theme.id == "gearshift" and any((sources / "vector-v3-gear").is_dir() for _, sources, _ in stores):
-            for platform, sources, _ in stores:
-                target = sources / "vector-v3-gear" / "gearshift.json"
-                if not target.parent.is_dir():
-                    continue
+        targets = [
+            (platform, sources / "vector-v3" / f"{theme.id}.json")
+            for platform, sources, _ in stores
+        ]
+        authored_targets = [(platform, target) for platform, target in targets if target.is_file()]
+        if theme.id == "gearshift" and authored_targets:
+            for platform, target in authored_targets:
                 status = {"id": theme.id, "platform": platform, "source": theme.relative_path}
                 if revision == CHARACTER_REVISION:
-                    stage_vector(target, validate_bundle(build_gear(modified), theme.relative_path), status)
+                    stage_bundle(target, validate_bundle(build_gear(modified), theme.relative_path), status)
                 else:
                     report["needs_adaptation"].append({**status, "reason": "upstream gear cockpit changed; review the gear recipe"})
             continue
-        if theme.id in CHARACTER_THEMES and any((sources / "vector-v3-reactive").is_dir() for _, sources, _ in stores):
-            for platform, sources, _ in stores:
-                target = sources / "vector-v3-reactive" / f"{theme.id}.json"
-                if not target.parent.is_dir():
-                    continue
+        if theme.id in CHARACTER_THEMES and authored_targets:
+            for platform, target in authored_targets:
                 status = {"id": theme.id, "platform": platform, "source": theme.relative_path}
                 if theme.id in character_bundles:
-                    stage_vector(target, character_bundles[theme.id], status)
+                    stage_bundle(target, character_bundles[theme.id], status)
                 else:
                     report["needs_adaptation"].append({**status, "reason": character_error})
             continue
-        if theme.id == "asuka" and any((sources / "vector-v3-motion").is_dir() for _, sources, _ in stores):
-            targets = [(platform, sources / "vector-v3-motion" / "asuka.json")
-                       for platform, sources, _ in stores if (sources / "vector-v3-motion").is_dir()]
+        if theme.id == "asuka" and authored_targets:
             expected_source = f"{UPSTREAM_URL}/blob/{revision}/{theme.relative_path}"
             needs_compile = []
-            for platform, target in targets:
+            for platform, target in authored_targets:
                 status = {"id": theme.id, "platform": platform, "source": theme.relative_path}
                 try:
                     saved = validate_bundle(read_json(target, maximum=MAX_VECTOR_BYTES), str(target))
@@ -255,72 +256,50 @@ def sync(upstream: Path, tag: str, stores: list[tuple[str, Path, Path]], approve
                     report["needs_adaptation"].extend({**status, "reason": str(error)} for _, status in needs_compile)
                 else:
                     for target, status in needs_compile:
-                        stage_vector(target, bundle, status)
+                        stage_bundle(target, bundle, status)
             continue
-        vector = None
-        vector_v3 = None
-        vector_problem = None
-        try:
-            vector_v3 = export_v3_theme(theme, revision, modified)
-            vector = export_theme(theme, revision)
-        except (ValueError, KeyError, IndexError) as error:
-            vector_problem = str(error)
+
+        exports = {}
+        export_problems = []
+        for schema, recipe, args in (
+            (3, export_v3_theme, (theme, revision, modified)),
+            (2, export_theme, (theme, revision)),
+        ):
+            try:
+                bundle = recipe(*args)
+                if bundle is not None:
+                    exports[schema] = validate_bundle(bundle, theme.relative_path)
+            except (ValueError, KeyError, IndexError) as error:
+                export_problems.append(str(error))
         for platform, sources, _ in stores:
             status = {"id": theme.id, "platform": platform, "source": theme.relative_path}
-            v3_target = sources / "vector-v3" / f"{theme.id}.json"
-            extended_target = sources / "vector-v3-extended" / v3_target.name
-            if extended_target.is_file():
-                v3_target = extended_target
-            has_v3 = v3_target.exists() or v3_target.is_symlink()
-            v3_layout = portable_layout(upstream, theme, platform, schema=3)
-            if v3_layout is not None:
+            previous_issue_count = len(report["needs_adaptation"])
+            for schema, folder in ((3, "vector-v3"), (2, "vector"), (1, "")):
+                target = sources / folder / f"{theme.id}.json"
+                exists = target.exists() or target.is_symlink()
+                if schema == 1 and exists:
+                    report["existing"].append({**status, "schema": schema})
+                    break
+                layout = portable_layout(upstream, theme, platform, schema=schema)
                 try:
-                    bundle = convert_vector(v3_layout, theme, revision, modified, schema=3)
-                    stage_vector(v3_target, bundle, status)
-                    has_v3 = True
+                    if layout is None:
+                        bundle = exports.get(schema)
+                    elif schema == 1:
+                        bundle = convert(layout, theme, revision, modified)
+                    else:
+                        bundle = convert_vector(layout, theme, revision, modified, schema=schema)
+                    if bundle is not None:
+                        stage_bundle(target, bundle, status)
+                        break
                 except (OSError, ValueError, RecursionError) as error:
-                    report["needs_adaptation"].append({**status, "schema": 3, "reason": str(error)})
-            elif vector_v3 is not None:
-                stage_vector(v3_target, validate_bundle(vector_v3, theme.relative_path), status)
-                has_v3 = True
-            elif has_v3:
-                report["existing"].append({**status, "schema": 3})
-
-            target = sources / f"{theme.id}.json"
-            if target.exists() or target.is_symlink():
-                report["existing"].append({**status, "schema": 1})
-                continue
-            platform_vector = vector
-            vector_layout = portable_layout(upstream, theme, platform, schema=2)
-            if vector_layout is not None:
-                try:
-                    platform_vector = convert_vector(vector_layout, theme, revision, modified)
-                except (OSError, ValueError, RecursionError) as error:
-                    report["needs_adaptation"].append({**status, "schema": 2, "reason": str(error)})
-                    continue
-            if platform_vector is not None:
-                bundle = validate_bundle(platform_vector, theme.relative_path)
-                stage_vector(sources / "vector" / f"{theme.id}.json", bundle, status)
-                continue
-            if vector_problem is not None:
-                if not has_v3:
-                    report["needs_adaptation"].append({**status, "reason": vector_problem})
-                continue
-            layout = portable_layout(upstream, theme, platform)
-            if layout is None:
-                if not has_v3:
-                    report["needs_adaptation"].append({
-                        **status, "reason": "layout requires Swift renderer adaptation",
-                    })
-                continue
-            try:
-                bundle = convert(layout, theme, revision, modified)
-                content = encode(bundle, str(target))
-            except (OSError, ValueError, RecursionError) as error:
-                report["needs_adaptation"].append({**status, "schema": 1, "reason": str(error)})
-                continue
-            pending.append((target, content))
-            report["added"].append({**status, "schema": 1})
+                    report["needs_adaptation"].append({**status, "schema": schema, "reason": str(error)})
+                if exists:
+                    report["existing"].append({**status, "schema": schema})
+                    break
+            else:
+                if len(report["needs_adaptation"]) == previous_issue_count:
+                    reason = export_problems[0] if export_problems else "layout requires Swift renderer adaptation"
+                    report["needs_adaptation"].append({**status, "reason": reason})
 
     for target, content in pending:
         target.parent.mkdir(parents=True, exist_ok=True)

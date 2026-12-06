@@ -190,7 +190,7 @@ private func drawWarpTunnelScene(
 ) {
     let m = ctx.metrics
     let fx = ctx.fx
-    let work = stage.workRect
+    let work = DashRect(x: 0.0, y: 0.0, width: ctx.screen.width, height: ctx.screen.height)
     let vpX = coreCx + fx.rollOffset * m.geomScale
     let vpY = coreCy + mHy(m, 6.0)
     let accent = warpReactiveAccent(fx: fx, pal: wp)

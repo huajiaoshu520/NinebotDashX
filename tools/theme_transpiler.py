@@ -474,6 +474,7 @@ def replace_identifiers_outside_strings(expr: str) -> str:
         seg = re.sub(r"\.showsNavigation\b", ".navigationActive", seg)
         seg = re.sub(r"\.rideDurationLabel\b", ".durationLabel", seg)
         seg = re.sub(r"\.powerPercentDisplay\b", ".powerDisplay", seg)
+        seg = re.sub(r"\bctx\.s\.tires\b", "ctx.s.tirePressure", seg)
         seg = re.sub(r"\b(text|parts\.value|speedText|bat\.percentText|pctStr|pctText)\.count\b", r"\1.length", seg)
         seg = re.sub(r"\.count\b", ".size", seg)
         seg = re.sub(r"\.isEmpty\b", ".isEmpty()", seg)

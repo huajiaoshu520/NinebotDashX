@@ -122,7 +122,7 @@ fun drawWarpTunnelTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: R
 private fun drawWarpTunnelScene(canvas: DashCanvas, coreCx: Double, coreCy: Double, stage: ResponsiveStage, ctx: DashThemeContext, wp: WarpPalette, idleBreath: Double, redPulse: Double) {
     val m = ctx.metrics
     val fx = ctx.fx
-    val work = stage.workRect
+    val work = DashRect(x = 0.0, y = 0.0, width = ctx.screen.width, height = ctx.screen.height)
     val vpX = coreCx + fx.rollOffset * m.geomScale
     val vpY = coreCy + mHy(m, 6.0)
     val accent = warpReactiveAccent(fx = fx, pal = wp)

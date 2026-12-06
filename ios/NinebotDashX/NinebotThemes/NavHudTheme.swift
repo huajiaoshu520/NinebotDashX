@@ -125,9 +125,9 @@ private func drawAeroSpeedMonument(
     }
 
     canvas.drawText(
-        text: "\(ctx.s.rideDurationLabel) \(ctx.s.formattedDuration)", x: cx, y: r.minY + r.height * 0.072,
-        size: mSp(m, 13.0), weight: navHudDurationWeight(), color: pal.textSecondary,
-        align: DashTextAlign.center, monoDigits: true
+        text: ctx.s.formattedDuration, x: cx, y: r.minY + r.height * 0.072,
+        size: mSp(m, 20.0), weight: DashFontWeight.heavy, color: pal.textSecondary,
+        align: DashTextAlign.center, monoDigits: true, kern: mPx(m, 1.6)
     )
 
     // Twin Vertical Fighter-HUD Optical Pitch-Ladder Velocity Rails (auto-positioned to slot edges)

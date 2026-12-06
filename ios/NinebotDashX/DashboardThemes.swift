@@ -23,7 +23,7 @@ enum DashboardTheme: String, CaseIterable, Identifiable {
     var subtitle: String { labels.1 }
     var isContinuousDynamic: Bool { self == .warpTunnel }
 
-    static let fireflyTireReadingsFrame = CGRect(x: 20, y: 373, width: 184, height: 39)
+    static let fireflyTireReadingsFrame = CGRect(x: 628, y: 421, width: 194, height: 40)
     static let fireflyNavigationViewport = CGRect(x: 346, y: 49, width: 214, height: 212)
 
     func draw(on canvas: DashCanvas, snapshot: TelemetrySnapshot,
@@ -37,13 +37,6 @@ enum DashboardTheme: String, CaseIterable, Identifiable {
             reservesStatusRow = false
             fullMap = false
         }
-        if reservesStatusRow {
-            let inset = CGFloat(canvas.screen.topInset)
-            canvas.ctx.saveGState()
-            canvas.fill(CGRect(x: 0, y: 0, width: canvas.size.width, height: inset), color: .black)
-            canvas.ctx.clip(to: CGRect(x: 0, y: inset, width: canvas.size.width, height: canvas.size.height - inset))
-        }
-        defer { if reservesStatusRow { canvas.ctx.restoreGState() } }
         let panel = RidePanel(c: canvas, s: snapshot)
         let guidance = canvas.guidance ?? GuidanceFrame()
         let allowsNavigation = storeDrawing?.hasNavigation ?? (self == .navHUD || guidance.car || guidance.active)
@@ -68,7 +61,7 @@ enum DashboardTheme: String, CaseIterable, Identifiable {
                 panel.drawNavigationMap(guidance, in: Self.fireflyNavigationViewport)
             }
             if snapshot.stockVehicle.tires.hasSamples {
-                panel.drawTireReadings(in: Self.fireflyTireReadingsFrame, light: false)
+                panel.drawFireflyTires(in: Self.fireflyTireReadingsFrame)
             }
             return
         }
@@ -158,29 +151,28 @@ struct RidePanel {
             let shadow = (light ? UIColor.white : .black).withAlphaComponent(0.85)
             ctx.setShadow(offset: .zero, blur: 2, color: shadow.cgColor)
         }
-        let wheels = [("F", tires.frontPressureBar, tires.frontTemperatureC),
-                      ("R", tires.rearPressureBar, tires.rearTemperatureC)]
-        let scale = min(frame.width / 184, frame.height / 39)
-        let halfWidth = 92 * scale
-        let groupWidth = 82 * scale
-        let pressureY = frame.midY - 16 * scale
-        let temperatureY = frame.midY + 2 * scale
-        for (index, (label, pressure, temperature)) in wheels.enumerated() {
-            let x = frame.midX + CGFloat(index - 1) * halfWidth + (halfWidth - groupWidth) / 2
-            let pressureText = pressure.map { String(format: "%.1f", $0) } ?? "—"
-            let temperatureText = temperature.map { String(format: "%.0f", $0) } ?? "—"
+        let stacked = frame.width < 182 && frame.height >= 38
+        let wheelWidth = stacked ? frame.width : frame.width / 2
+        let rowHeight = stacked ? frame.height / 2 : frame.height
+        let scale = min(1, wheelWidth / 90, rowHeight / 17)
+        for (index, (tag, pressure, temperature)) in [
+            ("F", tires.frontPressureBar, tires.frontTemperatureC),
+            ("R", tires.rearPressureBar, tires.rearTemperatureC)
+        ].enumerated() {
+            let x = frame.minX + (stacked ? 0 : CGFloat(index) * wheelWidth)
+            let y = frame.minY + (stacked ? CGFloat(index) * rowHeight : 0) + rowHeight / 2
             let level = StockTires.alertLevel(pressureBar: pressure, temperatureC: temperature)
-            let temperatureLevel = StockTires.alertLevel(pressureBar: nil, temperatureC: temperature)
-            let alertInk = tireAlertInk(level, normal: numberInk, light: light)
-            let temperatureInk = tireAlertInk(temperatureLevel, normal: numberInk, light: light)
-            type(label, x, frame.midY - 8 * scale, 16 * scale, 16 * scale, numberInk, .center, weight: .black)
-            if level > 0 { dot(x + 8 * scale, frame.midY + 13 * scale, 2.5 * scale, alertInk) }
-            type(pressureText, x + 18 * scale, pressureY, 38 * scale, 16 * scale,
-                 pressure == nil ? numberInk : alertInk, .right, weight: .black)
-            type("bar", x + 59 * scale, pressureY + 6 * scale, 23 * scale, 10 * scale, unitInk)
-            type(temperatureText, x + 18 * scale, temperatureY, 38 * scale, 14 * scale,
-                 temperatureInk, .right, weight: .heavy)
-            type("°C", x + 59 * scale, temperatureY + 4 * scale, 23 * scale, 10 * scale, unitInk)
+            let tempLevel = StockTires.alertLevel(pressureBar: nil, temperatureC: temperature)
+            let alert = tireAlertInk(level, normal: aqua, light: light)
+            let pText = pressure.map { String(format: "%.1f", $0) } ?? "—"
+            let tText = temperature.map { String(format: "%.0f°C", $0) } ?? "—°C"
+            dot(x + 3 * scale, y, 2.4 * scale, alert)
+            type(tag, x + 9 * scale, y - 5 * scale, 12 * scale, 10 * scale, level > 0 ? alert : unitInk)
+            type(pText, x + 22 * scale, y - 7 * scale, 31 * scale, 14 * scale,
+                 tireAlertInk(level, normal: numberInk, light: light), weight: .black)
+            let tempX = stacked ? frame.maxX - 37 * scale : x + 56 * scale
+            type(tText, tempX, y - 5 * scale, 35 * scale, 10 * scale,
+                 tireAlertInk(tempLevel, normal: unitInk, light: light), stacked ? .right : .left)
         }
     }
 
@@ -299,23 +291,43 @@ struct RidePanel {
         type(source,px+10,y+6,95,12,textInk)
         if showHeading { type(heading,x+width-100,y+6,86,12,light ? .darkGray : muted,.right) }
     }
-    func chart(_ frame: CGRect,_ ink: UIColor) {
-        let points = s.speedHistory.suffix(36)
-        for i in 0...2 {
-            let y = frame.minY+CGFloat(i)*frame.height/2
-            c.ctx.saveGState(); c.ctx.setLineDash(phase:0,lengths:[4,5])
-            stroke([(frame.minX,y),(frame.maxX,y)],muted.withAlphaComponent(0.22)); c.ctx.restoreGState()
+    func chart(_ frame: CGRect, _ ink: UIColor) {
+        let history = s.speedHistory.suffix(60).filter { $0.isFinite }
+        let points = history.count >= 2 ? history : [0, s.speedKph]
+        let peak = max(Double(top), (points.max() ?? 0) * 1.05)
+        func y(_ value: Double) -> CGFloat {
+            frame.maxY - CGFloat(min(1, max(0, value / peak))) * frame.height
         }
-        guard points.count > 1 else { return }
-        let p = points.enumerated().map { index, speed -> (CGFloat, CGFloat) in
-            let fraction = CGFloat(min(1, max(0, speed / Double(top))))
-            let x = frame.maxX - CGFloat(points.count - 1 - index) * frame.width / 35
-            return (x, frame.maxY - fraction * frame.height)
+        let samples = points.enumerated().map { index, speed in
+            CGPoint(x: frame.minX + CGFloat(index) * frame.width / CGFloat(points.count - 1), y: y(speed))
         }
-        if let a = p.first, let b = p.last {
-            gradient(path(p+[(b.0,frame.maxY),(a.0,frame.maxY)]),CGPoint(x:0,y:frame.minY),CGPoint(x:0,y:frame.maxY),[ink.withAlphaComponent(0.3),ink.withAlphaComponent(0.02)])
-            stroke(p,ink,2.6); dot(b.0,b.1,4,.white)
+        c.ctx.saveGState()
+        c.ctx.setLineDash(phase: 0, lengths: [4, 4])
+        stroke([(frame.minX, y(s.avgSpeedKph)), (frame.maxX, y(s.avgSpeedKph))], ink.withAlphaComponent(0.28), 1.4)
+        c.ctx.restoreGState()
+
+        let trace = CGMutablePath()
+        let first = samples[0]
+        let last = samples[samples.count - 1]
+        trace.move(to: first)
+        for (previous, current) in zip(samples, samples.dropFirst()) {
+            trace.addQuadCurve(to: CGPoint(x: (previous.x + current.x) / 2, y: (previous.y + current.y) / 2),
+                               control: previous)
         }
+        trace.addLine(to: last)
+        guard let area = trace.mutableCopy() else { return }
+        area.addLine(to: CGPoint(x: last.x, y: frame.maxY))
+        area.addLine(to: CGPoint(x: first.x, y: frame.maxY))
+        area.closeSubpath()
+        gradient(area, CGPoint(x: 0, y: frame.minY), CGPoint(x: 0, y: frame.maxY),
+                 [ink.withAlphaComponent(0.34), ink.withAlphaComponent(0)])
+        c.strokePath(trace, color: ink.withAlphaComponent(0.35), width: 6)
+        let edge = trace.copy(strokingWithWidth: 2.6, lineCap: .round, lineJoin: .round, miterLimit: 1)
+        gradient(edge, CGPoint(x: first.x, y: 0), CGPoint(x: last.x, y: 0), [ink, gold])
+        for (radius, opacity) in [(7.0, 0.12), (5.0, 0.32)] {
+            dot(last.x, last.y, radius, gold.withAlphaComponent(opacity))
+        }
+        dot(last.x, last.y, 2.6, .white)
     }
 
     func segmentedPowerArc(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat,
@@ -353,7 +365,7 @@ struct RidePanel {
     func inlinePower(_ x: CGFloat,_ y: CGFloat,_ width: CGFloat,_ height: CGFloat,
                      align: NSTextAlignment, color: UIColor) {
         guard let watts = meter.watts else { type("—",x,y,width,height,muted,align); return }
-        let parts = splitPowerValue(watts, percentage: s.powerPercentDisplay, compact: false)
+        let parts = splitPowerValue(watts, percentage: s.powerPercentDisplay)
         let text = (number: parts.value, unit: parts.unit)
         let unitHeight = height*0.52
         func glyphWidth(_ string: String,_ size: CGFloat) -> CGFloat {
@@ -371,9 +383,12 @@ struct RidePanel {
         type(text.unit,left+(numberWidth+4)*scale,y+height-unitHeight,unitWidth*scale,unitHeight,driveInk)
     }
     func mix(_ a:UIColor,_ b:UIColor,_ t:CGFloat)->UIColor {
-        var r:CGFloat=0,g:CGFloat=0,bl:CGFloat=0,r2:CGFloat=0,g2:CGFloat=0,b2:CGFloat=0
-        a.getRed(&r,green:&g,blue:&bl,alpha:nil); b.getRed(&r2,green:&g2,blue:&b2,alpha:nil)
-        return UIColor(red:r+(r2-r)*t,green:g+(g2-g)*t,blue:bl+(b2-bl)*t,alpha:1)
+        var r: CGFloat = 0, g: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        var r2: CGFloat = 0, g2: CGFloat = 0, blue2: CGFloat = 0, alpha2: CGFloat = 0
+        a.getRed(&r, green: &g, blue: &blue, alpha: &alpha)
+        b.getRed(&r2, green: &g2, blue: &blue2, alpha: &alpha2)
+        return UIColor(red: r + (r2 - r) * t, green: g + (g2 - g) * t,
+                       blue: blue + (blue2 - blue) * t, alpha: alpha + (alpha2 - alpha) * t)
     }
 }
 
@@ -383,7 +398,7 @@ private extension RidePanel {
         guard let value = s.stockVehicle.nosPercent else { return }
         let percent = min(100, max(0, value))
         let accent = rgb(s.stockVehicle.nosReleaseStartedAt == nil ? 0xcca5ff : 0xff6a89)
-        let radius = dialRadius + 19
+        let radius = dialRadius + 25
         // The upper-left segment passes under the theme's logo.
         drawNOSProgress(start: -133, end: 133, gap: -37 ... -6, percent: percent) { from, to, filled in
             arc(center.x, center.y, radius, from, to, filled ? accent : accent.withAlphaComponent(0.28), 3.2)
@@ -401,16 +416,78 @@ private extension RidePanel {
                                    strength: s.nosEffectStrength)
     }
 
+    func fireflyGlow(x: CGFloat, y: CGFloat, radius: CGFloat, color: UIColor, alpha: CGFloat) {
+        guard let glow = CGGradient(colorsSpace: nil,
+                                     colors: [color.withAlphaComponent(alpha).cgColor, color.withAlphaComponent(0).cgColor] as CFArray,
+                                     locations: [0, 1]) else { return }
+        let point = CGPoint(x: x, y: y)
+        c.ctx.drawRadialGradient(glow, startCenter: point, startRadius: 0, endCenter: point,
+                                 endRadius: radius, options: [])
+    }
+
+    func fireflyBackdrop() {
+        let bounds = CGPath(rect: CGRect(x: 0, y: 0, width: 848, height: 480), transform: nil)
+        gradient(bounds, .zero, CGPoint(x: 848, y: 480),
+                 [rgb(0x050e12), rgb(0x071618), rgb(0x040b10)])
+        let mint = rgb(0x39efbd)
+        fireflyGlow(x: 468, y: 236, radius: 290 + 55 * meter.output, color: mint,
+                    alpha: 0.16 + 0.13 * meter.output)
+        fireflyGlow(x: 184, y: 260, radius: 220, color: mint, alpha: 0.10 + 0.11 * fraction)
+    }
+
+    func drawFireflyParticles(foreground: Bool) {
+        let energy = min(1, max(fraction * 0.85, meter.output * 1.05))
+        let wind = min(1, fraction * 0.92 + meter.output * 0.25)
+        let distance = CGFloat(s.displayedTripDistanceKm) * 1100
+        for index in foreground ? 16..<26 : 0..<16 {
+            let seedX = CGFloat(hashUnit(index, 17))
+            let seedY = CGFloat(hashUnit(index, 31))
+            let rate = 0.65 + 0.70 * CGFloat(hashUnit(index, 47))
+            let travel = (seedY * 476 + (140 + phase * 26 + distance) * rate).truncatingRemainder(dividingBy: 476)
+            let y = 478 - travel
+            let x = 18 + seedX * 812 + sin(phase * (0.75 + 0.45 * rate) + seedX * 12) * (12 + 8 * rate)
+                - wind * 20 * travel / 476
+            let dx = (x - 470) / 62, dy = (y - 232) / 66
+            let faceClear = foreground ? min(1, max(0, (dx * dx + dy * dy - 0.85) / 0.65)) : 1
+            let fade = min(1, max(0, (478 - y) / 42)) * min(1, max(0, (y - 4) / 38))
+            let twinkle = 0.62 + 0.38 * sin(phase * (1.6 + rate * 1.2) + CGFloat(index) * 1.7)
+            let alpha = fade * faceClear * twinkle * (0.48 + 0.40 * energy) * (foreground ? 1 : 0.72)
+            guard alpha >= 0.02 else { continue }
+            let color = index % 3 == 0 ? rgb(0xffe89e) : rgb(0x56ecbb)
+            let core = (1.5 + 1.8 * CGFloat(hashUnit(index, 61))) * (foreground ? 1.05 : 0.85)
+            fireflyGlow(x: x, y: y, radius: core * (4 + 1.5 * energy), color: color, alpha: alpha * 0.68)
+            if fraction > 0.18 {
+                let tail = (5 + 22 * fraction) * rate
+                c.strokePath(path([(x, y), (x + tail * 0.50, y + tail * 0.82)], close: false),
+                             color: color.withAlphaComponent(alpha * 0.46), width: core * 0.95, cap: .round)
+            }
+            dot(x, y, core, UIColor.white.withAlphaComponent(min(1, alpha * 1.25)))
+        }
+    }
+
     func dial(_ x: CGFloat,_ y: CGFloat,_ r: CGFloat,_ start: UIColor,_ end: UIColor, innerPower: Bool = false) {
         let extent: CGFloat = innerPower ? 138 : 122
-        let first = -extent, span = extent*2, count = 54, step = span/CGFloat(count)
-        arc(x,y,r+12,first,extent,start.withAlphaComponent(0.20),1.4)
+        let first = -extent, span = extent * 2, count = innerPower ? 48 : 54, step = span / CGFloat(count)
+        arc(x, y, r + 16, first, extent, start.withAlphaComponent(0.24), 1.8)
+        if innerPower {
+            for angle in [first, first + span / 3, first + span * 2 / 3, extent] {
+                arc(x, y, r + 16, angle - 4.5, angle + 4.5, start.withAlphaComponent(0.88), 3.2)
+            }
+            let spin = CGFloat(s.displayedTripDistanceKm * 10000).truncatingRemainder(dividingBy: 360)
+            for index in 0..<12 {
+                let angle = CGFloat(index) * 30 + spin
+                arc(x, y, 87, angle, angle + 12, start.withAlphaComponent(0.30), 2.6)
+            }
+        }
         for i in 0..<count {
             let f = CGFloat(i)/CGFloat(count), a = first+CGFloat(i)*step
             let tint = mix(start,end,min(1,f*1.7))
-            let active = f < fraction
-            let ink = active ? tint : (i > 44 && innerPower ? red.withAlphaComponent(0.20) : rgb(0x1f2833))
-            arc(x,y,r,a+0.65,a+step-0.65,ink,innerPower ? 18 : 15)
+            let fill = min(1, max(0, fraction * CGFloat(count) - CGFloat(i)))
+            let track = f > 0.875 && innerPower ? red.withAlphaComponent(0.18) : rgb(0x1a2931)
+            if fill > 0 && innerPower {
+                arc(x, y, r, a + 0.85, a + step - 0.85, tint.withAlphaComponent(0.17 * fill), 25)
+            }
+            arc(x, y, r, a + 0.85, a + step - 0.85, mix(track, tint, fill), innerPower ? 16 : 15)
         }
         for m in SpeedometerScale.marks(upTo:top,intervals:8) {
             let f = CGFloat(m)/CGFloat(top), a = first+f*span
@@ -420,7 +497,8 @@ private extension RidePanel {
         }
         if fraction > 0 {
             let pt = pos(x,y,r,first+fraction*span)
-            c.ctx.saveGState();c.ctx.setShadow(offset:.zero,blur:10,color:end.cgColor); dot(pt.0,pt.1,5.5,.white);c.ctx.restoreGState()
+            fireflyGlow(x: pt.0, y: pt.1, radius: 26, color: end, alpha: 0.81)
+            dot(pt.0, pt.1, 5.5, .white)
         }
         if innerPower {
             segmentedPowerArc(x,y,r*0.565,start:first,zero:first+span*0.14,end:extent,count:38,width:8)
@@ -444,39 +522,98 @@ private extension RidePanel {
             c.ctx.translateBy(x: 141, y: 139)
             c.ctx.scaleBy(x: 0.74, y: 0.74)
         }
-        c.ctx.clip(to:CGRect(x:270,y:48,width:346,height:365))
-        c.ctx.beginTransparencyLayer(auxiliaryInfo:nil)
-        let breath=sin(phase*1.8),sway=sin(phase*0.9)
-        Self.layers["sam_wing_l"]?.draw(in:CGRect(x:267+sway*2,y:52,width:199,height:222),blendMode:.normal,alpha:0.70)
-        Self.layers["sam_wing_r"]?.draw(in:CGRect(x:427-sway*2,y:84,width:206,height:138),blendMode:.normal,alpha:0.65)
-        Self.layers["sam_core"]?.draw(in:CGRect(x:330,y:83,width:213,height:120),blendMode:.screen,alpha:0.25)
-        let frame=CGRect(x:351+sway*1.3,y:129+breath*1.1,width:249,height:339)
-        Self.layers["hair_back"]?.draw(in:frame.offsetBy(dx:sway*1.2,dy:0))
-        Self.layers["body"]?.draw(in:frame)
-        let blink=phase.truncatingRemainder(dividingBy:4.1)
-        let eye=blink<0.08 ? "head_closed" : blink<0.16 || blink>4.03 ? "head_half" : "head_open"
-        Self.layers[eye]?.draw(in:frame)
-        c.ctx.setBlendMode(.destinationIn)
-        let mask = CGPath(rect:CGRect(x:270,y:48,width:346,height:365),transform:nil)
-        gradient(mask,CGPoint(x:578,y:0),CGPoint(x:616,y:0),[.white,.clear])
-        gradient(mask,CGPoint(x:0,y:334),CGPoint(x:0,y:415),[.white,UIColor.white.withAlphaComponent(0.55)])
-        if compact {
-            gradient(mask, CGPoint(x: 0, y: 168), CGPoint(x: 0, y: 195), [.clear, .white])
+        c.ctx.clip(to: CGRect(x: 266, y: 40, width: 364, height: 416))
+        func sprite(_ name: String, center: CGPoint, size: CGSize, anchor: CGPoint,
+                    angle: CGFloat = 0, alpha: CGFloat = 1) {
+            guard let image = Self.layers[name] else { return }
+            c.ctx.saveGState()
+            c.ctx.translateBy(x: center.x, y: center.y)
+            c.ctx.rotate(by: angle * .pi / 180)
+            image.draw(in: CGRect(x: -size.width * anchor.x, y: -size.height * anchor.y,
+                                  width: size.width, height: size.height), blendMode: .normal, alpha: alpha)
+            c.ctx.restoreGState()
         }
-        c.ctx.endTransparencyLayer()
+
+        let energy = min(1, max(fraction * 0.85, meter.output * 1.05))
+        let breath = sin(phase * 1.45 + 0.6)
+        let sway = sin(phase * 1.15 + 0.8)
+        let wind = min(1, fraction * 0.92 + meter.output * 0.25)
+        let lean = abs(s.longitudinalG) < 0.03 ? 0 : CGFloat(dClamp(s.longitudinalG, -1, 1))
+        let hoverX = 452 - 4.5 * lean, hoverY = 138 + 3 * sway
+        let armor = 0.56 + 0.05 * energy
+        let wing = armor * (1 + 0.05 * energy + 0.014 * sway)
+        let flare = 1 + 5.5 * energy + sway * (1.2 + 1.1 * energy)
+        let opacity = 0.36 + 0.56 * energy
+        sprite("sam_wing_l", center: CGPoint(x: hoverX - 26 * armor, y: hoverY + 14 * armor),
+               size: CGSize(width: 280 * wing, height: 312 * wing), anchor: CGPoint(x: 0.86, y: 0.64),
+               angle: -flare, alpha: opacity)
+        sprite("sam_wing_r", center: CGPoint(x: hoverX + 20 * armor, y: hoverY + 12 * armor),
+               size: CGSize(width: 360 * wing, height: 242 * wing), anchor: CGPoint(x: 0.22, y: 0.62),
+               angle: flare, alpha: opacity)
+        sprite("sam_core", center: CGPoint(x: hoverX, y: hoverY + 12 * armor),
+               size: CGSize(width: 320 * armor, height: 180 * armor), anchor: CGPoint(x: 0.5, y: 0.52),
+               angle: -lean * 0.9, alpha: opacity)
+
+        let character = CGSize(width: 376 * 0.675, height: 512 * 0.675)
+        let center = 186.0 / 376.0
+        let waist = 366.0 / 512.0, neck = 206.0 / 512.0, hair = 136.0 / 512.0
+        let torso = CGPoint(x: 470 + 2.4 * lean, y: 296 - 1.5 * breath + (waist - 0.5) * character.height)
+        let bodyAngle = -lean + breath * 0.25
+        let headAngle = bodyAngle + sin(phase * 0.55) * 0.45
+        func joint(_ anchor: CGPoint, distance: CGFloat, angle: CGFloat) -> CGPoint {
+            let radians = angle * .pi / 180
+            return CGPoint(x: anchor.x + sin(radians) * distance, y: anchor.y - cos(radians) * distance)
+        }
+        let headCenter = joint(torso, distance: (waist - neck) * character.height, angle: bodyAngle)
+        let hairCenter = joint(headCenter, distance: (neck - hair) * character.height, angle: headAngle)
+        fireflyGlow(x: hairCenter.x, y: hairCenter.y, radius: 108 + 22 * energy, color: rgb(0x56ecbb),
+                    alpha: 0.14 + 0.22 * energy)
+        sprite("hair_back", center: hairCenter, size: character, anchor: CGPoint(x: center, y: hair),
+               angle: headAngle + 1.6 * wind + sway * (0.65 + 1.55 * wind))
+        sprite("body", center: torso, size: character, anchor: CGPoint(x: center, y: waist), angle: bodyAngle)
+        let blink = phase.truncatingRemainder(dividingBy: 4.1)
+        let eyes = blink < 0.08 ? "head_closed" : (blink < 0.16 || blink > 4.03 ? "head_half" : "head_open")
+        sprite(eyes, center: headCenter, size: character, anchor: CGPoint(x: center, y: neck), angle: headAngle)
+        let brooch = joint(torso, distance: (waist - 260.0 / 512.0) * character.height, angle: bodyAngle)
+        fireflyGlow(x: brooch.x + 1.35, y: brooch.y, radius: 16 + 24 * energy,
+                    color: rgb(0xc8ffc1), alpha: 0.26 + 0.46 * energy)
         c.ctx.restoreGState()
+    }
+
+    func drawFireflyTires(in frame: CGRect) {
+        let tires = s.stockVehicle.tires
+        let labelInk = rgb(0xb9e2d3)
+        for (index, wheel) in [
+            ("F", tires.frontPressureBar, tires.frontTemperatureC),
+            ("R", tires.rearPressureBar, tires.rearTemperatureC)
+        ].enumerated() {
+            let x = frame.minX + CGFloat(index) * frame.width / 2
+            let level = StockTires.alertLevel(pressureBar: wheel.1, temperatureC: wheel.2)
+            let temperatureLevel = StockTires.alertLevel(pressureBar: nil, temperatureC: wheel.2)
+            let ink = tireAlertInk(level, normal: rgb(0x78f4dc), light: false)
+            let pressure = wheel.1.map { String(format: "%.1f", $0) } ?? "—"
+            let temperature = wheel.2.map { String(format: "%.0f°C", $0) } ?? "—°C"
+            dot(x + 3, frame.midY, 2.4, ink)
+            type(wheel.0, x + 9, frame.midY - 5, 10, 10, labelInk)
+            type(pressure, x + 22, frame.midY - 7, 31, 14,
+                 tireAlertInk(level, normal: .white, light: false), weight: .black)
+            type(temperature, x + 59, frame.midY - 5, 35, 10,
+                 tireAlertInk(temperatureLevel, normal: labelInk, light: false))
+        }
     }
 
     func firefly(showsNavigation: Bool) {
         let mint=rgb(0x78f4dc),edge=rgb(0x347265)
-        c.background(rgb(0x081519))
+        fireflyBackdrop()
+        drawFireflyParticles(foreground: false)
         DashCanvas.drawNOSBackground(in: c.ctx, screen: .fiveInch, phase: s.centerNOSPhase,
                                      intensity: s.nosGlowIntensity, strength: s.nosEffectStrength)
         drawFireflyArtwork(compact: showsNavigation)
+        drawFireflyParticles(foreground: true)
         Self.layers["hsr_logo"]?.draw(in:CGRect(x:17,y:49,width:145,height:81))
         live(showsNavigation ? 200 : 484,54,pill:122)
         let dialCenter = CGPoint(x:184,y:258)
-        let dialRadius: CGFloat = 136
+        let dialRadius: CGFloat = 134
         dial(dialCenter.x,dialCenter.y,dialRadius,mint,rgb(0xd6ef9d),innerPower:true)
         drawFireflyNOS(center: dialCenter, dialRadius: dialRadius)
         type(speed,88,209,189,81,rgb(0xf5ffea),.center,italic:true,weight:.black,glow:mint.withAlphaComponent(0.8))
@@ -492,20 +629,35 @@ private extension RidePanel {
         c.fillPath(pane,color:rgb(0x0b1b1c).withAlphaComponent(0.83))
         drawFireflyNOSInside(pane)
         c.strokePath(pane,color:edge,width:1.6)
-        type("电量",630,287,75,11,muted);type("续航",742,287,77,11,muted,.right)
-        type(charge,630,307,79,17);type(range,714,307,106,17,mint,.right)
-        for i in 0..<10 { rect(630+19.3*CGFloat(i),330,17,8,CGFloat(i)<ceil(CGFloat(s.batteryPercent ?? 0)/10) ? mint : rgb(0x233132)) }
-        chart(CGRect(x:630,y:351,width:190,height:36),mint)
+        let voltage = s.batteryVoltage.map { String(format: "%.1fV", $0) }
+        type("电量", 630, 286, 75, 12, muted)
+        type(voltage == nil ? "续航" : "电压", 742, 286, 78, 12, muted, .right)
+        type(charge, 630, 305, 79, 20)
+        type(voltage ?? range, 714, 305, 106, 19, mint, .right)
+        let cells = CGFloat(s.batteryPercent ?? 0) / 10
+        for i in 0..<10 {
+            let fill = min(1, max(0, cells - CGFloat(i)))
+            rect(630 + 19.1 * CGFloat(i), 331, 16.1, 7.5,
+                 fill > 0.05 ? mint.withAlphaComponent(0.25 + 0.75 * fill) : rgb(0x233132))
+        }
+        chart(CGRect(x: 630, y: 348, width: 190, height: 44), mint)
         for (left,right) in [(CGFloat(16),CGFloat(607)),(616,834)] {
             let strip=path([(left+10,414),(right,414),(right-10,466),(left,466)])
             c.fillPath(strip,color:rgb(0x0a181b).withAlphaComponent(0.78))
             drawFireflyNOSInside(strip)
             c.strokePath(strip,color:edge,width:1.5)
         }
-        let values=[("里程",trip,UIColor.white),("计时",time,mint),("极速",peak,rgb(0xf9d06e)),("均速",mean,mint)]
-        for (i,v) in values.enumerated() {
-            let x=CGFloat([34,175,315,455][i]);type(v.0,x,424,71,10,muted);type(v.1,x,442,128,16,v.2)
+        let values = [("里程", trip, "km", UIColor.white), ("计时", time, "", mint),
+                      ("极速", peak, "km/h", gold), ("均速", mean, "km/h", mint)]
+        let cellWidth: CGFloat = 140.75
+        for (index, item) in values.enumerated() {
+            let x = 34 + CGFloat(index) * cellWidth
+            type(item.0, x, 422, 71, 11, muted)
+            type(item.1, x, 440, 118, 19, item.3)
+            type(item.2, x + cellWidth - 64, 422, 46, 10, muted, .right)
+            if index > 0 { stroke([(x - 9, 425), (x - 9, 455)], mint.withAlphaComponent(0.18), 1.5) }
         }
+        guard !s.stockVehicle.tires.hasSamples else { return }
         type("峰值输出",633,424,85,10,muted);type(peakPower,633,442,90,15,orange)
         type("最大回收",731,424,85,10,muted,.right);type(regen,729,442,87,15,green,.right)
     }

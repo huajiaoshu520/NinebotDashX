@@ -144,7 +144,7 @@ internal class DashboardNOS {
         val sideGlow = RadialGradient(-10f, 0f, SIDE_RADIUS, glowColors, glowStops, Shader.TileMode.CLAMP)
         val centerWave = RadialGradient(0f, 0f, 1f, glowColors, glowStops, Shader.TileMode.CLAMP)
         val centerGlowExpansion = hypot(screen.width, screen.height) * 0.82
-        val fireflyRing = RectF(29f, 103f, 339f, 413f)
+        val fireflyRing = RectF(25f, 99f, 343f, 417f)
         val nosFont: Typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
     }
 }

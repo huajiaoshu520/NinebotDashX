@@ -4,10 +4,12 @@
 
 | 系统 | 编辑主题数据 | App 读取的发布目录 |
 | --- | --- | --- |
-| iOS | `theme-store-src/ios/` | `ios/NinebotDashX/NinebotThemes/store/v1/`、`store/v2/` 和 `store/v3/` |
-| Android | `theme-store-src/android/` | `android/app/src/main/assets/theme-store/v1/`、`theme-store/v2/` 和 `theme-store/v3/` |
+| iOS | `theme-store-src/ios/` | `ios/NinebotDashX/NinebotThemes/store/v3/` |
+| Android | `theme-store-src/android/` | `android/app/src/main/assets/theme-store/v3/` |
 
 两个系统分别读取 GitHub `main` 分支下自己的 `index.json`，并从同目录的 `objects/` 下载带 SHA-256 的主题包。只更新一个平台时，在相应的源码目录操作。本地可运行 `python3 tools/theme_store.py --platform ios` 或 `python3 tools/theme_store.py --platform android` 生成预览目录。主题完成复核后，提交主题源码和生成的目录到 `main`，App 即可刷新。手动运行「Validate theme stores」可从当前分支生成并下载两个平台的候选目录。
+
+两端各有一份 V3 商店目录。目录中的 `schema: 3` 表示索引版本，每个条目仍对应实际采用的 V1、V2 或 V3 绘制格式。同一主题 ID 采用版本最高的有效源码。新索引发布后，支持该目录的 App 可刷新、下载或更新主题包。
 
 ## 主题包 v1
 
@@ -28,13 +30,15 @@
 
 ## 主题包 v2
 
-支持 v2 的客户端从各自的 `v2/index.json` 读取目录，可继续使用原有 v1 包。iOS Build 88 和 Android 0.4.23 具备 v2 渲染能力，早先的客户端读取原有 `v1/index.json`。风切线和星轨邮局从 v2 目录起可获取。
+V2 源码放在各平台的 `vector/`。风切线和星轨邮局使用此格式，由 V3 商店索引下发。
 
 v2 包以 `paths` 存储原画和速度数字，支持移动、直线、二次曲线和闭合轮廓。`background` 在未使用壁纸时绘制，`layers` 保存原画、读数和联动组件的顺序。导航换位、功率刻度、W/W% 和 G 切换随实时数据更新。胎压胎温、氮气余量与红光、壁纸和导航由宿主 App 提供。生成器限制包体、路径和指令数量，下载后客户端会校验 SHA-256 并解析这些绘制数据。
 
 ## 主题包 v3
 
-iOS Build 91 和 Android 0.4.24 从各自的 `v3/index.json` 读取目录，该目录收录本平台各版本可用的主题。iOS 和 Android 的 v3 源数据分别放在 `theme-store-src/ios/vector-v3/` 和 `theme-store-src/android/vector-v3/`。v3 可单独放置功率符号、数字与单位，设置上下分列的胎压胎温、NOS 发光余量条和导航区域。渐变与描边可分别配置常态、回收和氮气释放的颜色，氮气闪烁使用 App 的强度设置。
+V3 源码分别放在 `theme-store-src/ios/vector-v3/` 和 `theme-store-src/android/vector-v3/`。V3 可单独放置功率符号、数字与单位，设置上下分列的胎压胎温、NOS 发光余量条和导航区域。渐变与描边可分别配置常态、回收和氮气释放的颜色，氮气闪烁使用 App 的强度设置。
+
+每个平台的 `v3/objects/` 保留曾在该目录发布过的 SHA 对象，供已缓存索引的客户端读取。日常编辑以 `theme-store-src` 为入口，下载目录由生成器更新。
 
 ## 本地转换与发布
 
@@ -46,6 +50,6 @@ iOS Build 91 和 Android 0.4.24 从各自的 `v3/index.json` 读取目录，该�
 
 新上游主题也可提供 `主题名.dashx-v2.json`，或单独提供 `.ios.dashx-v2.json` 和 `.android.dashx-v2.json`。转换器读取 `schema: 2`、`paths`、`background`、`layers`、`navigation`，从主题声明补齐署名和名称。上架校验要求图层中提供车速、功率、胎压、氮气、骑行时长、里程及导航入口。
 
-上游布局可提供 `主题名.ios.dashx-v3.json`、`主题名.android.dashx-v3.json` 或兼容双端的 `主题名.dashx-v3.json`。每端优先采用本平台的布局，然后在自己的 v3 目录优先显示同一主题的 v3 包。较早的客户端仍可从各自目录获取相应的 v2 或 v1 包。生成器也会把仓库各平台源码目录中的自制 v3 主题生成可下载文件。
+上游布局可提供 `主题名.ios.dashx-v3.json`、`主题名.android.dashx-v3.json` 或双端适用的 `主题名.dashx-v3.json`。每端优先采用本平台的布局，并选用可用的最高格式生成该主题。生成器也会把两端各自的自制主题加入索引。
 
 报告中的 `needs_adaptation` 表示上游绘制需要新增或更新转换规则。新主题通过相应版本的转换和生成校验后，支持该版本的 App 刷新商店即可下载。

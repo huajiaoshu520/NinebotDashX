@@ -4,12 +4,12 @@ from __future__ import annotations
 import argparse
 import base64
 from hashlib import sha256
-from math import cos, pi, sin
+from math import cos, pi, sin, sqrt
 from pathlib import Path
 import tempfile
 
 from .export_asuka_art import export, write_atlas
-from .export_dash_v3_theme import caption, dial_segments, linear, polygon, value
+from .export_dash_v3_theme import caption, linear, polygon, value
 from .theme_store import MAX_VECTOR_BYTES, encode, validate_bundle
 
 
@@ -27,11 +27,23 @@ def build(source, modified):
     amber = [255, 168, 99, 1]
     background = []
     field = polygon(paths, [(0, 0), (848, 0), (848, 480), (0, 480)])
-    background.append(["paintRadial", field, 420, 232, 412, 302, [
+    background.append(["rect", [0, 0, 848, 480], [15, 10, 15, 1]])
+    background.append(["paintRadial", field, 420, 232, 466, 330, [
         [0, [[116, 41, 32, 1], [54, 75, 44, 1], [157, 45, 30, 1]]],
         [1, [[15, 10, 15, 1]] * 3],
     ]])
-    for radius, width, ink in ((184, 12, [255, 104, 40, .20]),
+    cells = []
+    edge = 10
+    for column in range(25):
+        center_x = 235 + 1.5 * edge * column
+        for row in range(22):
+            center_y = 49 + sqrt(3) * edge * (row + .5 * (column % 2))
+            points = [(center_x + edge*cos(i*pi/3), center_y + edge*sin(i*pi/3)) for i in range(6)]
+            cells.extend([["M", *points[0]], *[["L", *point] for point in points[1:]], ["Z"]])
+    paths.append(cells)
+    background.append(["stroke", len(paths)-1, [201, 96, 67, .15], .6])
+    for radius, width, ink in ((184, 24, [255, 79, 36, .10]),
+                               (184, 12, [255, 104, 40, .24]),
                                (184, 3, amber), (168, 8, [255, 151, 64, .22]),
                                (168, 2, [255, 211, 152, 1])):
         points = [(422 + radius*cos(pi * (i + .5) / 4), 227 + radius*sin(pi * (i + .5) / 4))
@@ -42,11 +54,17 @@ def build(source, modified):
         x = 22 + 12.1 * index
         path = polygon(paths, [(x + 7, 66), (x + 18, 66), (x + 10, 85), (x, 85)])
         color = [round(104 + 151 * index / 23), round(244 - 118 * index / 23), 101, 1]
-        layers.append(["path", path, [86, 45, 38, 1], ["speedRatio", (index + 1) / 24, color]])
-    layers += dial_segments(257, 244, 216, 149, 211, 24, "drive", [98, 45, 37, .9], amber)
+        layers.append(["path", path, [111, 49, 36, .85], ["speedRatio", (index + 1) / 24, color]])
+    for index in range(24):
+        angle = (146 + 68*index/24)*pi/180
+        end = (146 + 68*(index+.7)/24)*pi/180
+        marker = polygon(paths, [(257+r*cos(a), 243+r*sin(a)*.83) for r,a in
+                                 ((215,angle),(227,angle),(227,end),(215,end))])
+        layers.append(["path", marker, [150, 59, 34, .73],
+                       ["drive", (24-index)/24, [255, 176 + index*2, 82 + index*3, 1]]])
     readout = polygon(paths, [(22, 414), (830, 414), (830, 477), (22, 477)])
     layers += [
-        caption("EVA-02 // SYNC", 24, 101, 15, cream),
+        caption("EVA-02", 24, 101, 15, cream),
         value("speedKph", 151, 243, 130, cream, 192, "center"),
         caption("km/h", 88, 312, 20, cream),
         ["power", 182, 312, 20, cream, 0],

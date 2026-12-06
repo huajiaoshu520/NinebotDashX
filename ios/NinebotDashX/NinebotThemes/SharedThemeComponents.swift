@@ -33,7 +33,6 @@ private func gpsSourceLabel(accuracy: Double) -> String {
 
 func platformVoltageLabel() -> String { "电压" }
 
-func navHudDurationWeight() -> DashFontWeight { .bold }
 
 func cockpitNavigationMaskRect(slot: DashRect, slideOffsetX: Double) -> DashRect {
     DashRect(x: slot.x + slideOffsetX, y: slot.y, width: slot.width, height: slot.height)

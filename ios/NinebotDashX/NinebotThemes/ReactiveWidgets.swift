@@ -76,16 +76,26 @@ func tireVisibility(_ ctx: DashThemeContext) -> Double {
     hasPriorityTirePressure(ctx) ? 1 : 0
 }
 
-/// Uses each theme's reserved slot. Both units remain visible in short or narrow slots.
+/// Compact frameless TPMS, adapted from Dash v1.6.7 on 2026-12-07.
 func drawTirePressureWidget(canvas: NinebotThemeCanvas, rect: DashRect, ctx: DashThemeContext,
-                            pal: DashThemePalette) {
-    guard hasPriorityTirePressure(ctx), rect.width >= 56, rect.height >= 14 else { return }
-    let m = ctx.metrics
-    let inline = rect.width >= mWx(m, 204) || rect.height < mHy(m, 34)
-    let gap = inline ? mWx(m, 8) : mHy(m, 2)
+                            pal: DashThemePalette, metrics: DashScaleMetrics? = nil) {
+    guard hasPriorityTirePressure(ctx), rect.width > 42, rect.height > 10 else { return }
+    let m = metrics ?? ctx.metrics
+    let minWheelWidth = mPx(m, 6) + mWx(m, 4.5) + mSp(m, 12.2) * 0.96
+        + mSp(m, 16) * 2.02 + mSp(m, 12) * 2.55
+    let minInlineWidth = minWheelWidth * 2 + mWx(m, 8)
+    let inline = rect.width >= minInlineWidth || rect.height < mSp(m, 16) * 1.85
+    let gap = inline ? mWx(m, rect.width >= minInlineWidth + mWx(m, 12) ? 10 : 6)
+        : dClamp(rect.height * 0.08, mHy(m, 2), mHy(m, 6))
     let width = inline ? (rect.width - gap) / 2 : rect.width
-    let height = inline ? rect.height : (rect.height - gap) / 2
+    let height = inline ? rect.height : dMin(mHy(m, 20.5), (rect.height - gap) / 2)
     let readings = ctx.s.tires
+    let tight = inline && width < mSp(m, 17.5) * 4.95
+    let fit = dMin(1, dMin(width / minWheelWidth, height / mHy(m, 18)))
+    let dotRadius = mPx(m, 3) * fit
+    let tagSize = mSp(m, tight ? 12.2 : 13.5) * fit
+    let pressureSize = mSp(m, tight ? 16 : 17.5) * fit
+    let temperatureSize = mSp(m, tight ? 12 : 13.5) * fit
 
     canvas.save()
     defer { canvas.restore() }
@@ -95,30 +105,23 @@ func drawTirePressureWidget(canvas: NinebotThemeCanvas, rect: DashRect, ctx: Das
         ("R", readings.rearPressureBar, readings.rearTemperatureC)
     ].enumerated() {
         let x = rect.x + (inline ? Double(index) * (width + gap) : 0)
-        let y = rect.y + (inline ? 0 : Double(index) * (height + gap))
-        let s = dMin(1, dMin(width / mWx(m, 104), height / mHy(m, 18)))
-        let layoutWidth = dMin(width, mWx(m, 128) * s)
-        let unit = layoutWidth / 104
-        let cy = y + height / 2
+        let cy = inline ? rect.midY : rect.midY + (Double(index) - 0.5) * (height + gap)
         let severity = StockTires.alertLevel(pressureBar: wheel.1, temperatureC: wheel.2)
-        let temperatureSeverity = StockTires.alertLevel(pressureBar: nil, temperatureC: wheel.2)
+        let tempSeverity = StockTires.alertLevel(pressureBar: nil, temperatureC: wheel.2)
         let alert = tirePressureAlertColor(severity, palette: pal, normal: pal.accentPrimary)
-        let pressure = wheel.1.map(fmt1) ?? "—"
-        let temperature = (wheel.2.map(fmt0) ?? "—") + "°C"
-
-        canvas.fillCircle(cx: x + unit * 3, cy: cy, radius: mPx(m, 2.5) * s, color: alert)
-        canvas.drawText(text: wheel.0, x: x + unit * 8, y: cy,
-                        size: mSp(m, 13) * s, weight: .heavy, color: pal.textPrimary, align: .left)
-        canvas.drawText(text: pressure, x: x + unit * 47, y: cy,
-                        size: mSp(m, 17) * s, weight: .heavy,
-                        color: wheel.1 == nil || severity == 0 ? pal.textPrimary : alert,
-                        align: .right, monoDigits: true)
-        canvas.drawText(text: "bar", x: x + unit * 50, y: cy + mHy(m, 1) * s,
-                        size: mSp(m, 11) * s, weight: .bold, color: pal.textSecondary, align: .left)
-        canvas.drawText(text: temperature, x: x + layoutWidth, y: cy,
-                        size: mSp(m, temperature.count > 4 ? 11.5 : 13) * s, weight: .bold,
-                        color: tirePressureAlertColor(temperatureSeverity, palette: pal, normal: pal.textSecondary),
-                        align: .right, monoDigits: true)
+        let tagX = x + dotRadius * 2 + mWx(m, 4.5) * fit
+        let pressureX = tagX + tagSize * 0.96
+        let temperatureX = inline ? pressureX + pressureSize * 2.02 : rect.maxX
+        canvas.fillCircle(cx: x + dotRadius + mWx(m, 1), cy: cy, radius: dotRadius,
+                          color: withAlpha(alert, severity > 0 ? 1 : 0.88))
+        canvas.drawText(text: wheel.0, x: tagX, y: cy, size: tagSize, weight: .heavy,
+                        color: severity > 0 ? alert : pal.textMuted, align: .left, monoDigits: true)
+        canvas.drawText(text: wheel.1.map(fmt1) ?? "—", x: pressureX, y: cy, size: pressureSize,
+                        weight: .heavy, color: severity == 0 ? pal.textPrimary : alert, align: .left, monoDigits: true)
+        canvas.drawText(text: (wheel.2.map(fmt0) ?? "—") + "°C", x: temperatureX,
+                        y: cy + (inline ? mHy(m, 0.5) : 0), size: temperatureSize,
+                        weight: .bold, color: tirePressureAlertColor(tempSeverity, palette: pal, normal: pal.textSecondary),
+                        align: inline ? .left : .right, monoDigits: true)
     }
 }
 

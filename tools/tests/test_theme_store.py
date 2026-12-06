@@ -79,7 +79,7 @@ class ThemeStoreTests(unittest.TestCase):
         for platform in ("ios", "android"):
             source = self.root / "source" / platform
             source.mkdir(parents=True)
-            self.stores.append((platform, source, self.root / "published" / platform))
+            self.stores.append((platform, source, self.root / "published" / platform / "v3"))
 
     def write_source(self, index, data):
         source = self.stores[index][1] / (data["id"] + ".json")
@@ -108,29 +108,6 @@ class ThemeStoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             store.validate_bundle(legacy, "legacy")
 
-    def test_vector_catalog_is_separate_and_preserves_legacy_catalog(self):
-        stores = [(p, src, out / "v1") for p, src, out in self.stores]
-        self.write_source(0, bundle())
-        with contextlib.redirect_stdout(io.StringIO()):
-            store.generate(stores)
-        _, ios_sources, legacy = stores[0]
-        old_index = (legacy / "index.json").read_bytes()
-        vectors = ios_sources / "vector"
-        vectors.mkdir()
-        (vectors / "orbit.json").write_bytes(store.encode(vector_bundle(), "fixture"))
-        with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(store.generate(stores), 0)
-            self.assertEqual(store.generate(stores, check=True), 0)
-        self.assertEqual((legacy / "index.json").read_bytes(), old_index)
-        self.assertFalse(stores[1][2].with_name("v2").exists())
-        new_store = legacy.with_name("v2")
-        index = json.loads((new_store / "index.json").read_bytes())
-        self.assertEqual(index["schema"], 2)
-        self.assertEqual([entry.get("schema", 1) for entry in index["themes"]], [1, 2])
-        for entry in index["themes"]:
-            data = (new_store / "objects" / (entry["sha256"] + ".json")).read_bytes()
-            self.assertEqual(sha256(data).hexdigest(), entry["sha256"])
-
     def test_vector_scene_requires_bounded_path_references_and_live_speed(self):
         valid = vector_bundle()
         self.assertEqual(store.validate_bundle(valid, "fixture"), valid)
@@ -149,86 +126,71 @@ class ThemeStoreTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "per frame"):
             store.validate_bundle(repeated, "fixture")
 
-    def test_version_three_keeps_platform_catalogs_separate_and_preserves_legacy_editions(self):
-        stores = [(p, src, out / "v1") for p, src, out in self.stores]
-        for number, (_, sources, _) in enumerate(stores):
+    def test_catalog_combines_all_supported_schemas_per_platform(self):
+        for number, (platform, sources, _) in enumerate(self.stores):
             self.write_source(number, bundle())
             vectors = sources / "vector"
             vectors.mkdir()
             (vectors / "orbit.json").write_bytes(store.encode(vector_bundle(), "fixture"))
-        with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(store.generate(stores), 0)
-            old_files = {
-                path: path.read_bytes()
-                for _, _, v1 in stores
-                for catalog in (v1, v1.with_name("v2"))
-                for path in catalog.rglob("*.json")
-            }
-            for platform, sources, _ in stores:
-                v3_sources = sources / "vector-v3"
-                v3_sources.mkdir()
-                data = {**vector_v3_bundle(), "title": f"{platform} v3 测试主题"}
-                (v3_sources / "night-drive.json").write_bytes(store.encode(data, "fixture"))
-                self.assertEqual(store.generate(stores), 0)
-                if platform == "ios":
-                    self.assertFalse(stores[1][2].with_name("v3").exists())
-            self.assertEqual(store.generate(stores, check=True), 0)
-        self.assertEqual({
-            path: path.read_bytes()
-            for _, _, v1 in stores
-            for catalog in (v1, v1.with_name("v2"))
-            for path in catalog.rglob("*.json")
-        }, old_files)
-        for platform, _, v1 in stores:
-            v3 = v1.with_name("v3")
-            index = json.loads((v3 / "index.json").read_bytes())
+            v3_sources = sources / "vector-v3"
+            v3_sources.mkdir()
+            theme = {**vector_v3_bundle(), "title": f"{platform} v3 测试主题"}
+            (v3_sources / "night-drive.json").write_bytes(store.encode(theme, "fixture"))
+
+        self.assertEqual(self.run_store(), 0)
+        self.assertEqual(self.run_store(check=True), 0)
+        for number, (platform, _, v3) in enumerate(self.stores):
+            self.assertEqual(list(v3.parent.iterdir()), [v3])
+            index = self.catalog(number)
             self.assertEqual(index["schema"], 3)
             self.assertEqual([entry.get("schema", 1) for entry in index["themes"]], [1, 2, 3])
             self.assertEqual(index["themes"][-1]["title"], f"{platform} v3 测试主题")
             for entry in index["themes"]:
                 self.assertEqual(entry["platforms"], [platform])
-                data = (v3 / "objects" / (entry["sha256"] + ".json")).read_bytes()
+                data = (v3 / "objects" / f'{entry["sha256"]}.json').read_bytes()
                 self.assertEqual(sha256(data).hexdigest(), entry["sha256"])
 
-    def test_version_three_prefers_same_id_upgrades_and_retains_legacy_objects(self):
-        stores = [(p, src, out / "v1") for p, src, out in self.stores]
+    def test_higher_schema_replaces_same_id_and_keeps_objects_for_cached_indexes(self):
         self.write_source(0, bundle())
-        _, sources, v1 = stores[0]
-        v2 = v1.with_name("v2")
-        v3 = v1.with_name("v3")
+        _, sources, v3 = self.stores[0]
+        self.assertEqual(self.run_store(), 0)
+        cached_entries = self.catalog(0)["themes"]
+
         vectors = sources / "vector"
         vectors.mkdir()
+        (vectors / "night.json").write_bytes(store.encode(vector_bundle("night"), "fixture"))
         (vectors / "orbit.json").write_bytes(store.encode(vector_bundle(), "fixture"))
+        self.assertEqual(self.run_store(), 0)
+        themes = self.catalog(0)["themes"]
+        self.assertEqual([(entry["id"], entry["schema"]) for entry in themes], [("night", 2), ("orbit", 2)])
+        cached_entries += themes
+
         v3_sources = sources / "vector-v3"
         v3_sources.mkdir()
-        (v3_sources / "night-drive.json").write_bytes(store.encode(vector_v3_bundle(), "fixture"))
-        with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(store.generate(stores), 0)
-        old_files = {path: path.read_bytes() for directory in (v1, v2) for path in directory.rglob("*.json")}
-        cached_themes = json.loads((v3 / "index.json").read_bytes())["themes"]
-
-        for identifier in ("night", "orbit"):
-            source = v3_sources / f"{identifier}.json"
-            source.write_bytes(store.encode(vector_v3_bundle(identifier), "fixture"))
-        with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(store.generate(stores), 0)
-            self.assertEqual(store.generate(stores, check=True), 0)
-
-        self.assertEqual(
-            {path: path.read_bytes() for directory in (v1, v2) for path in directory.rglob("*.json")},
-            old_files,
-        )
-        themes = json.loads((v3 / "index.json").read_bytes())["themes"]
-        self.assertEqual([(entry["id"], entry["schema"]) for entry in themes],
-                         [("night", 3), ("orbit", 3), ("night-drive", 3)])
-        for entry in cached_themes + themes:
+        (v3_sources / "night.json").write_bytes(store.encode(vector_v3_bundle("night"), "fixture"))
+        self.assertEqual(self.run_store(), 0)
+        self.assertEqual(self.run_store(check=True), 0)
+        themes = self.catalog(0)["themes"]
+        self.assertEqual([(entry["id"], entry["schema"]) for entry in themes], [("night", 3), ("orbit", 2)])
+        for entry in cached_entries + themes:
             digest = entry["sha256"]
             data = (v3 / "objects" / f"{digest}.json").read_bytes()
             self.assertEqual(sha256(data).hexdigest(), digest)
 
-        (vectors / "night.json").write_bytes(store.encode(vector_bundle("night"), "fixture"))
-        with self.assertRaisesRegex(ValueError, "duplicate IDs"):
-            store.generate(stores)
+    def test_removed_theme_retains_object_for_cached_index(self):
+        _, sources, v3 = self.stores[0]
+        v3_sources = sources / "vector-v3"
+        v3_sources.mkdir()
+        path = v3_sources / "gearshift.json"
+        path.write_bytes(store.encode(vector_v3_bundle("gearshift"), "fixture"))
+
+        self.assertEqual(self.run_store(), 0)
+        digest = self.catalog(0)["themes"][0]["sha256"]
+        path.unlink()
+        self.assertEqual(self.run_store(), 0)
+        self.assertEqual(self.run_store(check=True), 0)
+        self.assertEqual(self.catalog(0)["themes"], [])
+        self.assertTrue((v3 / "objects" / f"{digest}.json").is_file())
 
     def test_version_three_validates_navigation_paint_and_layer_placements(self):
         valid = vector_v3_bundle()

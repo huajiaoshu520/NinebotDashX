@@ -231,7 +231,7 @@ def windline(drawing: SwiftDrawing) -> tuple[list[list], list[list]]:
         ["line", 419, 441, 436, 405, 1.5, cream],
         ["value", "voltage", 30, 465, 15, blue, "left", skew, 0, 1, 0],
         ["nosTrack", 642, 459, 786, 459, 714, 445],
-        ["tires", [202, 451, 366, 24], blue],
+        ["tires", [198, 454, 366, 24], blue],
     ])
     return [], layers
 
@@ -274,7 +274,7 @@ def orbitalpost(drawing: SwiftDrawing) -> tuple[list[list], list[list]]:
         ["value", "distance", 606, 393, 24, lime, "left", skew, 0, 1, 0],
         ["value", "voltage", 79, 457, 15, lilac, "left", skew, 0, 1, 0],
         ["nosArc", 403, 239, 185, 53, 110, 420, 437],
-        ["tires", [202, 445, 366, 24], lilac],
+        ["tires", [198, 446, 356, 24], lilac],
     ]
     return background, layers
 

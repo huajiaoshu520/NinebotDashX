@@ -127,19 +127,20 @@ extension RidePanel {
     }
     // Approximate a pitched ground plane in horizontal strips on the CPU.
     // Tile geometry and the route use the same transform; labels stay upright.
-    private func drawGround(pitched: Bool, anchor: CGPoint, bearing: CGFloat, draw: () -> Void) {
+    private func drawGround(in viewport: CGRect, pitched: Bool, anchor: CGPoint, bearing: CGFloat, draw: () -> Void) {
         let ctx = c.ctx
         ctx.saveGState()
         defer { ctx.restoreGState() }
         ctx.translateBy(x: anchor.x, y: anchor.y)
         guard pitched else { ctx.rotate(by: -bearing); draw(); return }
-        let box = GuidanceFrame.mapRect.offsetBy(dx: -anchor.x, dy: -anchor.y)
+        let box = viewport.offsetBy(dx: -anchor.x, dy: -anchor.y)
+        let depth = 440 * viewport.height / GuidanceFrame.mapRect.height
         let bands = 16
         for i in 0..<bands {
             let top = box.minY + box.height * CGFloat(i) / CGFloat(bands)
             let bottom = box.minY + box.height * CGFloat(i+1) / CGFloat(bands)
-            let a = top / (0.72 + top/440), b = bottom / (0.72 + bottom/440)
-            let sy = (bottom-top)/(b-a), sx = 1/(1-(a+b)/880)
+            let a = top / (0.72 + top / depth), b = bottom / (0.72 + bottom / depth)
+            let sy = (bottom - top) / (b - a), sx = 1 / (1 - (a + b) / (2 * depth))
             ctx.saveGState()
             ctx.clip(to: CGRect(x: box.minX, y: top, width: box.width, height: bottom-top))
             ctx.translateBy(x: 0, y: top-a*sy)
@@ -161,7 +162,7 @@ extension RidePanel {
             func xy(_ p:MapPoint)->CGPoint { let d = p.offset(from:f.center); return .init(x:d.east/scale,y:-d.north/scale) }
             let route = CGMutablePath()
             if let first = f.line.first { route.move(to:xy(first)); for point in f.line.dropFirst() { route.addLine(to:xy(point)) } }
-            drawGround(pitched: f.mapMode == .perspective, anchor: center, bearing: angle) {
+            drawGround(in: viewport, pitched: f.mapMode == .perspective, anchor: center, bearing: angle) {
                 if fullMap {
                     let coverScale = max(viewport.width / 848, CGFloat(c.size.height) / 480)
                     let targetMpp = s.speedKph >= 35 ? 2.1 : 1.6

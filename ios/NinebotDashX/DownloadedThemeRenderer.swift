@@ -1,9 +1,9 @@
 import UIKit
 
-// These five store objects opt into compiled renderers adapted from NinebotDash v1.6.2.
-// An unrecognized revision continues to use the version 1 layout data.
+// These store objects opt into compiled renderers adapted from NinebotDash.
+// A new revision uses its downloaded drawing data until it has a matched native renderer.
 enum NativeStoreTheme: String, Sendable {
-    case apex, moon, pocketarcade, lightdots, coinop
+    case apex, moon, pocketarcade, lightdots, coinop, aurorachord, chromaflux
 
     init?(id: String, sha256: String) {
         guard let theme = Self(rawValue: id), theme.catalogSHA256 == sha256 else { return nil }
@@ -16,11 +16,13 @@ enum NativeStoreTheme: String, Sendable {
         case .moon: return "85e61af9e37b81520d8697c52a221c7a7a1e7b032e82be8805700a24cf0af51b"
         case .pocketarcade: return "bb22b3951c11e3357b90840c3226b8b8c2e074653c839f8f9eec8d5e2da5789d"
         case .lightdots: return "5ca8deb609079564708db204a676dff06658380af96d9c1fe386803948a509a7"
+        case .aurorachord: return "d3fc0f3f8718c1e42a16a28b40166244bf5642023e07b07eec6c7a6f0b8a5296"
+        case .chromaflux: return "b42c12f93e4b4012ab3615bcfecddd1cb2d6a56e340a5bd3ff7734841e71f9b5"
         case .coinop: return "4dd8748a21ea9fdb19dbe94768a86a240370faf671a4e1776be00be2ede61b88"
         }
     }
 
-    var isContinuousDynamic: Bool { self == .lightdots }
+    var isContinuousDynamic: Bool { self == .lightdots || self == .aurorachord || self == .chromaflux }
 
     func draw(on canvas: NinebotThemeCanvas, powerFX: PowerFXState, reactiveFX: ReactiveThemeState,
               telemetry: NinebotThemeTelemetry) {
@@ -33,6 +35,10 @@ enum NativeStoreTheme: String, Sendable {
             drawPocketArcadeTheme(canvas: canvas, powerFX: powerFX, reactiveFX: reactiveFX, s: telemetry)
         case .lightdots:
             drawLightDotsTheme(canvas: canvas, powerFX: powerFX, reactiveFX: reactiveFX, s: telemetry)
+        case .aurorachord:
+            drawAuroraChordTheme(canvas: canvas, powerFX: powerFX, reactiveFX: reactiveFX, s: telemetry)
+        case .chromaflux:
+            drawChromaFluxTheme(canvas: canvas, powerFX: powerFX, reactiveFX: reactiveFX, s: telemetry)
         case .coinop:
             drawCoinOpTheme(canvas: canvas, powerFX: powerFX, reactiveFX: reactiveFX, s: telemetry)
         }
@@ -57,8 +63,9 @@ extension DownloadedThemeStore.Installed {
     var hasNavigation: Bool { nativeTheme != nil || bundle.hasNavigation }
 
     var referenceDrawing: StoreThemeDrawing? {
+        if let nativeTheme { return .native(nativeTheme) }
         if let vector = bundle.vector { return .vector(id: id, digest: sha256, theme: vector) }
-        return nativeTheme.map(StoreThemeDrawing.native)
+        return nil
     }
 }
 

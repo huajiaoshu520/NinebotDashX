@@ -1,10 +1,14 @@
 """Export the Firefly artwork and text geometry for Android. Requires macOS, Xcode, and libpng."""
-import json, os, plistlib, platform, shutil, subprocess, tempfile
+import argparse
+import json, plistlib, platform, shutil, subprocess, tempfile
 from pathlib import Path
 from bindings import bind
 
 
 root = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--textures-only', action='store_true', help='Keep the existing live text bindings')
+args = parser.parse_args()
 src = root / 'ios/NinebotDashX'
 assets = root / 'android/app/src/main/assets'
 assets.mkdir(parents=True, exist_ok=True)
@@ -21,6 +25,8 @@ with tempfile.TemporaryDirectory() as temporary:
     theme = (src/'DashboardThemes.swift').read_text()
     marker = 'guard width > 0, height > 0, !text.isEmpty else { return }'
     theme = theme.replace(marker, '''if recordLayout {
+            // These fixed footer units are already painted with the Android separators.
+            if y == 422, text == "km" || text == "km/h" { return }
             var r:CGFloat=0,g:CGFloat=0,b:CGFloat=0,a:CGFloat=0
             color.getRed(&r,green:&g,blue:&b,alpha:&a)
             let ink = [a,r,g,b].map { String(format:"%02x", Int(($0*255).rounded())) }.joined()
@@ -29,11 +35,26 @@ with tempfile.TemporaryDirectory() as temporary:
         return
         '''+marker)
     # Keep one text rectangle for values whose digit width varies with telemetry.
-    marker='let text = MotorPowerGauge.display(meter.watts)'
-    theme=theme.replace(marker, 'type("{power}",x,y,width,height,color,align);return\n        '+marker)
+    marker = 'let parts = splitPowerValue(watts, percentage: s.powerPercentDisplay)'
+    theme = theme.replace(marker, 'type("{power}",x,y,width,height,color,align);return\n        '+marker)
+    # Android paints these live effects over the exported instrument layers.
+    theme = theme.replace('        fireflyBackdrop()', '        c.background(rgb(0x0b181c))')
+    theme = theme.replace('        chart(CGRect(x: 630, y: 348, width: 190, height: 44), mint)', '')
+    theme = theme.replace('        if fraction > 0 {\n            let pt = pos(x,y,r,first+fraction*span)',
+                          '        if false {\n            let pt = pos(x,y,r,first+fraction*span)')
+    for foreground in ('true', 'false'):
+        theme = theme.replace(f'        drawFireflyParticles(foreground: {foreground})', '')
+    theme = theme.replace(
+        '        drawFireflyArtwork(compact: showsNavigation)',
+        '        if exportFireflyArtwork { drawFireflyArtwork(compact: showsNavigation) }',
+    )
     (tmp/'DashboardThemes.swift').write_text(theme)
     sdk = subprocess.check_output(['xcrun','--sdk','macosx','--show-sdk-path'],text=True).strip()
-    libs='DashCanvas DashboardRenderer TelemetryModels StockVehicleTelemetry VehicleBLEFrame Localization VehicleNavigationPolicy ThemeResources RideRoute NavigationHUD PhoneMapCapture'.split()
+    libs = (
+        'DashCanvas DashboardRenderer TelemetryModels StockVehicleTelemetry VehicleBLEFrame Localization '
+        'VehicleNavigationPolicy ThemeResources RideRoute NavigationHUD PhoneMapCapture NinebotProtocol '
+        'DownloadedThemeStore DownloadedThemeRenderer DownloadedVectorTheme DownloadedVectorRenderer'
+    ).split()
     theme_sources = sorted((src/'NinebotThemes').glob('*.swift'))
     subprocess.run(['xcrun','swiftc','-suppress-warnings','-O','-target', platform.machine()+'-apple-ios17.0-macabi','-sdk',sdk,'-F',sdk+'/System/iOSSupport/System/Library/Frameworks','-I',sdk+'/System/iOSSupport/usr/include','-L',sdk+'/System/iOSSupport/usr/lib','-module-cache-path',str(tmp/'cache'),*(str(src/(l+'.swift')) for l in libs),*map(str,theme_sources),str(tmp/'DashboardThemes.swift'),str(root/'tools/main.swift'),'-o',str(exe)],check=True)
     subprocess.run([str(exe),str(tmp)],check=True)
@@ -49,10 +70,12 @@ with tempfile.TemporaryDirectory() as temporary:
         layers={}
         for frame in sorted(tmp.glob(theme+'_*.png')):
             key=frame.stem.split('_',1)[1]
-            if key=='base': continue
-            position=subprocess.check_output([layer,original,frame,dest/(key+'.png')],text=True)
+            if key in ('base', 'art-reference'): continue
+            reference = tmp / (theme + '_art-reference.png') if key.startswith('f') else original
+            position=subprocess.check_output([layer,reference,frame,dest/(key+'.png')],text=True)
             if position:
                 layers[key]=list(map(int,position.split()))
         (dest/'layers.json').write_text(json.dumps(layers))
-        shutil.copy(tmp/(theme+'.json'),dest/'text.json')
-        bind(dest/"text.json")
+        if not args.textures_only:
+            shutil.copy(tmp/(theme+'.json'),dest/'text.json')
+            bind(dest/"text.json")

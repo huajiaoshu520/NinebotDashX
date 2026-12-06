@@ -39,7 +39,7 @@ internal class StoreThemeRenderer {
     ) {
         val ctx = beginReactiveThemeFrame(themeId, canvas, reactive, power, frame)
         theme.vector?.let {
-            VectorStoreThemeRenderer.draw(canvas, it, ctx, hasNOSWallpaper,
+            VectorStoreThemeRenderer.draw(canvas, it, ctx, hasNOSWallpaper, themeId.removePrefix(ThemeStore.PREFIX),
                 VectorStoreThemeRenderer.usesFullMap(themeId, it), darkFullMap)
             return
         }

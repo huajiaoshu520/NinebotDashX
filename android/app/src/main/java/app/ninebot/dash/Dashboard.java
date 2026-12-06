@@ -7,7 +7,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.util.LruCache;
 import com.zyfzsi.ninebotdash.renderer.AdaptiveTextContrast;
-import com.zyfzsi.ninebotdash.renderer.DashRect;
 import org.json.*;
 import java.io.*;
 import java.util.*;
@@ -67,6 +66,17 @@ final class Dashboard {
     private final Paint wallpaperPaint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Rect glyph=new Rect();
     private final Paint tireText = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint fireflyChartPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint fireflyLight = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final RadialGradient FIREFLY_MINT = new RadialGradient(
+        0, 0, 1, 0xff56ecbb, 0x0056ecbb, Shader.TileMode.CLAMP);
+    private static final RadialGradient FIREFLY_GOLD = new RadialGradient(
+        0, 0, 1, 0xffffe89e, 0x00ffe89e, Shader.TileMode.CLAMP);
+    private static final DashPathEffect FIREFLY_AVERAGE_DASH = new DashPathEffect(new float[]{4, 4}, 0);
+    private static final LinearGradient FIREFLY_CHART_FILL = new LinearGradient(
+        630, 351, 630, 387, 0x5761ffc4, 0x0061ffc4, Shader.TileMode.CLAMP);
+    private static final LinearGradient FIREFLY_CHART_STROKE = new LinearGradient(
+        630, 351, 820, 351, 0xff61ffc4, 0xffffd16f, Shader.TileMode.CLAMP);
     private final LruCache<String,Bitmap> images=new LruCache<String,Bitmap>(12*1024){
         protected int sizeOf(String k, Bitmap v){return Math.max(1,v.getAllocationByteCount()/1024);}
     };
@@ -198,11 +208,14 @@ final class Dashboard {
             prepare(theme,r.limit);
             canvas.drawBitmap(backdrop,0,0,null);
             drawWallpaper(canvas);
+            drawFireflyBackdrop(canvas, r);
+            drawFireflyParticles(canvas, r, now, false);
             nos.drawBackdrop(canvas, now, nosReleaseStart, r.nosGlowIntensity(now), redStrength, false, hasNOSWallpaper);
             drawFireflyLayers(canvas,r,now);
-            for(Slot slot:slots)drawSlot(canvas,r,style,slot,powerDisplay,adaptiveText);
+            drawFireflyParticles(canvas, r, now, true);
+            drawFireflyChart(canvas, r);
+            drawFireflyReadings(canvas, r, style, powerDisplay, adaptiveText, tires);
             nos.drawFireflyArc(canvas,r.nosPercent(now),r.nosReleasing(now));
-            drawTires(canvas,theme,tires,new DashRect(20,373,184,39),adaptiveText);
         }else{
             RideNavigation nav=RideNavigation.get(context);
             // Original and vector layouts reserve the navigation viewport only while navigating.
@@ -258,52 +271,64 @@ final class Dashboard {
         else canvas.drawBitmap(image,null,new Rect(0,0,w,h),wallpaperPaint);
         canvas.restore();
     }
-    private void drawTires(Canvas canvas,String theme,Ride.TireReadings tires,DashRect bounds,
-                           AdaptiveTextContrast adaptiveText) {
-        if(!tires.hasSample() || bounds.getWidth()<=0 || bounds.getHeight()<=0)return;
-        boolean light="daylight".equals(theme);
-        int numberInk=light?0xff101521:0xfff3f8ff;
-        int unitInk=light?0xff303e55:0xffc6d4e7;
-        float scale=(float)Math.min(1,Math.min(bounds.getWidth()/172,bounds.getHeight()/36));
-        float column=Math.min((float)bounds.getWidth()/scale/2,100);
-        canvas.save();
-        canvas.clipRect((float)bounds.getMinX(),(float)bounds.getMinY(),(float)bounds.getMaxX(),(float)bounds.getMaxY());
-        canvas.translate((float)bounds.getMidX(),(float)bounds.getMidY());
-        canvas.scale(scale,scale);
-        float left=-(column+82)/2;
-        drawTireGroup(canvas,left,"F",tires.frontPressureText,tires.frontTemperatureText,
-            tires.frontPressure,tires.frontTemperature,numberInk,unitInk,adaptiveText,light);
-        drawTireGroup(canvas,left+column,"R",tires.rearPressureText,tires.rearTemperatureText,
-            tires.rearPressure,tires.rearTemperature,numberInk,unitInk,adaptiveText,light);
-        canvas.restore();
-    }
-    private void drawTireGroup(Canvas canvas,float x,String wheel,String pressure,String temperature,
-                               double pressureBar,double temperatureC,int numberInk,int unitInk,
-                               AdaptiveTextContrast adaptiveText,boolean light) {
-        int level=Ride.TireReadings.alertLevel(pressureBar,temperatureC);
-        int tempLevel=Ride.TireReadings.alertLevel(Double.NaN,temperatureC);
-        int alertInk=tireAlertInk(level,numberInk,light);
-        tireText.setTypeface(TIRE_PRESSURE_FONT);
-        tireText.setColor(numberInk);
-        drawTireInk(canvas,wheel,x,-8,16,16,Paint.Align.CENTER,adaptiveText);
-        if(level>0){
-            tireText.setColor(alertInk);
-            canvas.drawCircle(x+8,13,2.5f,tireText);
+    private void drawFireflyReadings(Canvas canvas, Ride ride, ThemeResources.Style style,
+                                     LivePowerDisplay powerDisplay, AdaptiveTextContrast adaptiveText,
+                                     Ride.TireReadings tires) {
+        boolean hasTires = tires.hasSample();
+        boolean hasVoltage = Double.isFinite(ride.batteryVoltage);
+        for (Slot slot : slots) {
+            if (hasTires && slot.x >= 616 && slot.y >= 414) continue;
+            String text = slot.value(ride, powerDisplay);
+            if (hasVoltage) {
+                if (slot.value.equals("续航")) text = "电压";
+                if (slot.value.equals("{range}")) text = Ride.fmt("%.1fV", ride.batteryVoltage);
+            }
+            drawSlot(canvas, ride, style, slot, text, adaptiveText);
         }
-        tireText.setColor(Double.isFinite(pressureBar)?alertInk:numberInk);
-        drawTireInk(canvas,pressure,x+18,-16,38,16,Paint.Align.RIGHT,adaptiveText);
+
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0x3061ffc4);
+        for (int x = 166; x <= 446; x += 140) {
+            canvas.drawRect(x, 425, x + 1, 455, p);
+        }
         tireText.setTypeface(TIRE_TEMPERATURE_FONT);
-        tireText.setColor(tireAlertInk(tempLevel,numberInk,light));
-        drawTireInk(canvas,temperature,x+18,2,38,14,Paint.Align.RIGHT,adaptiveText);
-        tireText.setColor(unitInk);
-        drawTireInk(canvas,"bar",x+59,-10,23,10,Paint.Align.LEFT,adaptiveText);
-        drawTireInk(canvas,"°C",x+59,6,23,10,Paint.Align.LEFT,adaptiveText);
+        tireText.setColor(0xff8797a7);
+        drawTireInk(canvas, "km", 122, 424, 35, 9, Paint.Align.RIGHT, adaptiveText);
+        drawTireInk(canvas, "km/h", 393, 424, 45, 9, Paint.Align.RIGHT, adaptiveText);
+        drawTireInk(canvas, "km/h", 533, 424, 45, 9, Paint.Align.RIGHT, adaptiveText);
+
+        if (hasTires) {
+            drawFireflyTire(canvas, 628, "F", tires.frontPressureText, tires.frontTemperatureText,
+                tires.frontPressure, tires.frontTemperature, adaptiveText);
+            drawFireflyTire(canvas, 727, "R", tires.rearPressureText, tires.rearTemperatureText,
+                tires.rearPressure, tires.rearTemperature, adaptiveText);
+        }
     }
-    private int tireAlertInk(int level,int normal,boolean light) {
-        if(level==2)return light?0xffb31729:0xffff6576;
-        if(level==1)return light?0xffa94b00:0xffffbc58;
+
+    private void drawFireflyTire(Canvas canvas, float x, String wheel, String pressure, String temperature,
+                                 double pressureBar, double temperatureC, AdaptiveTextContrast adaptiveText) {
+        int wheelAlert = Ride.TireReadings.alertLevel(pressureBar, temperatureC);
+        int pressureInk = tireAlertInk(wheelAlert, 0xfff3f8ff);
+        int temperatureInk = tireAlertInk(Ride.TireReadings.alertLevel(Double.NaN, temperatureC), 0xff78f4dc);
+        tireText.setColor(tireAlertInk(wheelAlert, 0xff78f4dc));
+        canvas.drawCircle(x + 2.5f, 441, 2.3f, tireText);
+        tireText.setTypeface(TIRE_TEMPERATURE_FONT);
+        tireText.setColor(0xffc6d4e7);
+        drawTireInk(canvas, wheel, x + 9, 435, 13, 12, Paint.Align.LEFT, adaptiveText);
+        tireText.setTypeface(TIRE_PRESSURE_FONT);
+        tireText.setColor(pressureInk);
+        drawTireInk(canvas, pressure, x + 23, 432, 31, 18, Paint.Align.LEFT, adaptiveText);
+        tireText.setTypeface(TIRE_TEMPERATURE_FONT);
+        tireText.setColor(temperatureInk);
+        drawTireInk(canvas, temperature + "°C", x + 60, 435, 34, 12, Paint.Align.LEFT, adaptiveText);
+    }
+
+    private int tireAlertInk(int level, int normal) {
+        if (level == 2) return 0xffff6576;
+        if (level == 1) return 0xffffbc58;
         return normal;
     }
+
     private void drawTireInk(Canvas canvas,String value,float x,float y,float width,float height,
                              Paint.Align align,AdaptiveTextContrast adaptiveText) {
         float alignment=align==Paint.Align.RIGHT?1:align==Paint.Align.CENTER?.5f:0;
@@ -329,6 +354,84 @@ final class Dashboard {
         tireText.setColor(ink);
         canvas.restore();
     }
+    private void drawFireflyGlow(Canvas canvas, float x, float y, float radius, int opacity, Shader color) {
+        canvas.save();
+        canvas.translate(x, y);
+        canvas.scale(radius, radius);
+        fireflyLight.setStyle(Paint.Style.FILL);
+        fireflyLight.setShader(color);
+        fireflyLight.setAlpha(opacity);
+        canvas.drawCircle(0, 0, 1, fireflyLight);
+        fireflyLight.setShader(null);
+        canvas.restore();
+    }
+
+    private void drawFireflyBackdrop(Canvas canvas, Ride ride) {
+        float fraction = (float)Math.max(0, Math.min(1, ride.speed / ride.limit));
+        drawFireflyGlow(canvas, 468, 236, 290 + 55 * (float)ride.output(), 46, FIREFLY_MINT);
+        drawFireflyGlow(canvas, 184, 260, 220, Math.round(26 + 25 * fraction), FIREFLY_MINT);
+    }
+
+    private static double fireflyUnit(double number) {
+        return Math.max(0, Math.min(1, number));
+    }
+
+    private static double fireflySeed(int index, int salt) {
+        int value = index * 374_761_393 + salt * 668_265_263;
+        value = (value ^ (value >>> 13)) * 1_274_126_177;
+        return ((value ^ (value >>> 16)) & 0xffff) / 65536.0;
+    }
+
+    private void drawFireflyParticles(Canvas canvas, Ride ride, long now, boolean foreground) {
+        double phase = (now % 3600000) / 1000.0;
+        double fraction = fireflyUnit(ride.speed / ride.limit);
+        double energy = fireflyUnit(Math.max(fraction * 0.85, ride.output() * 1.05));
+        double wind = fireflyUnit(fraction * 0.92 + ride.output() * 0.25);
+        double distance = ride.tripDistanceKm() * 1100;
+        for (int index = foreground ? 16 : 0; index < (foreground ? 26 : 16); index++) {
+            double seedX = fireflySeed(index, 17);
+            double rate = 0.65 + 0.70 * fireflySeed(index, 47);
+            double travel = (fireflySeed(index, 31) * 476 + (140 + phase * 26 + distance) * rate) % 476;
+            float y = (float)(478 - travel);
+            float x = (float)(18 + seedX * 812 + Math.sin(phase * (0.75 + 0.45 * rate) + seedX * 12)
+                * (12 + 8 * rate) - wind * 20 * travel / 476);
+            double dx = (x - 470) / 62.0, dy = (y - 232) / 66.0;
+            double faceClear = foreground ? fireflyUnit((dx * dx + dy * dy - 0.85) / 0.65) : 1;
+            double fade = fireflyUnit((478 - y) / 42.0) * fireflyUnit((y - 4) / 38.0);
+            double twinkle = 0.62 + 0.38 * Math.sin(phase * (1.6 + rate * 1.2) + index * 1.7);
+            double alpha = fade * faceClear * twinkle * (0.48 + 0.40 * energy) * (foreground ? 1 : 0.72);
+            if (alpha < 0.02) continue;
+            boolean gold = index % 3 == 0;
+            float core = (float)((1.5 + 1.8 * fireflySeed(index, 61)) * (foreground ? 1.05 : 0.85));
+            drawFireflyGlow(canvas, x, y, core * (float)(4 + 1.5 * energy),
+                (int)(alpha * 0.68 * 255), gold ? FIREFLY_GOLD : FIREFLY_MINT);
+            if (fraction > 0.18) {
+                float tail = (float)((5 + 22 * fraction) * rate);
+                fireflyLight.setColor(gold ? 0xffffe89e : 0xff56ecbb);
+                fireflyLight.setAlpha((int)(alpha * 0.46 * 255));
+                fireflyLight.setStrokeWidth(core * 0.95f);
+                fireflyLight.setStrokeCap(Paint.Cap.ROUND);
+                canvas.drawLine(x, y, x + tail * 0.50f, y + tail * 0.82f, fireflyLight);
+            }
+            fireflyLight.setColor(Color.WHITE);
+            fireflyLight.setAlpha((int)(fireflyUnit(alpha * 1.25) * 255));
+            canvas.drawCircle(x, y, core, fireflyLight);
+        }
+        fireflyLight.setStrokeCap(Paint.Cap.BUTT);
+    }
+
+    private void drawFireflyRingDetail(Canvas canvas, Ride ride) {
+        if (ride.speed > .25f) {
+            float fraction = (float)Math.max(0, Math.min(1, ride.speed / ride.limit));
+            double angle = Math.toRadians(132 + 276 * fraction);
+            float x = 184 + 134 * (float)Math.cos(angle);
+            float y = 258 + 134 * (float)Math.sin(angle);
+            drawFireflyGlow(canvas, x, y, 26, 207, FIREFLY_GOLD);
+            fireflyLight.setColor(Color.WHITE);
+            canvas.drawCircle(x, y, 5.5f, fireflyLight);
+        }
+    }
+
     private void drawFireflyLayers(Canvas canvas,Ride r,long now)throws Exception{
         layer(canvas,"f"+((now/205)%20));
         layer(canvas,"s"+Math.min(40,Math.max(0,Math.round(r.speed/r.limit*40))));
@@ -337,11 +440,11 @@ final class Dashboard {
         long level = Math.round(Math.abs(r.g) * 10);
         layer(canvas, "g" + (r.g < 0 ? -level : level));
         if(Double.isFinite(r.battery))layer(canvas,"b"+Math.round(r.battery/5));
-        drawChart(canvas,r,new float[]{630,351,190,36});
+        drawFireflyRingDetail(canvas, r);
     }
-    private void drawSlot(Canvas canvas,Ride r,ThemeResources.Style style,Slot s,LivePowerDisplay powerDisplay,
+    private void drawSlot(Canvas canvas,Ride r,ThemeResources.Style style,Slot s,String text,
                           AdaptiveTextContrast adaptiveText) {
-        String text=s.value(r,powerDisplay);if(text.isEmpty())return;
+        if(text.isEmpty())return;
         p.setColor(s.color);p.setTypeface(s.font);p.setTextSize(100);p.setTextSkewX(s.italic?-.17f:0);
         p.setStyle(s.outline?Paint.Style.STROKE:Paint.Style.FILL);p.setStrokeWidth(2);
         if(r.power<0&&(s.value.contains("{power")||s.value.contains("{watts")))p.setColor(0xff30e694);
@@ -361,12 +464,66 @@ final class Dashboard {
         canvas.drawText(text,-glyph.left,-glyph.top,p);
         canvas.restore();
     }
-    private void drawChart(Canvas c,Ride r,float[] b){
-        double[] speeds=r.history();if(speeds.length<2)return;
-        Path path=new Path();for(int i=0;i<speeds.length;i++){
-            float x=b[0]+b[2]*(1-(speeds.length-1-i)/35f),y=b[1]+b[3]*(1-(float)Math.min(1,speeds[i]/r.limit));
-            if(i==0)path.moveTo(x,y);else path.lineTo(x,y);
+    private void drawFireflyChart(Canvas canvas, Ride ride) {
+        final float left = 630, top = 351, right = 820, bottom = 387;
+        double[] speeds = ride.history();
+        if (speeds.length < 2) speeds = new double[]{0, ride.speed};
+        double maxSpeed = Math.max(40, ride.limit);
+        for (double speed : speeds) {
+            if (Double.isFinite(speed)) maxSpeed = Math.max(maxSpeed, speed * 1.05);
         }
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.5f);p.setColor(0xff3ad8e7);c.drawPath(path,p);p.setStyle(Paint.Style.FILL);
+        float lastX = left;
+        float lastY = fireflyChartY(speeds[0], maxSpeed, top, bottom);
+        Path line = new Path();
+        line.moveTo(lastX, lastY);
+        for (int i = 1; i < speeds.length; i++) {
+            float x = left + (right - left) * i / (speeds.length - 1f);
+            float y = fireflyChartY(speeds[i], maxSpeed, top, bottom);
+            line.quadTo(lastX, lastY, (lastX + x) / 2, (lastY + y) / 2);
+            lastX = x;
+            lastY = y;
+        }
+        line.lineTo(lastX, lastY);
+        Path area = new Path(line);
+        area.lineTo(lastX, bottom);
+        area.lineTo(left, bottom);
+        area.close();
+
+        Paint ink = fireflyChartPaint;
+        ink.setStyle(Paint.Style.FILL);
+        ink.setColor(Color.WHITE);
+        ink.setShader(FIREFLY_CHART_FILL);
+        canvas.drawPath(area, ink);
+        ink.setShader(null);
+
+        ink.setStyle(Paint.Style.STROKE);
+        ink.setStrokeWidth(1.4f);
+        ink.setColor(0x4878f4dc);
+        ink.setStrokeCap(Paint.Cap.BUTT);
+        ink.setPathEffect(FIREFLY_AVERAGE_DASH);
+        float averageY = fireflyChartY(ride.avg(), maxSpeed, top, bottom);
+        canvas.drawLine(left, averageY, right, averageY, ink);
+        ink.setPathEffect(null);
+
+        ink.setStrokeJoin(Paint.Join.ROUND);
+        ink.setStrokeCap(Paint.Cap.ROUND);
+        ink.setColor(0x5961ffc4);
+        ink.setStrokeWidth(6);
+        canvas.drawPath(line, ink);
+        ink.setColor(Color.WHITE);
+        ink.setStrokeWidth(2.6f);
+        ink.setShader(FIREFLY_CHART_STROKE);
+        canvas.drawPath(line, ink);
+        ink.setStyle(Paint.Style.FILL);
+        ink.setShader(new RadialGradient(lastX, lastY, 11, 0xe6ffd16f, 0x00ffd16f, Shader.TileMode.CLAMP));
+        canvas.drawCircle(lastX, lastY, 11, ink);
+        ink.setShader(null);
+        canvas.drawCircle(lastX, lastY, 3.6f, ink);
     }
+
+    private static float fireflyChartY(double speed, double peak, float top, float bottom) {
+        double fraction = Double.isFinite(speed) ? Math.max(0, Math.min(1, speed / peak)) : 0;
+        return (float) (bottom - (bottom - top) * fraction);
+    }
+
 }

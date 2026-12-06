@@ -8,7 +8,7 @@ on:
       - 'ios/NinebotDashX/**'
       - 'ios/Tests/ThemeScreenPreviews/**'
       - 'tools/render-theme-previews.sh'
-      - 'android/app/src/main/assets/theme-store/**'
+      - 'android/app/src/main/assets/theme-store/v3/**'
       - 'tools/theme_store.py'
       - 'tools/tests/test_theme_store.py'
       - '.github/workflows/validate-theme-store.yml'
@@ -18,7 +18,7 @@ on:
       - 'ios/NinebotDashX/**'
       - 'ios/Tests/ThemeScreenPreviews/**'
       - 'tools/render-theme-previews.sh'
-      - 'android/app/src/main/assets/theme-store/**'
+      - 'android/app/src/main/assets/theme-store/v3/**'
       - 'tools/theme_store.py'
       - 'tools/tests/test_theme_store.py'
       - '.github/workflows/validate-theme-store.yml'
@@ -48,8 +48,8 @@ jobs:
             exit 0
           fi
           changes="$(git diff --name-only "$BASE_SHA" HEAD -- \
-            ios/NinebotDashX/NinebotThemes/store/ \
-            android/app/src/main/assets/theme-store/)"
+            ios/NinebotDashX/NinebotThemes/store/v3/ \
+            android/app/src/main/assets/theme-store/v3/)"
           if [[ -n "$changes" ]]; then
             echo 'changed=true' >> "$GITHUB_OUTPUT"
           else
@@ -67,8 +67,8 @@ jobs:
           name: dashx-theme-store-ios
           if-no-files-found: error
           path: |
-            ios/NinebotDashX/NinebotThemes/store/v*/index.json
-            ios/NinebotDashX/NinebotThemes/store/v*/objects/*.json
+            ios/NinebotDashX/NinebotThemes/store/v3/index.json
+            ios/NinebotDashX/NinebotThemes/store/v3/objects/*.json
       - name: Upload Android catalog
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
@@ -76,8 +76,8 @@ jobs:
           name: dashx-theme-store-android
           if-no-files-found: error
           path: |
-            android/app/src/main/assets/theme-store/v*/index.json
-            android/app/src/main/assets/theme-store/v*/objects/*.json
+            android/app/src/main/assets/theme-store/v3/index.json
+            android/app/src/main/assets/theme-store/v3/objects/*.json
 
   preview-ios:
     runs-on: macos-15

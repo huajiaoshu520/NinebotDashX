@@ -9,9 +9,9 @@ import tempfile
 
 
 THEMES = {
-    "BigFish": ("bigFish", "bigfish", "bf"),
-    "ClaudeNoble": ("claudeNoble", "claudenoble", "cn"),
-    "Hajimiao": ("hajimiao", "hajimiao", "hm"),
+    "BigFish": ("bigfish", "bf", "deepseek"),
+    "ClaudeNoble": ("claudenoble", "cn", "claude"),
+    "Hajimiao": ("hajimiao", "hm", "gemini"),
 }
 
 
@@ -21,7 +21,7 @@ def make_exporter(upstream: Path, workspace: Path) -> None:
     (workspace / "Tests" / "NinebotDashCoreTests").mkdir(parents=True)
     (workspace / "Tests" / "NinebotDashCoreTests" / "Unused.swift").write_text("import XCTest\n")
     core = workspace / "Sources" / "NinebotDashCore"
-    for name, (_, theme, prefix) in THEMES.items():
+    for name, (theme, prefix, _) in THEMES.items():
         file = core / "Themes" / "Community" / f"{name}Theme.swift"
         with file.open("a") as source:
             source.write(f"""
@@ -40,7 +40,8 @@ func export{name}Portrait(canvas: DashCanvas, snapshot: TelemetrySnapshot, react
 extension DashboardRenderer {
     public func exportCharacterSheet(_ theme: DashboardTheme, tier: Int) -> CGImage? {
         let cellW = 192, cellH = 210, columns = 4, rows = 3
-        let context = CGContext(data: nil, width: columns * cellW, height: rows * cellH,
+        let bitmapW = cellW * 4 / 3, bitmapH = cellH * 4 / 3
+        let context = CGContext(data: nil, width: columns * bitmapW, height: rows * bitmapH,
                                 bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
                                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
         guard let context else { return nil }
@@ -49,8 +50,8 @@ extension DashboardRenderer {
                                            colorSpace: colorSpace, fontProvider: self)
         let reactive = ReactiveThemeState()
         let power = PowerFXState()
-        context.translateBy(x: 0, y: CGFloat(rows * cellH))
-        context.scaleBy(x: 1, y: -1)
+        context.translateBy(x: 0, y: CGFloat(rows * bitmapH))
+        context.scaleBy(x: CGFloat(bitmapW) / CGFloat(cellW), y: -CGFloat(bitmapH) / CGFloat(cellH))
         for index in 0..<(columns * rows) {
             var snapshot = TelemetrySnapshot(speedKmh: [0.0, 36.0, 56.0][tier])
             snapshot.timestamp = Date(timeIntervalSince1970: 1700000000 + Double(index) / 8)
@@ -90,6 +91,9 @@ for theme: DashboardTheme in [.bigFish, .claudeNoble, .hajimiao] {
 def render_sheets(upstream: Path, output: Path) -> None:
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=True)
+    resources = upstream / "Sources" / "NinebotDashCore" / "Resources"
+    for name, (theme, _, brand) in THEMES.items():
+        shutil.copy2(resources / name / f"logo_{brand}.png", output / f"{theme}-logo.png")
     with tempfile.TemporaryDirectory(prefix="dash-character-export-") as scratch:
         workspace = Path(scratch)
         make_exporter(upstream, workspace)

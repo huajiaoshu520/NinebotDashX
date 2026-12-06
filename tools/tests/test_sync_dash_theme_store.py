@@ -29,7 +29,7 @@ class ThemeSyncTests(unittest.TestCase):
         for platform in ("ios", "android"):
             sources = root / f"{platform}-sources"
             sources.mkdir()
-            self.stores.append((platform, sources, root / f"{platform}-store" / "v1"))
+            self.stores.append((platform, sources, root / f"{platform}-store" / "v3"))
 
     def swift(self, title, filename, identifier):
         path = self.sources / f"{filename}.swift"
@@ -96,14 +96,14 @@ public func drawTheme() {{}}
         filename.write_text(json.dumps(scene), encoding="utf-8")
         return scene
 
-    def catalog(self, platform, version):
-        directory = next(store for runtime, _, store in self.stores if runtime == platform)
-        return directory.with_name(f"v{version}")
+    def catalog(self, platform):
+        return next(store for runtime, _, store in self.stores if runtime == platform)
 
-    def stored_bundle(self, platform, version, identifier):
-        catalog = self.catalog(platform, version)
-        entries = json.loads((catalog / "index.json").read_bytes())["themes"]
-        entry = next(item for item in entries if item["id"] == identifier)
+    def stored_bundle(self, platform, identifier):
+        catalog = self.catalog(platform)
+        index = json.loads((catalog / "index.json").read_bytes())
+        self.assertEqual(index["schema"], 3)
+        entry = next(item for item in index["themes"] if item["id"] == identifier)
         data = (catalog / "objects" / f'{entry["sha256"]}.json').read_bytes()
         self.assertEqual(sha256(data).hexdigest(), entry["sha256"])
         return json.loads(data)
@@ -174,10 +174,10 @@ public func drawTheme() {{}}
         self.tag()
         report = self.run_sync()
         self.assertEqual([(entry["platform"], entry["schema"]) for entry in report["added"]], [("ios", 2)])
-        self.assertEqual(self.stored_bundle("ios", 2, "cloud-race")["schema"], 2)
-        self.assertFalse(self.catalog("android", 2).exists())
+        self.assertEqual(self.stored_bundle("ios", "cloud-race")["schema"], 2)
+        self.assertEqual(json.loads((self.catalog("android") / "index.json").read_bytes())["themes"], [])
 
-    def test_platform_v3_sidecars_override_shared_layout_and_keep_legacy_fallbacks(self):
+    def test_platform_v3_sidecars_take_precedence_in_the_single_catalog(self):
         theme = self.swift("双端", "DualTheme", "dual")
         self.vector_layout(theme.with_suffix(".dashx-v2.json"))
         self.vector_layout(theme.with_suffix(".dashx-v3.json"), schema=3, frame=[12, 66, 100, 100])
@@ -193,16 +193,16 @@ public func drawTheme() {{}}
         report = self.run_sync()
         added = {(row["platform"], row["id"], row["schema"]) for row in report["added"]}
         self.assertEqual(added, {
-            ("ios", "dual", 3), ("ios", "dual", 2), ("android", "dual", 3), ("android", "dual", 2),
-            ("ios", "legacy", 3), ("ios", "legacy", 1), ("android", "legacy", 3), ("android", "legacy", 1),
+            ("ios", "dual", 3), ("android", "dual", 3),
+            ("ios", "legacy", 3), ("android", "legacy", 3),
         })
         self.assertEqual(report["needs_adaptation"], [])
-        self.assertEqual(self.stored_bundle("ios", 3, "dual")["navigationFrame"], ios_frame)
-        self.assertEqual(self.stored_bundle("android", 3, "dual")["navigationFrame"], android_frame)
-        for platform in ("ios", "android"):
-            self.assertEqual(self.stored_bundle(platform, 3, "legacy")["schema"], 3)
-            self.assertEqual(self.stored_bundle(platform, 1, "legacy")["schema"], 1)
-            self.assertEqual(self.stored_bundle(platform, 2, "dual")["schema"], 2)
+        self.assertEqual(self.stored_bundle("ios", "dual")["navigationFrame"], ios_frame)
+        self.assertEqual(self.stored_bundle("android", "dual")["navigationFrame"], android_frame)
+        for platform, sources, catalog in self.stores:
+            self.assertEqual(self.stored_bundle(platform, "legacy")["schema"], 3)
+            self.assertEqual(set(path.name for path in sources.iterdir()), {"vector-v3"})
+            self.assertEqual(list(catalog.parent.iterdir()), [catalog])
 
         repeated = self.run_sync(modified="2026-12-03")
         self.assertEqual(repeated["added"], [])
@@ -225,9 +225,9 @@ public func drawTheme() {{}}
         self.assertEqual({(row["platform"], row["id"]) for row in report["needs_adaptation"]},
                          {("ios", "android-only"), ("android", "ios-only")})
         for platform in ("ios", "android"):
-            catalog = json.loads((self.catalog(platform, 3) / "index.json").read_bytes())
+            catalog = json.loads((self.catalog(platform) / "index.json").read_bytes())
             self.assertEqual([row["id"] for row in catalog["themes"]], [f"{platform}-only"])
-            self.assertEqual(self.stored_bundle(platform, 3, f"{platform}-only")["schema"], 3)
+            self.assertEqual(self.stored_bundle(platform, f"{platform}-only")["schema"], 3)
 
     def test_invalid_v3_reports_schema_and_allows_v2_sync(self):
         theme = self.swift("部分兼容", "InvalidV3Theme", "partial")
@@ -241,10 +241,11 @@ public func drawTheme() {{}}
         issue, = report["needs_adaptation"]
         self.assertEqual((issue["platform"], issue["schema"]), ("ios", 3))
         self.assertIn("needs live power", issue["reason"])
-        self.assertFalse(self.catalog("ios", 3).exists())
+        self.assertEqual(self.stored_bundle("ios", "partial")["schema"], 2)
 
     def test_generates_local_v3_on_a_sync_without_new_source_bundles(self):
         theme = self.swift("已在本地", "LocalTheme", "local-theme")
+        self.vector_layout(theme.with_suffix(".ios.dashx-v2.json"))
         self.tag()
         _, ios_sources, _ = self.stores[0]
         target = ios_sources / "vector-v3" / "local-theme.json"
@@ -259,7 +260,7 @@ public func drawTheme() {{}}
         })
         target.write_text(json.dumps(scene), encoding="utf-8")
         original = target.read_bytes()
-        self.assertFalse(self.catalog("ios", 3).exists())
+        self.assertFalse(self.catalog("ios").exists())
 
         report = self.run_sync()
         self.assertEqual(report["added"], [])
@@ -269,4 +270,4 @@ public func drawTheme() {{}}
         issue, = report["needs_adaptation"]
         self.assertEqual((issue["platform"], issue["source"]), ("android", theme.relative_to(self.upstream).as_posix()))
         self.assertEqual(target.read_bytes(), original)
-        self.assertEqual(self.stored_bundle("ios", 3, "local-theme")["title"], "本地版本")
+        self.assertEqual(self.stored_bundle("ios", "local-theme")["title"], "本地版本")

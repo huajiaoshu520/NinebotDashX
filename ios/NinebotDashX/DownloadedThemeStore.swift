@@ -9,7 +9,6 @@ struct DownloadedThemeEntry: Decodable, Identifiable {
     let platforms: [String]
     let sha256: String
     let schema: Int?
-    var catalogVersion = 1
 
     var objectSchema: Int { schema ?? 1 }
 
@@ -187,7 +186,7 @@ struct DownloadedTheme: Decodable, Sendable {
 }
 
 enum ThemeStoreError: Error {
-    case invalid, response, notFound, tooLarge
+    case invalid, response, tooLarge
 }
 
 @MainActor
@@ -203,38 +202,23 @@ final class DownloadedThemeStore: ObservableObject {
         let themes: [DownloadedThemeEntry]
     }
 
-    private static let endpoint = URL(string: "https://raw.githubusercontent.com/huajiaoshu520/NinebotDashX/refs/heads/main/ios/NinebotDashX/NinebotThemes/store/")!
+    private static let catalogDirectory = URL(string: "https://raw.githubusercontent.com/huajiaoshu520/NinebotDashX/refs/heads/main/ios/NinebotDashX/NinebotThemes/store/v3/")!
+    private static let catalogSchema = 3
     private nonisolated static let maxIndexBytes = 64 * 1024
     private static let maxVectorBytes = 2 * 1024 * 1024
     private static let digestLength = 64
     private let directory: URL
-    private let seed: URL?
-    private let vectorSeed: URL?
-    private let vectorV3Seed: URL?
     @Published private(set) var entries: [DownloadedThemeEntry] = []
     @Published private(set) var installed: [String: Installed] = [:]
     @Published private(set) var isRefreshing = false
     @Published private(set) var installingID: String?
     @Published private(set) var status: String?
 
-    init(directory: URL = URL.applicationSupportDirectory.appendingPathComponent("DownloadedDashboardThemes", isDirectory: true),
-         seed: URL? = Bundle.main.url(forResource: "v1", withExtension: nil),
-         vectorSeed: URL? = Bundle.main.url(forResource: "v2", withExtension: nil),
-         vectorV3Seed: URL? = Bundle.main.url(forResource: "v3", withExtension: nil)) {
+    init(directory: URL = URL.applicationSupportDirectory.appendingPathComponent("DownloadedDashboardThemes", isDirectory: true)) {
         self.directory = directory
-        self.seed = seed
-        self.vectorSeed = vectorSeed
-        self.vectorV3Seed = vectorV3Seed
-        for (version, seedFolder) in [(3, vectorV3Seed), (2, vectorSeed), (1, seed)] {
-            let locations = [Optional(Self.cachedIndex(directory, version: version)),
-                             seedFolder?.appendingPathComponent("index.json")].compactMap { $0 }
-            if let saved = locations.lazy.compactMap({ url -> [DownloadedThemeEntry]? in
-                guard let data = try? Self.read(url) else { return nil }
-                return try? Self.decodeCatalog(data, version: version)
-            }).first {
-                entries = saved
-                break
-            }
+        if let data = try? Self.read(Self.cachedCatalog(directory)),
+           let saved = try? Self.decodeCatalog(data) {
+            entries = saved
         }
 
         let objects = directory.appendingPathComponent("installed", isDirectory: true)
@@ -327,37 +311,18 @@ final class DownloadedThemeStore: ObservableObject {
     private func refreshCatalog() async throws {
         isRefreshing = true
         defer { isRefreshing = false }
-        do {
-            try await fetchCatalog(version: 3)
-            return
-        } catch ThemeStoreError.notFound {
-            // A local build can ship a v3 catalog ahead of the public store.
-            if entries.contains(where: { $0.catalogVersion == 3 }) { return }
-        }
-        do {
-            try await fetchCatalog(version: 2)
-        } catch ThemeStoreError.notFound where !entries.contains(where: { $0.catalogVersion == 2 }) {
-            try await fetchCatalog(version: 1)
-        }
-    }
-
-    private func fetchCatalog(version: Int) async throws {
-        // Keep a refresh from reusing the CDN's previous catalog response.
-        let url = Self.catalogDirectory(version).appendingPathComponent("index.json")
+        let url = Self.catalogDirectory.appendingPathComponent("index.json")
             .appending(queryItems: [URLQueryItem(name: "refresh", value: UUID().uuidString)])
         let data = try await Self.fetch(url, maximum: Self.maxIndexBytes)
-        let updated = try Self.decodeCatalog(data, version: version)
+        let updated = try Self.decodeCatalog(data)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        try data.write(to: Self.cachedIndex(directory, version: version), options: .atomic)
+        try data.write(to: Self.cachedCatalog(directory), options: .atomic)
         entries = updated
     }
 
-    private static func catalogDirectory(_ version: Int) -> URL {
-        endpoint.appendingPathComponent(version == 3 ? "v3-gear" : "v\(version)", isDirectory: true)
-    }
-
-    private static func cachedIndex(_ directory: URL, version: Int) -> URL {
-        directory.appendingPathComponent(version == 3 ? "index-v3-gear.json" : (version == 1 ? "index.json" : "index-v\(version).json"))
+    private static func cachedCatalog(_ directory: URL) -> URL {
+        // Keep the cache used by the previous release across an in-place upgrade.
+        directory.appendingPathComponent("index-v3-gear.json")
     }
 
     private static func maxObjectBytes(_ schema: Int) -> Int {
@@ -367,19 +332,8 @@ final class DownloadedThemeStore: ObservableObject {
     private func installArchive(_ entry: DownloadedThemeEntry) async throws {
         let path = "objects/\(entry.sha256).json"
         let maximum = Self.maxObjectBytes(entry.objectSchema)
-        let seeds = [(3, vectorV3Seed), (2, vectorSeed), (1, seed)]
-            .filter { $0.0 >= entry.objectSchema }.compactMap { $0.1 }
-        let data: Data
-        if let bundled = seeds.lazy.compactMap({ folder -> Data? in
-            guard let data = try? Self.read(folder.appendingPathComponent(path), maximum: maximum),
-                  Self.digest(data) == entry.sha256 else { return nil }
-            return data
-        }).first {
-            data = bundled
-        } else {
-            let url = Self.catalogDirectory(entry.catalogVersion).appendingPathComponent(path)
-            data = try await Self.fetch(url, maximum: maximum)
-        }
+        let url = Self.catalogDirectory.appendingPathComponent(path)
+        let data = try await Self.fetch(url, maximum: maximum)
         guard Self.digest(data) == entry.sha256 else { throw ThemeStoreError.invalid }
         let bundle = try DownloadedTheme.decode(data)
         guard bundle.schema == entry.objectSchema, bundle.id == entry.id,
@@ -394,23 +348,19 @@ final class DownloadedThemeStore: ObservableObject {
         installed[bundle.id] = Installed(bundle: bundle, sha256: entry.sha256)
     }
 
-    private static func decodeCatalog(_ bytes: Data, version: Int) throws -> [DownloadedThemeEntry] {
+    private static func decodeCatalog(_ bytes: Data) throws -> [DownloadedThemeEntry] {
         let catalog = try JSONDecoder().decode(Catalog.self, from: bytes)
         var ids = Set<String>()
-        guard catalog.schema == version, catalog.themes.count <= 256,
+        guard catalog.schema == catalogSchema, catalog.themes.count <= 256,
               catalog.themes.allSatisfy({
                   DownloadedTheme.validMetadata(id: $0.id, title: $0.title, subtitle: $0.subtitle)
                       && $0.sha256.utf8.count == 64 && DownloadedTheme.isHex($0.sha256.utf8, caseSensitive: true)
-                      && ($0.schema.map { $0 >= 2 && $0 <= version } ?? true)
+                      && ($0.schema.map { $0 >= 2 && $0 <= catalogSchema } ?? true)
                       && !$0.platforms.isEmpty && Set($0.platforms).count == $0.platforms.count
                       && $0.platforms.allSatisfy { $0 == "ios" || $0 == "android" }
                       && ids.insert($0.id).inserted
               }) else { throw ThemeStoreError.invalid }
-        return catalog.themes.filter { $0.platforms.contains("ios") }.map { entry in
-            var entry = entry
-            entry.catalogVersion = version
-            return entry
-        }
+        return catalog.themes.filter { $0.platforms.contains("ios") }
     }
 
     private static func digest(_ data: Data) -> String {
@@ -432,7 +382,6 @@ final class DownloadedThemeStore: ObservableObject {
         request.timeoutInterval = 15
         let (bytes, response) = try await URLSession.shared.bytes(for: request)
         guard let http = response as? HTTPURLResponse, http.url == url else { throw ThemeStoreError.response }
-        if http.statusCode == 404 { throw ThemeStoreError.notFound }
         guard http.statusCode == 200, http.expectedContentLength <= maximum else { throw ThemeStoreError.response }
         var data = Data()
         for try await byte in bytes {

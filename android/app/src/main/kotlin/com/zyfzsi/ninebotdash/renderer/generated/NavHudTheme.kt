@@ -85,7 +85,7 @@ private fun drawAeroSpeedMonument(canvas: DashCanvas, slot: SlotPlacement, ctx: 
         accent = mixColor(rgba(255.0, 140.0, 36.0), pal.accentDanger, dClamp((frac - 0.72) / 0.22, 0.0, 1.0))
     }
 
-    canvas.drawText( text = "${ctx.s.durationLabel} ${ctx.s.formattedDuration}", x = cx, y = r.minY + r.height * 0.072, size = mSp(m, 13.0), weight = navHudDurationWeight(), color = pal.textSecondary, align = DashTextAlign.CENTER, monoDigits = true )
+    canvas.drawText( text = ctx.s.formattedDuration, x = cx, y = r.minY + r.height * 0.072, size = mSp(m, 20.0), weight = DashFontWeight.HEAVY, color = pal.textSecondary, align = DashTextAlign.CENTER, monoDigits = true, kern = mPx(m, 1.6) )
 
     // Twin Vertical Fighter-HUD Optical Pitch-Ladder Velocity Rails (auto-positioned to slot edges)
     val railInset = dClamp(r.width * 0.068, mWx(m, 14.0), mWx(m, 34.0))

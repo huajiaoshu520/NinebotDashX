@@ -10,7 +10,6 @@ import com.zyfzsi.ninebotdash.renderer.DashRect
 import com.zyfzsi.ninebotdash.renderer.DashTextAlign
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
 import java.net.URI
@@ -24,10 +23,7 @@ import java.util.concurrent.Executors
 internal class ThemeStore private constructor(private val context: Context) {
     data class Entry @JvmOverloads constructor(
         val id: String, val title: String, val subtitle: String, val sha256: String, val schema: Int = 1
-    ) {
-        // Catalog location is independent of the installed package's identity.
-        internal var catalogVersion = schema
-    }
+    )
     data class Catalog(val entries: List<Entry>, val online: Boolean)
     data class Installed(val entry: Entry, val theme: Theme) {
         val nativeRendererId = entry.id.takeIf { NATIVE_DIGESTS[it] == entry.sha256 }
@@ -48,6 +44,8 @@ internal class ThemeStore private constructor(private val context: Context) {
     )
 
     private val directory = File(context.filesDir, "dashboard-theme-store-android-v1")
+    private val catalogFile = File(directory, "index-v3.json")
+    private val previousCatalogFile = File(directory, "index-v3-gear.json")
     private val installed = ConcurrentHashMap<String, Cached>()
     private val fileIO = Any()
     private val selectionLock = Any()
@@ -57,41 +55,28 @@ internal class ThemeStore private constructor(private val context: Context) {
     val catalogWorker = Executors.newSingleThreadExecutor { Thread(it, "DashThemeCatalog") }
 
     fun localCatalog(): Catalog {
-        val entries = (MAX_SCHEMA downTo 1).firstNotNullOfOrNull { version ->
-            readCatalog(version, cached = true) ?: readCatalog(version, cached = false)
-        }.orEmpty()
-        return Catalog(entries, false)
+        val entries = readCatalog(catalogFile)
+            ?: runCatching { parseCurrentCatalog(readAsset("index.json", MAX_CATALOG_BYTES)) }.getOrNull()
+            ?: readCatalog(previousCatalogFile)
+        return Catalog(entries.orEmpty(), false)
     }
 
-    private fun readCatalog(version: Int, cached: Boolean): List<Entry>? = runCatching {
-        val bytes = if (cached) read(catalogFile(version), MAX_CATALOG_BYTES)
-            else readAsset(version, "index.json", MAX_CATALOG_BYTES)
-        parseCatalogVersion(bytes, version)
+    private fun readCatalog(file: File): List<Entry>? = runCatching {
+        parseCurrentCatalog(read(file, MAX_CATALOG_BYTES))
     }.getOrNull()
 
-    private fun catalogFile(version: Int) =
-        File(directory, if (version == 3) "index-v3-gear.json" else if (version == 1) "index.json" else "index-v$version.json")
-
-    fun refresh(): Catalog {
-        for (version in MAX_SCHEMA downTo 2) {
-            try {
-                val data = ThemeResources.download(ROOT + storeFolder(version) + "/index.json", MAX_CATALOG_BYTES)
-                val catalog = parseCatalogVersion(data, version)
-                write(catalogFile(version), data)
-                return Catalog(catalog, true)
-            } catch (_: FileNotFoundException) {
-                val local = localCatalog()
-                if (local.entries.any { it.catalogVersion >= version }) return local
-            } catch (_: Exception) {
-                return localCatalog()
-            }
-        }
-        return localCatalog()
+    fun refresh(): Catalog = try {
+        val data = ThemeResources.download("$ROOT/index.json", MAX_CATALOG_BYTES)
+        val entries = parseCurrentCatalog(data)
+        write(catalogFile, data)
+        Catalog(entries, true)
+    } catch (_: Exception) {
+        localCatalog()
     }
 
     private fun install(entry: Entry): Installed {
         if (!validId(entry.id) || !SHA256.matches(entry.sha256) ||
-            entry.schema !in 1..MAX_SCHEMA || entry.catalogVersion !in entry.schema..MAX_SCHEMA) invalid()
+            entry.schema !in 1..MAX_SCHEMA) invalid()
         val objectPath = "objects/${entry.sha256}.json"
         val limit = if (entry.schema >= 2) VectorStoreTheme.MAX_PACKAGE_BYTES else MAX_THEME_BYTES
         fun verifiedObject(bytes: ByteArray): Pair<ByteArray, Installed> {
@@ -99,12 +84,8 @@ internal class ThemeStore private constructor(private val context: Context) {
             if (parsed.entry != entry) throw IOException("主题与目录信息不一致")
             return bytes to parsed
         }
-        val bundled = (MAX_SCHEMA downTo entry.schema).firstNotNullOfOrNull { version ->
-            runCatching { verifiedObject(readAsset(version, objectPath, limit)) }.getOrNull()
-        }
-        val (bytes, verified) = bundled ?: verifiedObject(
-            ThemeResources.download(ROOT + storeFolder(entry.catalogVersion) + "/$objectPath", limit)
-        )
+        val bundled = runCatching { verifiedObject(readAsset(objectPath, limit)) }.getOrNull()
+        val (bytes, verified) = bundled ?: verifiedObject(ThemeResources.download("$ROOT/$objectPath", limit))
         val saved = entry.sha256.toByteArray(Charsets.US_ASCII) + bytes
         write(themeFile(entry.id), saved)
         installed[entry.id] = Cached(verified)
@@ -167,8 +148,8 @@ internal class ThemeStore private constructor(private val context: Context) {
 
     private fun themeFile(id: String) = File(directory, "$id.theme")
 
-    private fun readAsset(version: Int, path: String, maxSize: Int): ByteArray =
-        context.assets.open("$ASSETS/v$version/$path").use { readLimited(it, maxSize) }
+    private fun readAsset(path: String, maxSize: Int): ByteArray =
+        context.assets.open("$ASSETS/$path").use { readLimited(it, maxSize) }
 
     private fun read(file: File, maxSize: Int): ByteArray = synchronized(fileIO) {
         AtomicFile(file).openRead().use { readLimited(it, maxSize) }
@@ -192,11 +173,9 @@ internal class ThemeStore private constructor(private val context: Context) {
     companion object {
         const val SELECTION = "theme.storeId"
         const val PREFIX = "store:"
-        private const val ASSETS = "theme-store"
-        private fun storeFolder(version: Int) = if (version == 3) "v3-gear" else "v$version"
-
+        private const val ASSETS = "theme-store/v3"
         private const val ROOT =
-            "https://raw.githubusercontent.com/huajiaoshu520/NinebotDashX/main/android/app/src/main/assets/theme-store/"
+            "https://raw.githubusercontent.com/huajiaoshu520/NinebotDashX/main/android/app/src/main/assets/" + ASSETS
         private const val MAX_THEME_BYTES = 64 * 1024
         private const val MAX_CATALOG_BYTES = 64 * 1024
         private const val MAX_SCHEMA = 3
@@ -216,6 +195,8 @@ internal class ThemeStore private constructor(private val context: Context) {
         private val NATIVE_DIGESTS = mapOf(
             "apex" to "51d1318f15133b015d77a5d827fe8a66f47e41dc76b4795722c5140f0a38d036",
             "coinop" to "4dd8748a21ea9fdb19dbe94768a86a240370faf671a4e1776be00be2ede61b88",
+            "aurorachord" to "d3fc0f3f8718c1e42a16a28b40166244bf5642023e07b07eec6c7a6f0b8a5296",
+            "chromaflux" to "b42c12f93e4b4012ab3615bcfecddd1cb2d6a56e340a5bd3ff7734841e71f9b5",
             "lightdots" to "5ca8deb609079564708db204a676dff06658380af96d9c1fe386803948a509a7",
             "moon" to "85e61af9e37b81520d8697c52a221c7a7a1e7b032e82be8805700a24cf0af51b",
             "pocketarcade" to "bb22b3951c11e3357b90840c3226b8b8c2e074653c839f8f9eec8d5e2da5789d"
@@ -243,6 +224,8 @@ internal class ThemeStore private constructor(private val context: Context) {
 
         internal fun parseCatalog(bytes: ByteArray): List<Entry> = parseCatalogVersion(bytes, null)
 
+        private fun parseCurrentCatalog(bytes: ByteArray): List<Entry> = parseCatalogVersion(bytes, MAX_SCHEMA)
+
         private fun parseCatalogVersion(bytes: ByteArray, expected: Int?): List<Entry> =
             parse(decodeText(bytes, MAX_CATALOG_BYTES)) { reader ->
                 var schema: Int? = null
@@ -259,7 +242,7 @@ internal class ThemeStore private constructor(private val context: Context) {
                 if ((expected != null && expected != version)
                     || catalog.any { it.first.schema > version }
                     || catalog.map { it.first.id }.toSet().size != catalog.size) invalid()
-                catalog.filter { it.second }.map { it.first.also { entry -> entry.catalogVersion = version } }
+                catalog.filter { it.second }.map { it.first }
             }
 
         private fun readEntry(reader: JsonReader): Pair<Entry, Boolean> {
