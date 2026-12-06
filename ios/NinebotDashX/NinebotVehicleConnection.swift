@@ -729,7 +729,8 @@ final class NinebotVehicleConnection: NSObject, ObservableObject {
     }
 
     func pollStockTelemetry(at now: TimeInterval, includeSpeed: Bool, fastSpeed: Bool = false,
-                            canSyncStatusTheme: Bool, brakingSince: TimeInterval?) -> StockVehicleReadings {
+                            canSyncStatusTheme: Bool, brakingSince: TimeInterval?,
+                            speedLifetime: TimeInterval = StockVehicleField.speed.lifetime) -> StockVehicleReadings {
         guard purpose == .projection, wantsSession, authenticated, !disconnecting,
               let peripheral, peripheral.state == .connected else { return StockVehicleReadings() }
         let writable = outgoing.isEmpty && writeCharacteristic != nil && peripheral.canSendWriteWithoutResponse
@@ -751,7 +752,7 @@ final class NinebotVehicleConnection: NSObject, ObservableObject {
             } catch {
                 logBLE("原厂状态栏配色指令未能发送")
             }
-            return stockTelemetry.readings(at: now)
+            return stockTelemetry.readings(at: now, speedLifetime: speedLifetime)
         }
         var message: String?
         let field = stockTelemetry.next(at: now, canSend: writable, includeSpeed: includeSpeed,
@@ -767,7 +768,7 @@ final class NinebotVehicleConnection: NSObject, ObservableObject {
                 if let failure { logBLE(failure) }
             }
         }
-        return stockTelemetry.readings(at: now)
+        return stockTelemetry.readings(at: now, speedLifetime: speedLifetime)
     }
 
     private func send(command: UInt8, destination: UInt8, index: UInt8 = 0, payload: Data = Data()) throws {

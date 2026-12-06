@@ -18,7 +18,8 @@ struct ContentView: View {
                         HomeUpdateBanner(release:release,current:updateNotice.version,build:updateNotice.build,dismiss:updateNotice.dismiss)
                     }
                     DashboardPreviewCard(preview: controller.preview, demo:controller.demoMode, live:controller.uiSpeedSource.rawValue, toggle:controller.toggleDemo,
-                                         model: controller.screenModel, streaming: controller.streaming, select: controller.selectScreenModel)
+                                         model: controller.screenModel, streaming: controller.streaming, select: controller.selectScreenModel,
+                                         unlockEVAPreview: controller.unlockEVAPreview)
                         .onAppear { controller.previewOnScreen = true; controller.renderPreviewNow() }
                         .onDisappear { controller.previewOnScreen = false }
                     themeRow
@@ -227,11 +228,15 @@ struct SpeedScaleControl: View {
 }
 
 private struct DashboardPreviewCard: View {
+    @State private var showsDirectionPad = false
+    @State private var previewSequence = DashboardController.EVASequence()
+    @State private var lastDirection: String?
     let preview: DashboardPreviewState
     let demo: Bool, live: String, toggle: () -> Void
     let model: DashboardScreenModel
     let streaming: Bool
     let select: (DashboardScreenModel) -> Void
+    let unlockEVAPreview: () -> Void
     var body: some View {
         VStack(spacing:10) {
             HStack {
@@ -254,7 +259,46 @@ private struct DashboardPreviewCard: View {
                 }.buttonStyle(.plain).accessibilityLabel("切换模拟骑行")
             }
             DashboardPreviewImage(preview: preview, model: model)
+                .contentShape(Rectangle())
+                .onLongPressGesture {
+                    previewSequence = DashboardController.EVASequence()
+                    lastDirection = nil
+                    showsDirectionPad = true
+                }
         }.homeTile()
+            .sheet(isPresented: $showsDirectionPad) {
+                VStack(spacing: 16) {
+                    Button("关闭") { showsDirectionPad = false }
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    Text(lastDirection.map { "收到\($0) · \(previewSequence.keys.count)/9" } ?? "0/9")
+                        .font(.subheadline.monospacedDigit())
+                        .accessibilityIdentifier("evaPreviewProgress")
+                    directionKey(.up, icon: "arrow.up", label: "上")
+                    HStack(spacing: 16) {
+                        directionKey(.left, icon: "arrow.left", label: "左")
+                        directionKey(.center, icon: "circle.fill", label: "按下")
+                        directionKey(.right, icon: "arrow.right", label: "右")
+                    }
+                    directionKey(.down, icon: "arrow.down", label: "下")
+                }
+                .padding(24)
+                .presentationDetents([.medium])
+            }
+    }
+
+    private func directionKey(_ key: DashboardController.EVAKey, icon: String, label: String) -> some View {
+        Button {
+            lastDirection = label
+            if previewSequence.append(key) {
+                showsDirectionPad = false
+                unlockEVAPreview()
+            }
+        } label: {
+            Image(systemName: icon)
+                .frame(width: 48, height: 44)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityLabel(label)
     }
 }
 
@@ -387,7 +431,7 @@ private struct DashboardThemeGallery: View {
 
     private var visibleThemes: [DashboardTheme] {
         let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let matches = DashboardTheme.allCases.filter {
+        let matches = DashboardTheme.allCases.filter { $0 != .mechaCockpit }.filter {
             search.isEmpty || $0.title.localizedStandardContains(search) || $0.subtitle.localizedStandardContains(search)
         }
         let favoriteSet = favorites

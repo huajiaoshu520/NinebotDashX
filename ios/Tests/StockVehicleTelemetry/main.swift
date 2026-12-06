@@ -71,6 +71,11 @@ precondition(request(0.19) == .speed)
 reply(.speed, [0xf0, 0], at: 0.195)
 let initial = polls.readings(at: 0.2)
 precondition(initial.batteryPercent == 89 && initial.rangeKm == 83 && initial.watts == 1500 && initial.speedKph == 24)
+// Hybrid mode keeps the same wheel sample for six seconds without extending other fields.
+precondition(polls.readings(at: 2).speedKph == nil)
+precondition(polls.readings(at: 6.19, speedLifetime: 6).speedKph == 24)
+precondition(polls.readings(at: 6.19, speedLifetime: 6).watts == nil)
+precondition(polls.readings(at: 6.20, speedLifetime: 6).speedKph == nil)
 var dash = TelemetrySnapshot()
 dash.speedKph = 27.5
 initial.apply(to: &dash)

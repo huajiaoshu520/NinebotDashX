@@ -374,9 +374,10 @@ struct StockVehicleTelemetry {
         if first { report("\(field.label)：\(reason)，稍后再试") }
     }
 
-    func readings(at now: TimeInterval) -> StockVehicleReadings {
+    func readings(at now: TimeInterval, speedLifetime: TimeInterval = StockVehicleField.speed.lifetime) -> StockVehicleReadings {
         func value(_ field: StockVehicleField) -> Double? {
-            guard let sample = samples[field], now >= sample.time, now - sample.time < field.lifetime else { return nil }
+            let lifetime = field == .speed ? speedLifetime : field.lifetime
+            guard let sample = samples[field], now >= sample.time, now - sample.time < lifetime else { return nil }
             return sample.value
         }
         let tires: StockTires

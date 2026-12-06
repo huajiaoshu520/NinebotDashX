@@ -79,7 +79,7 @@ final class NinebotThemeRenderer {
             case .virtualCockpit: drawVirtualCockpitTheme(canvas: target, powerFX: cockpitPowerFX, reactiveFX: reactiveFX, s: s)
             case .navHUD: drawNavHudTheme(canvas: target, powerFX: powerFX, reactiveFX: reactiveFX, s: s)
             case .warpTunnel: drawWarpTunnelTheme(canvas: target, powerFX: powerFX, reactiveFX: reactiveFX, s: s)
-            case .firefly: break
+            case .firefly, .mechaCockpit: break
             }
         }
     }

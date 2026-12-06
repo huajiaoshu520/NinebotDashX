@@ -17,6 +17,7 @@ final class Ride {
     private static final long NOS_RELEASE_HOLD = 1250;
     static final long GPS_SPEED_LIFETIME = 2500;
     private static final long WHEEL_SPEED_LIFETIME = 1500;
+    private static final long HYBRID_WHEEL_SPEED_LIFETIME = 6000;
     private static final double WHEEL_DISPLAY_MIN_KPH = 0.5;
     private static final long BRAKE_CONFIRM_MILLIS = 80;
     private static final long BRAKE_RELEASE_MILLIS = 150;
@@ -26,8 +27,6 @@ final class Ride {
     private static final double BRAKE_RELEASE_G = -0.12;
     private static final double BRAKE_MAX_ROTATION = 1.0;
     private static final double BRAKE_MIN_SPEED = 8.0;
-    private static final double BRAKE_GPS_SPEED_GAP = 4.0;
-    private static final double BRAKE_WHEEL_SPEED_LIMIT = 23.0;
     private static final long GEN2_TRIP_LIFETIME = 9_000;
     private static final long ANT_BATTERY_LIFETIME = 5_000;
     private static final long XIAOHA_BATTERY_LIFETIME = 30_000;
@@ -51,12 +50,9 @@ final class Ride {
     private long pendingNosDropAt = -1;
     boolean moving, demo, authenticated;
     private SpeedMode speedMode = SpeedMode.HYBRID;
-    private boolean high;
-    private long wheelAt = -1, lastFix = -1, aboveSince = -1, belowSince = -1;
+    private long wheelAt = -1;
     private long wheelRequestAt = -1;
-    private boolean wheelDropPriority;
-    private int consecutiveWheelDrops, highWheelConfirmations;
-    private boolean brakeAssistAvailable, brakeArmed = true, brakeRefreshPending, brakeWheelSelected;
+    private boolean brakeAssistAvailable, brakeArmed = true, brakeRefreshPending;
     private long brakeCandidateAt = -1, brakeReleaseAt = -1, lastBrakeSampleAt = -1, brakeStartedAt = -1;
     private long lastSpeedEvent = -1, previousExpiry = -1, historyAt = -1;
     private double phoneSpeed, wheelSpeed, previousSpeed;
@@ -98,7 +94,7 @@ final class Ride {
     }
 
     enum Source {
-        WAITING("等待车速"), BLE("蓝牙车速"), MIXED("混合车速"), GPS("GPS 车速");
+        WAITING("等待车速"), BLE("蓝牙车速"), GPS("GPS 车速");
         final String label;
         Source(String label) { this.label = label; }
     }
@@ -119,15 +115,12 @@ final class Ride {
     }
     synchronized boolean usesWheel() { return speedMode != SpeedMode.GPS; }
     synchronized boolean usesFastWheel() { return usesWheel(); }
-    private void resetBand() {
-        high = false;
-        lastFix = aboveSince = belowSince = -1;
+    private long wheelSpeedLifetime() {
+        return speedMode == SpeedMode.HYBRID ? HYBRID_WHEEL_SPEED_LIFETIME : WHEEL_SPEED_LIFETIME;
     }
+
     private void clearWheel() {
-        wheelDropPriority = false;
-        consecutiveWheelDrops = highWheelConfirmations = 0;
         wheelAt = wheelRequestAt = lastSpeedEvent = -1;
-        resetBand();
     }
 
     synchronized void setBrakeAssistAvailable(boolean available) {
@@ -140,7 +133,7 @@ final class Ride {
     synchronized void clearBrakeAssist() {
         brakeCandidateAt = brakeReleaseAt = lastBrakeSampleAt = brakeStartedAt = -1;
         brakeArmed = true;
-        brakeRefreshPending = brakeWheelSelected = false;
+        brakeRefreshPending = false;
     }
 
     synchronized void observeBraking(double forwardG, double gyroRate, long stamp) {
@@ -169,7 +162,7 @@ final class Ride {
             if (wheelRequestAt < 0 || !fresh(stamp, wheelAt, WHEEL_SPEED_LIFETIME) || wheelSpeed < BRAKE_MIN_SPEED) return;
             brakeCandidateAt = stamp;
         }
-        if (stamp - brakeCandidateAt < BRAKE_CONFIRM_MILLIS || brakeWheelSelected || brakePriorityActive(stamp)) return;
+        if (stamp - brakeCandidateAt < BRAKE_CONFIRM_MILLIS || brakePriorityActive(stamp)) return;
 
         brakeStartedAt = stamp;
         brakeCandidateAt = brakeReleaseAt = -1;
@@ -185,30 +178,6 @@ final class Ride {
 
     private boolean brakePriorityActive(long now) {
         return speedMode == SpeedMode.HYBRID && authenticated && brakeAssistAvailable && fresh(now, brakeStartedAt, BRAKE_PRIORITY_MILLIS);
-    }
-
-    private void updateBrakeWheelSelection(long now, boolean wheel, boolean gps) {
-        // Above this range some wheel-speed registers clip, so keep the normal GPS handoff.
-        boolean confirmedWheel = wheel && wheelSpeed < BRAKE_WHEEL_SPEED_LIMIT
-                && authenticated && brakeAssistAvailable && brakeStartedAt >= 0
-                && wheelRequestAt >= brakeStartedAt && wheelRequestAt <= wheelAt;
-        boolean minimumHold = brakePriorityActive(now);
-        if (brakeWheelSelected) {
-            boolean waitingForGPS = gps && phoneSpeed > wheelSpeed + BRAKE_GPS_SPEED_GAP;
-            brakeWheelSelected = confirmedWheel && (minimumHold || waitingForGPS);
-            if (!brakeWheelSelected) {
-                brakeStartedAt = -1;
-                brakeRefreshPending = false;
-            }
-        } else if (confirmedWheel && minimumHold) {
-            brakeWheelSelected = true;
-        } else {
-            return;
-        }
-
-        // A GPS fix observed during braking must not restore the previous high-speed latch.
-        resetBand();
-        lastFix = gpsTime;
     }
 
     static double decodeWheel(byte[] data) {
@@ -281,51 +250,9 @@ final class Ride {
     }
     private void selectSpeed(long now) {
         boolean gps = fresh(now, gpsTime, GPS_SPEED_LIFETIME);
-        boolean wheel = speedMode != SpeedMode.GPS && fresh(now, wheelAt, WHEEL_SPEED_LIFETIME);
-        if (speedMode == SpeedMode.HYBRID && wheel && highWheelConfirmations == 2) {
-            brakeWheelSelected = false;
-            resetBand();
-            lastFix = gpsTime;
-            speed = wheelSpeed;
-            source = Source.BLE;
-            return;
-        }
-        updateBrakeWheelSelection(now, wheel, gps);
-        if (wheelDropPriority) {
-            resetBand();
-            lastFix = gpsTime;
-            wheelDropPriority = speedMode == SpeedMode.HYBRID && wheel && gps
-                    && wheelSpeed < BRAKE_WHEEL_SPEED_LIMIT && phoneSpeed > wheelSpeed + BRAKE_GPS_SPEED_GAP;
-            if (wheelDropPriority) {
-                speed = wheelSpeed;
-                source = Source.BLE;
-                return;
-            }
-        }
-        if (speedMode == SpeedMode.BLUETOOTH || !wheel || !gps) {
-            resetBand();
-            source = wheel ? Source.BLE : gps ? Source.GPS : Source.WAITING;
-            speed = wheel ? wheelSpeed : gps ? phoneSpeed : 0;
-            return;
-        }
-        if (lastFix != gpsTime) {
-            if (lastFix >= 0 && gpsTime - lastFix >= GPS_SPEED_LIFETIME) resetBand();
-            lastFix = gpsTime;
-            aboveSince = phoneSpeed >= 25 ? (aboveSince < 0 ? gpsTime : aboveSince) : -1;
-            belowSince = phoneSpeed < 23 ? (belowSince < 0 ? gpsTime : belowSince) : -1;
-            if (aboveSince >= 0 && gpsTime - aboveSince >= 400) high = true;
-            if (belowSince >= 0 && gpsTime - belowSince >= 2000) high = false;
-        }
-        if (high) {
-            speed = phoneSpeed;
-            source = Source.GPS;
-        } else if (phoneSpeed > 24 && phoneSpeed < 25) {
-            speed = wheelSpeed + (phoneSpeed - wheelSpeed) * (phoneSpeed - 24);
-            source = Source.MIXED;
-        } else {
-            speed = wheelSpeed;
-            source = Source.BLE;
-        }
+        boolean wheel = speedMode != SpeedMode.GPS && fresh(now, wheelAt, wheelSpeedLifetime());
+        source = wheel ? Source.BLE : gps ? Source.GPS : Source.WAITING;
+        speed = wheel ? wheelSpeed : gps ? phoneSpeed : 0;
     }
     synchronized void predictPhoneSpeed(double kph, long stamp, long referenceFix) {
         if (referenceFix == gpsTime && Double.isFinite(kph) && kph >= 0 && kph <= 300
@@ -341,9 +268,6 @@ final class Ride {
     }
     private double displayedSpeed(long now) {
         if (speedMode == SpeedMode.BLUETOOTH || phoneSpeedPredictionFixAt != gpsTime || !fresh(now, phoneSpeedPredictionAt, 250)) return speed;
-        if (source == Source.MIXED) {
-            return wheelSpeed + (phoneSpeedPrediction - wheelSpeed) * (phoneSpeed - 24);
-        }
         return source == Source.GPS ? phoneSpeedPrediction : speed;
     }
     private void recordSpeed(long now) {
@@ -357,7 +281,7 @@ final class Ride {
         }
         lastSpeedEvent = now;
         previousSpeed = speed;
-        previousExpiry = source == Source.GPS ? gpsTime + GPS_SPEED_LIFETIME : wheelAt + WHEEL_SPEED_LIFETIME;
+        previousExpiry = source == Source.GPS ? gpsTime + GPS_SPEED_LIFETIME : wheelAt + wheelSpeedLifetime();
         if (source != Source.WAITING && (historyAt < 0 || now - historyAt >= 500)) {
             if (history.size() == 36) history.removeFirst();
             history.add(speed);
@@ -405,25 +329,7 @@ final class Ride {
             clearWheel();
             return;
         }
-        // Vehicle wheel telemetry stays authoritative at walking speed.
-        double nextWheel = value < WHEEL_DISPLAY_MIN_KPH ? 0 : value;
-        if (requestAt > wheelRequestAt) {
-            if (speedMode == SpeedMode.HYBRID && highWheelConfirmations < 2) {
-                boolean confirmed = (highWheelConfirmations == 0 || fresh(now, wheelAt, WHEEL_SPEED_LIFETIME))
-                        && fresh(now, gpsTime, GPS_SPEED_LIFETIME) && nextWheel > 30
-                        && Math.abs(phoneSpeed - nextWheel) <= Math.max(5, phoneSpeed * 0.2);
-                highWheelConfirmations = confirmed ? highWheelConfirmations + 1 : 0;
-            }
-            double drop = fresh(now, wheelAt, WHEEL_SPEED_LIFETIME) ? wheelSpeed - nextWheel : 0;
-            consecutiveWheelDrops = drop >= 0.5 ? Math.min(2, consecutiveWheelDrops + 1) : 0;
-            if (speedMode == SpeedMode.HYBRID && brakeStartedAt < 0
-                    && (drop >= 4 || consecutiveWheelDrops == 2)
-                    && fresh(now, gpsTime, GPS_SPEED_LIFETIME) && nextWheel < BRAKE_WHEEL_SPEED_LIMIT
-                    && phoneSpeed > nextWheel + BRAKE_GPS_SPEED_GAP) {
-                wheelDropPriority = true;
-            }
-        }
-        wheelSpeed = nextWheel;
+        wheelSpeed = speedMode == SpeedMode.BLUETOOTH && value < WHEEL_DISPLAY_MIN_KPH ? 0 : value;
         wheelAt = now;
         wheelRequestAt = requestAt;
         if (brakeStartedAt >= 0 && requestAt >= brakeStartedAt) brakeRefreshPending = false;
@@ -578,7 +484,7 @@ final class Ride {
     synchronized void clearVehicle(){setBrakeAssistAvailable(false);clearWheel();clearTires();clearGen2Trip();clearNos();authenticated=false;batteryAt=rangeAt=powerAt=-1;}
     synchronized String speedSourceAt(long now) {
         selectSpeed(now);
-        return (brakeWheelSelected ? Source.BLE : source).label;
+        return source.label;
     }
     synchronized Ride snapshot(long now,int maximum){
         expire(now);
@@ -586,8 +492,8 @@ final class Ride {
         Ride r=new Ride();
         r.limit=maximum;r.km=km;r.peak=peak;r.elapsed=elapsed+(segment<0?0:Math.max(0,now-segment));
         r.gpsTime=fresh(now,gpsTime,GPS_SPEED_LIFETIME)?gpsTime:-1;
-        r.speed=brakeWheelSelected?wheelSpeed:displayedSpeed(now);
-        r.source=brakeWheelSelected?Source.BLE:source;r.g=r.gpsTime<0?0:g;
+        r.speed=displayedSpeed(now);
+        r.source=source;r.g=r.gpsTime<0?0:g;
         r.heading=heading;r.altitude=altitude;r.authenticated=authenticated;
         if (fresh(now, powerAt, 2500)) {
             r.power = power;

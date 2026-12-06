@@ -31,16 +31,16 @@ public final class Regression {
         ride.observeBraking(-.45, .2, 1680);
         check(ride.takeBrakeWheelRefresh(1680) && !ride.takeBrakeWheelRefresh(1681),
               "one priority wheel read per confirmed braking episode");
-        check(ride.snapshot(1680,80).speed==36, "old vehicle speed cannot override GPS");
+        check(ride.snapshot(1680,80).speed==30, "valid wheel speed keeps priority");
         ride.wheelReading(19,1690,1675);
-        check(ride.snapshot(1690,80).speed==36, "pre-trigger request cannot override GPS");
+        check(ride.snapshot(1690,80).speed==19, "wheel speed remains authoritative during braking");
         ride.wheelReading(24,1720,1700);
-        check(ride.snapshot(1720,80).speed==36, "high-range wheel data cannot override GPS");
+        check(ride.snapshot(1720,80).speed==24, "high-range wheel speed keeps priority");
         ride.wheelReading(12,1740,1721);
         Ride showingBrake = ride.snapshot(1740,80);
         check(showingBrake.speed==12 && showingBrake.field("source").equals("蓝牙车速")
               && ride.speedSourceAt(1740).equals("蓝牙车速") && ride.peak==36,
-              "only fresh post-trigger wheel speed and its display label override the ordinary estimator");
+              "wheel speed and its source label update together");
         ride.wheelReading(0,1850,1800);
         check(ride.snapshot(1850,80).speed==0, "valid stopped wheel remains authoritative during hold");
         sampleBrake(ride, 1860, 2480, -.45, .2);
@@ -52,7 +52,7 @@ public final class Regression {
         sampleBrake(ride, 3200, 3360, -.05, .2);
         ride.gps(3370,36,0,0);
         ride.wheelReading(18,3380,3370);
-        check(ride.snapshot(3380,80).speed==18, "GPS latch needs a new sustained high-speed series after convergence");
+        check(ride.snapshot(3380,80).speed==18, "GPS stays secondary after convergence");
         sampleBrake(ride, 3400, 3480, -.45, .2);
         check(ride.takeBrakeWheelRefresh(3480), "brake release rearms the next episode");
         ride.setBrakeAssistAvailable(false);
@@ -96,13 +96,13 @@ public final class Regression {
         late.gps(3140,36,0,0);
         check(!late.takeBrakeWheelRefresh(3180), "unserviced priority request expires after the minimum hold");
         late.wheelReading(10,3181,3180);
-        check(late.snapshot(3181,80).speed==36, "late wheel response cannot start a new priority hold");
+        check(late.snapshot(3181,80).speed==10, "expiry of expedited polling does not change speed priority");
 
         Ride expiredWheel = movingBrakeFixture(true, true);
         sampleBrake(expiredWheel, 1600, 1680, -.45, .2);
         expiredWheel.wheelReading(10,1740,1691);
-        expiredWheel.gps(3150,36,0,0);
-        check(expiredWheel.snapshot(3239,80).speed==10 && expiredWheel.snapshot(3240,80).speed==36,
+        expiredWheel.gps(7650,36,0,0);
+        check(expiredWheel.snapshot(7739,80).speed==10 && expiredWheel.snapshot(7740,80).speed==36,
               "normal GPS fallback resumes when wheel speed expires");
 
         Ride risingWheel = movingBrakeFixture(true, true);
@@ -112,7 +112,7 @@ public final class Regression {
         risingWheel.wheelReading(23,1800,1770);
         risingWheel.gps(2000,36,0,0);
         risingWheel.gps(2500,36,0,0);
-        check(risingWheel.snapshot(2500,80).speed==36, "a high-range speed releases priority and GPS may requalify");
+        check(risingWheel.snapshot(2500,80).speed==23, "higher GPS does not override a fresh wheel reading");
     }
 
     private static void verifyNos() {
@@ -210,28 +210,30 @@ public final class Regression {
         speedPolling.setSpeedMode(Ride.SpeedMode.GPS);
         check(!speedPolling.usesFastWheel(), "GPS-only does not poll wheel speed");
         Ride wheelDrop = movingBrakeFixture(true, false);
-        check(wheelDrop.snapshot(1500,80).speed==36, "normal high speed prefers GPS");
+        check(wheelDrop.snapshot(1500,80).speed==30, "wheel data has priority at high speed");
         wheelDrop.wheelReading(10, 1640, 1600);
         check(wheelDrop.snapshot(1640,80).speed==10, "fresh wheel deceleration wins without IMU");
         wheelDrop.gps(1750, 33, 0, 0);
         check(wheelDrop.snapshot(1750,80).speed==10, "stale high GPS cannot resume display");
-        check(wheelDrop.snapshot(3140,80).speed==33, "expired wheel reading falls back to GPS");
+        wheelDrop.gps(7600, 33, 0, 0);
+        check(wheelDrop.snapshot(7640,80).speed==33, "expired wheel reading falls back to GPS");
         Ride gradualBrake = movingBrakeFixture(true, false);
         gradualBrake.wheelReading(24, 1560, 1540);
         gradualBrake.wheelReading(23, 1750, 1720);
-        check(gradualBrake.snapshot(1750,80).speed==36, "wheel data in capped range cannot override GPS");
+        check(gradualBrake.snapshot(1750,80).speed==23, "fresh wheel data in capped range remains authoritative");
         gradualBrake.wheelReading(22, 2000, 1970);
         check(gradualBrake.snapshot(2000,80).speed==22, "gradual wheel deceleration wins without IMU");
         Ride fullRange = movingBrakeFixture(true, false);
         check(Ride.decodeWheel(hex("5e01"))==35, "35 km/h is a valid wheel reading");
         fullRange.wheelReading(35, 1580, 1550);
-        check(fullRange.snapshot(1580,80).speed==36, "one high wheel reading does not qualify");
+        check(fullRange.snapshot(1580,80).speed==35, "first high wheel reading is authoritative");
         fullRange.wheelReading(34, 1700, 1680);
-        check(fullRange.snapshot(1700,80).speed==34, "two corroborated high wheel readings qualify");
+        check(fullRange.snapshot(1700,80).speed==34, "new wheel sample takes effect directly");
         fullRange.wheelReading(26, 1900, 1880);
         check(fullRange.snapshot(1900,80).speed==26, "qualified wheel follows deceleration above 23");
         fullRange.gps(3000, 28, 0, 0);
-        check(fullRange.snapshot(3400,80).speed==28, "expired qualified wheel falls back to GPS");
+        fullRange.gps(7800,28,0,0);
+        check(fullRange.snapshot(7900,80).speed==28, "expired qualified wheel falls back to GPS");
         Ride.AccelerationDisplayFilter gauge = new Ride.AccelerationDisplayFilter();
         long sample = 0;
         for (int i = 0; i < 60; i++) {
@@ -378,17 +380,17 @@ public final class Regression {
             long at = 1500 + i * 60;
             hybrid.reading(Ride.WHEEL_SPEED_REGISTER, wheelReadings[i], at);
             Ride sampleRide = hybrid.snapshot(at, 80);
-            check(sampleRide.speed == expectedWheelSpeeds[i]
+            check(sampleRide.speed == wheelReadings[i]
                     && sampleRide.field("speed").equals(Integer.toString(expectedWheelSpeeds[i]))
                     && sampleRide.field("source").equals("蓝牙车速"),
                   "regression in low wheel speed display");
         }
         Ride fallback = new Ride();
         fallback.reading(Ride.WHEEL_SPEED_REGISTER, 2, 1000);
-        fallback.gps(1500, 2.1, 0, 0);
-        check(fallback.snapshot(2499, 80).speed == 2
-                && fallback.snapshot(2500, 80).speed == 0
-                && fallback.snapshot(2500, 80).field("source").equals("GPS 车速"),
+        fallback.gps(6900, 2.1, 0, 0);
+        check(fallback.snapshot(6999, 80).speed == 2
+                && fallback.snapshot(7000, 80).speed == 0
+                && fallback.snapshot(7000, 80).field("source").equals("GPS 车速"),
               "stale wheel reverts to stationary GPS filtering");
         Ride bluetoothOnly = new Ride();
         bluetoothOnly.setSpeedMode(Ride.SpeedMode.BLUETOOTH);
@@ -402,22 +404,19 @@ public final class Regression {
         bluetoothOnly.wheelReading(17, 5100, 5090);
         check(bluetoothOnly.snapshot(5100, 80).speed == 17, "wheel recovery takes priority immediately");
         hybrid.gps(2000,24.5,0,0); hybrid.reading(0x26,24,2000);
-        check(hybrid.snapshot(2100,80).speed==24.25,"fractional blend");
+        check(hybrid.snapshot(2100,80).speed==24,"no blend while wheel speed is fresh");
         hybrid.predictPhoneSpeed(26, 2100, 2000);
-        check(hybrid.snapshot(2100,80).speed==25 && hybrid.peak==24.25,
-              "prediction smooths only the GPS share of displayed speed");
-        check(hybrid.snapshot(2350,80).speed==24.25,
-              "mixed display returns to the measured blend when prediction expires");
+        check(hybrid.snapshot(2100,80).speed==24 && hybrid.peak==24,
+              "GPS prediction does not modify wheel speed");
         hybrid.gps(2500,28,0,0);
-        check(hybrid.snapshot(2800,80).speed==24,"repeated frame cannot confirm GPS");
-        hybrid.reading(0x26,24,2950); hybrid.gps(3000,29,0,0);
-        check(hybrid.snapshot(3100,80).speed==29,"GPS passes clipped wheel");
+        hybrid.reading(0x26,25,2950); hybrid.gps(3000,39,0,0);
+        check(hybrid.snapshot(3100,80).speed==25,"fresh wheel speed at 25 keeps priority");
         hybrid.heartbeat(4000);
         for(int t=4000;t<=6000;t+=500){
             hybrid.reading(0x26,21,t); hybrid.gps(t,22,0,0);
-            check(hybrid.snapshot(t,80).speed==(t<6000?22:21),"low GPS hysteresis");
+            check(hybrid.snapshot(t,80).speed==21,"wheel speed keeps priority during deceleration");
         }
-        check(hybrid.km>0 && hybrid.peak==29,"mixed trip");
+        check(hybrid.km>0 && hybrid.peak==25,"wheel speed drives trip statistics");
         hybrid.setSpeedMode(Ride.SpeedMode.GPS);
         hybrid.reading(0x26,5,6100);
         check(hybrid.snapshot(6100,80).speed==22 && !hybrid.usesWheel(),"live switch GPS only");
@@ -425,7 +424,7 @@ public final class Regression {
         hybrid.setSpeedMode(Ride.SpeedMode.HYBRID); hybrid.reading(0x26,12,8600); hybrid.heartbeat(8700);
         hybrid.reading(0x26,14,8900);
         check(hybrid.snapshot(9000,80).speed==14,"wheel without GPS");
-        check(hybrid.snapshot(10400,80).field("source").equals("等待车速"),"wheel expiry");
+        check(hybrid.snapshot(14900,80).field("source").equals("等待车速"),"wheel expiry");
         hybrid.gps(10400,18,0,0); hybrid.reading(0x26,10,10400); hybrid.clearVehicle();
         check(hybrid.snapshot(10500,80).speed==18,"GPS after disconnect");
         // Fixtures generated independently by iOS build 30, entirely synthetic.
