@@ -30,6 +30,7 @@ extension DownloadedVectorTheme {
 
         let fullMap = usesFullMap(id: id)
         let darkMap = fullMap && darkBasemap
+        let starportBackdrop = starportBackground(id: id)
         canvas.fillRect(rect: DashRect(x: 0, y: 0, width: context.screen.width, height: context.screen.height),
                         color: darkMap ? rgba(12, 21, 29) : (fullMap ? rgba(228, 230, 218) : rgba(0, 0, 0)))
         canvas.save()
@@ -40,7 +41,11 @@ extension DownloadedVectorTheme {
             canvas.scale(sx: context.screen.width / 848, sy: context.screen.height / 480)
             for op in background { frame.draw(op) }
             // Character ornaments belong to the scenery, including behind the vehicle card.
-            for op in layers where frame.isCharacterScenery(op) { frame.draw(op) }
+            frame.drawCharacterScenery()
+            if let starportBackdrop {
+                frame.draw(starportBackdrop)
+                drawStarportSentinelMotion(canvas: canvas, ctx: context)
+            }
             canvas.restore()
         }
         if fullMap && stage.navSlot.isVisible {
@@ -73,14 +78,17 @@ extension DownloadedVectorTheme {
             for op in background { frame.draw(op) }
             canvas.restore()
         }
+        drawVectorThemeAtmosphere(id: id, canvas: canvas, context: context)
         canvas.clipOutKeepouts()
         if schema == 2 { canvas.drawNOSBackdrop() }
         canvas.save()
         canvas.translate(dx: left, dy: work.y - 48 * sy)
         canvas.scale(sx: sx, sy: sy)
-        for op in layers.dropFirst(mapFeather == nil ? 0 : 1) where !frame.isCharacterScenery(op) {
+        let sceneryCount = mapFeather != nil || starportBackdrop != nil ? 1 : 0
+        for op in layers.dropFirst(sceneryCount) where !frame.isCharacterScenery(op) {
             frame.draw(op)
         }
+        drawVectorThemeAnimation(id: id, canvas: canvas, context: context, darkMap: darkMap)
         frame.drawCharacterSpeedHistory()
         frame.drawCharacterIndicators()
         if id == "gearshift", context.fx.loadHoldFrac > 0.04 {
@@ -106,6 +114,13 @@ extension DownloadedVectorTheme {
         } else if navigation && navigationFrame == nil {
             drawNavViewportWidget(canvas: canvas, slot: stage.navSlot, slideOffsetX: stage.navSlideOffsetX)
         }
+    }
+
+    private func starportBackground(id: String) -> Operation? {
+        guard id == "starport-sentinel", schema == 3, let first = layers.first,
+              case let .spriteCycle(sprite) = first, sprite.frameCount == 1,
+              sprite.rect == CGRect(x: 0, y: 0, width: 848, height: 480) else { return nil }
+        return first
     }
 }
 
@@ -134,6 +149,10 @@ private struct DrawFrame {
     let scaleX: Double
     let fullMap: Bool
     let darkMap: Bool
+
+    private var usesMechanicalPowerDial: Bool {
+        themeID == "studio4580012345" || themeID == "papaya720"
+    }
 
     private var isCharacterTheme: Bool {
         themeID == "bigfish" || themeID == "claudenoble" || themeID == "hajimiao"
@@ -169,18 +188,36 @@ private struct DrawFrame {
         case let .circle(x, y, radius, color):
             canvas.fillCircle(cx: x, cy: y, radius: radius, color: color.ink)
         case let .line(x1, y1, x2, y2, width, color, modifier):
+            if isCharacterTheme, modifier?.signal == .drive { return }
             canvas.drawLine(x1: x1, y1: y1, x2: x2, y2: y2, color: ink(color, modifier: modifier), width: width)
         case let .text(text, style):
             drawText(text, x: style.x, y: style.y, size: style.size, color: style.color.ink,
                      align: style.align.textAlignment, skew: style.skew)
         case let .value(key, style, width, scale, padding, navYOffset):
-            if themeID == "gearshift", key == .vehicleGear {
-                drawGearshiftGear(x: style.x, y: style.y)
-                return
+            if key == .vehicleGear {
+                if themeID == "gearshift" {
+                    drawGearshiftGear(x: style.x, y: style.y)
+                    return
+                }
+                if themeID == "papaya720" {
+                    let height = style.size * 1.76
+                    let badgeWidth = width + 9
+                    drawMotoGearBadge(canvas: canvas, badgeX: style.x - (badgeWidth + height * 0.165) * 0.5,
+                                      badgeY: style.y - height * 0.5, badgeW: badgeWidth, badgeH: height,
+                                      compact: true, ctx: context)
+                    return
+                }
             }
             guard let value = value(for: key) else { return }
             let fit = width > 0 ? min(style.size, width / (Double(value.count) * scale + padding)) : style.size
             let y = style.y + (navYOffset ?? 0) * stage.navMixEase
+            if themeID == "gearshift", key == .speedKph {
+                let phase = dClamp(context.fx.vectorGearTransitionElapsed / 1.18, 0, 1)
+                let opacity = 1 - min(1, phase * 10) * pow(1 - phase, 1.3)
+                drawText(value, x: style.x, y: y, size: fit, color: withAlpha(style.color.ink, opacity),
+                         align: style.align.textAlignment, skew: style.skew)
+                return
+            }
             if themeID == "aurorachord", key == .speedKph {
                 canvas.drawGradientText(text: value, x: style.x, y: y, size: fit,
                     colors: [rgba(254, 255, 255), rgba(221, 246, 255), rgba(142, 205, 236)],
@@ -206,18 +243,40 @@ private struct DrawFrame {
             drawPower(x: x, y: y, size: size, color: color.ink, skew: skew)
         case let .needle(x, y, radius, start, sweep, span, width, color):
             let s = context.s
-            let fraction = s.vehiclePowerWatts.map { max(0, $0).truncatingRemainder(dividingBy: span) / span }
-                ?? min(1, abs(s.longitudinalG))
+            let fraction = usesMechanicalPowerDial ? context.fx.powerDialNeedleFrac
+                : (s.vehiclePowerWatts.map { max(0, $0).truncatingRemainder(dividingBy: span) / span }
+                    ?? min(1, abs(s.longitudinalG)))
             let angle = (start + sweep * fraction) * Double.pi / 180
-            canvas.drawLine(x1: x, y1: y, x2: x + radius * cos(angle), y2: y + radius * sin(angle),
-                            color: color.ink, width: width, cap: .round)
+            let dx = cos(angle), dy = sin(angle)
+            if themeID == "papaya720" {
+                let blade = DashPath()
+                let heel = radius * 62 / 99, shoulder = radius * 67 / 99, halfWidth = width / 2
+                blade.moveTo(x + dx * radius, y + dy * radius)
+                blade.lineTo(x + dx * shoulder - dy * halfWidth, y + dy * shoulder + dx * halfWidth)
+                blade.lineTo(x + dx * heel, y + dy * heel)
+                blade.lineTo(x + dx * shoulder + dy * halfWidth, y + dy * shoulder - dx * halfWidth)
+                blade.close()
+                canvas.fillPath(path: blade, color: color.ink)
+                let highlightStart = radius * 68 / 99, highlightEnd = radius * 97 / 99
+                canvas.drawLine(x1: x + dx * highlightStart, y1: y + dy * highlightStart,
+                                x2: x + dx * highlightEnd, y2: y + dy * highlightEnd,
+                                color: rgba(255, 230, 174), width: width / 5.4, cap: .round)
+            } else {
+                canvas.drawLine(x1: x, y1: y, x2: x + radius * dx, y2: y + radius * dy,
+                                color: color.ink, width: width, cap: .round)
+            }
         case let .spriteCycle(sprite):
-            if let band = sprite.speedBand, !band.contains(validSpeed ? context.s.speedKmh : 0) { return }
+            let opacity = spriteOpacity(band: sprite.speedBand)
+            guard opacity > 0.005 else { return }
             let elapsed = context.now
             guard elapsed.isFinite, elapsed >= 0 else { return }
             let phase = elapsed.truncatingRemainder(dividingBy: Double(sprite.frameCount) / sprite.fps)
             let index = min(sprite.frameCount - 1, Int(phase * sprite.fps))
-            if let image = sprite.frame(at: index) { canvas.drawThemeFrame(image, in: sprite.rect) }
+            if let image = sprite.frame(at: index) {
+                let lean = sprite.speedBand != nil && isCharacterTheme
+                    ? (context.fx.loadOutFrac - context.fx.loadRegenFrac) * 3.5 : 0
+                canvas.drawThemeFrame(image, in: sprite.rect.offsetBy(dx: lean, dy: 0), opacity: opacity)
+            }
         case let .pathCycle(frames, fps, color):
             let elapsed = context.now
             guard elapsed.isFinite, elapsed >= 0 else { return }
@@ -234,6 +293,10 @@ private struct DrawFrame {
             }
             canvas.restore()
         case let .tires(box, color):
+            if themeID == "papaya720" {
+                drawPapayaWheelGauge(canvas: canvas, box: box.dashRect, ctx: context)
+                return
+            }
             let accent = fullMap ? rgba(60, 135, 255) : color.ink
             let textInk = fullMap && !darkMap ? color.ink : rgba(247, 249, 253)
             let detailInk = fullMap && !darkMap ? color.ink : rgba(193, 208, 229)
@@ -366,15 +429,22 @@ private struct DrawFrame {
             guard let gear = s.gearRaw else { return nil }
             let labels = ["A", "E", "D", "S", "4", "X1", "X2"]
             return gear < labels.count ? labels[gear] : "G\(gear)"
-        case .averageKph: return fmt1(s.avgSpeedKmh) + " km/h"
+        case .averageKph: return themeID == "papaya720" ? fmt0(s.avgSpeedKmh) : fmt1(s.avgSpeedKmh) + " km/h"
         case .virtualPowerGear:
+            if usesMechanicalPowerDial {
+                if s.vehiclePowerWatts != nil {
+                    return context.fx.powerDialRegenActive ? "REG" : String(context.fx.virtualPowerGear)
+                }
+                let g = context.fx.powerDialGSmooth
+                return fmtSigned2(abs(g) < 0.005 ? 0 : g) + "G"
+            }
             return s.vehiclePowerWatts.map { $0 < 0 ? "REG" : fmt0(floor($0 / 1000) + 1) }
                 ?? String(format: "%+.2f G", s.longitudinalG)
         case .peak, .peakKm:
             let peak = validSpeed ? max(s.speedKmh, s.maxSpeedKmh) : s.maxSpeedKmh
             let number = peak > 0 || validSpeed ? fmt1(peak) : "--"
             return key == .peakKm ? number + " km/h" : number
-        case .distance: return fmt1(s.tripDistanceKm) + " km"
+        case .distance: return fmt1(s.tripDistanceKm) + (themeID == "papaya720" ? "" : " km")
         case .voltage: return context.battery.voltageText
         case .loadLabel: return context.fx.powerMix > 0.5 ? "功率" : "纵向 G"
         case .powerSign: return splitLoad.sign
@@ -409,6 +479,11 @@ private struct DrawFrame {
         let tires = context.s.tires
         let alert: Int
         switch key {
+        case .virtualPowerGear where usesMechanicalPowerDial:
+            if context.fx.powerDialRegenActive || (context.s.vehiclePowerWatts == nil && context.fx.powerDialGSmooth < -0.03) {
+                return rgba(182, 248, 212)
+            }
+            return fallback
         case .frontPressure:
             guard let pressure = tires.frontPressureBar else { return fallback }
             alert = StockTires.alertLevel(pressureBar: pressure, temperatureC: tires.frontTemperatureC)
@@ -426,6 +501,128 @@ private struct DrawFrame {
         case 1: return rgba(255, 180, 85)
         default: return fallback
         }
+    }
+
+    private func spriteOpacity(band: Range<Double>?) -> Double {
+        guard let band else { return 1 }
+        if isCharacterTheme {
+            if band == 0..<25 { return context.fx.characterWeights[0] }
+            if band == 25..<50 { return context.fx.characterWeights[1] }
+            if band.lowerBound == 50 && band.upperBound >= 300 { return context.fx.characterWeights[2] }
+        }
+        return band.contains(validSpeed ? context.s.speedKmh : 0) ? 1 : 0
+    }
+
+    func drawCharacterScenery() {
+        guard isCharacterTheme else { return }
+        let time = context.now
+        guard time.isFinite else { return }
+        let ink = characterInk
+        drawCharacterHalo(time: time)
+        let count = themeID == "bigfish" ? 18 : 14
+        for index in 0..<count {
+            let seed = hashUnit(index, 389)
+            let rate = 0.25 + 0.50 * hashUnit(index, 461)
+            let age = (hashUnit(index, 271) + time * 0.05 * rate).truncatingRemainder(dividingBy: 1)
+            let x = hashUnit(index, 131) * 848 + sin(time * 1.8 + Double(index) * 1.3) * 8
+            let y = (themeID == "claudenoble" ? age : 1 - age) * 500 - 10
+            let dim = y > 420 ? 0.18 : 1.0
+            let radius = 3 + 6 * seed
+            let color = withAlpha(index.isMultiple(of: 2) ? ink.glow : ink.warmth, (0.22 + 0.30 * seed) * dim)
+            if themeID == "bigfish" {
+                canvas.drawArc(cx: x, cy: y, radius: radius, startDeg: 0, endDeg: 360,
+                               color: color, lineWidth: 1.2, cap: .round)
+                canvas.fillCircle(cx: x - radius * 0.34, cy: y - radius * 0.34, radius: radius * 0.18,
+                                  color: withAlpha(ink.top, 0.36 * dim))
+                continue
+            }
+            let path = DashPath()
+            if themeID == "hajimiao" {
+                path.moveTo(x, y + 0.84 * radius)
+                path.quadTo(x - 1.24 * radius, y + 0.08 * radius, x - 0.90 * radius, y - 0.56 * radius)
+                path.quadTo(x - 0.54 * radius, y - 1.04 * radius, x, y - 0.34 * radius)
+                path.quadTo(x + 0.54 * radius, y - 1.04 * radius, x + 0.90 * radius, y - 0.56 * radius)
+                path.quadTo(x + 1.24 * radius, y + 0.08 * radius, x, y + 0.84 * radius)
+                canvas.strokePath(path: path, color: color, lineWidth: 1.2, cap: .round, join: .round, dash: nil)
+            } else {
+                let angle = time * (0.8 + seed) + Double(index)
+                let dx = radius * cos(angle), dy = radius * sin(angle)
+                path.moveTo(x - dx, y - dy)
+                path.quadTo(x - 0.52 * dy, y + 0.52 * dx, x + dx, y + dy)
+                path.quadTo(x + 0.52 * dy, y - 0.52 * dx, x - dx, y - dy)
+                path.close()
+                canvas.fillPath(path: path, color: color)
+            }
+        }
+        for index in 0..<20 {
+            let x = (0.03 + 0.94 * hashUnit(index, 503)) * 848
+            let y = (0.03 + 0.92 * hashUnit(index, 607)) * 480
+            let pulse = 0.35 + 0.65 * (0.5 + 0.5 * sin(time * (2.1 + 2.2 * hashUnit(index, 709)) + Double(index) * 1.7))
+            let radius = (2.5 + 4.8 * hashUnit(index, 809)) * (0.72 + 0.38 * pulse)
+            let path = DashPath()
+            path.moveTo(x, y - radius)
+            path.quadTo(x + radius * 0.16, y - radius * 0.16, x + radius, y)
+            path.quadTo(x + radius * 0.16, y + radius * 0.16, x, y + radius)
+            path.quadTo(x - radius * 0.16, y + radius * 0.16, x - radius, y)
+            path.quadTo(x - radius * 0.16, y - radius * 0.16, x, y - radius)
+            path.close()
+            canvas.fillPath(path: path, color: withAlpha(ink.warmth, (0.26 + 0.52 * pulse) * (y > 420 ? 0.18 : 1)))
+        }
+    }
+
+    private func drawCharacterHalo(time: Double) {
+        let ink = characterInk
+        let intensity = 0.4 + 0.6 * context.fx.characterWeights[2]
+        let angle = (time * (themeID == "hajimiao" ? -18.3 : 15.5)).truncatingRemainder(dividingBy: 360)
+        let haloRadius = themeID == "claudenoble" ? 125.0 : 122.0
+        let pulse = 0.5 + 0.5 * sin(time * 2.4)
+        for offset in [0.0, 180.0] {
+            canvas.drawArc(cx: 479, cy: 182, radius: haloRadius, startDeg: angle + offset,
+                           endDeg: angle + offset + 52, color: withAlpha(ink.glow, (0.16 + 0.23 * pulse) * intensity),
+                           lineWidth: 2, cap: .round)
+        }
+        for index in 0..<8 {
+            let a = (angle + Double(index) * 45) * Double.pi / 180
+            let x = 479 + haloRadius * cos(a), y = 182 + haloRadius * sin(a)
+            canvas.fillCircle(cx: x, cy: y, radius: index.isMultiple(of: 2) ? 2.7 : 1.7,
+                              color: withAlpha(ink.warmth, (0.21 + 0.36 * pulse) * intensity))
+        }
+    }
+
+    private func drawCharacterLoadArc() {
+        let fx = context.fx
+        let ink = characterInk
+        let start = 148.0, span = 244.0
+        let radius = 88.0
+        let mint = rgba(99, 242, 196)
+        let brake = rgba(255, 119, 128)
+        func arc(_ r: Double, _ from: Double, _ to: Double, _ color: DashColor, _ width: Double) {
+            canvas.drawArc(cx: 185, cy: 233, radius: r, startDeg: from, endDeg: to,
+                           color: color, lineWidth: width, cap: .round)
+        }
+        arc(radius, start, start + span, withAlpha(ink.mist, 0.16), 3.2)
+        let power = dClamp(fx.powerMix, 0, 1)
+        if power > 0.02 {
+            let isRegen = fx.loadRegenFrac > 0.02
+            let load = isRegen ? fx.loadRegenFrac * 0.78 : fx.loadOutFrac
+            if load > 0.02 {
+                let color = isRegen ? mint : mixColor(ink.warmth, brake, fx.redlineGlow)
+                arc(radius, start, start + span * load, withAlpha(color, 0.90 * power), 4.2)
+            }
+        }
+        if power < 0.98 {
+            let load = max(fx.loadOutFrac, fx.loadRegenFrac)
+            if load > 0.02 {
+                let center = start + span / 2
+                let length = span * 0.46 * load
+                let isBraking = fx.loadRegenFrac > fx.loadOutFrac
+                arc(radius, isBraking ? center - length : center, isBraking ? center : center + length,
+                    withAlpha(isBraking ? brake : mint, 0.92 * (1 - power)), 4.2)
+            }
+        }
+        let rotation = (context.now * 34).truncatingRemainder(dividingBy: 360)
+        arc(radius * 0.88, rotation, rotation + 54, withAlpha(ink.mist, 0.34), 1.4)
+        arc(radius * 0.88, rotation + 180, rotation + 234, withAlpha(ink.glow, 0.34), 1.4)
     }
 
     func drawCharacterIndicators() {
@@ -459,9 +656,8 @@ private struct DrawFrame {
         case "hajimiao": zones = [rgba(168, 98, 255), rgba(98, 214, 255), rgba(255, 214, 102)]
         default: zones = [rgba(56, 165, 255), rgba(129, 140, 248), rgba(255, 214, 102)]
         }
-        let peak = context.s.vehiclePowerWatts.map { $0 >= 2200 || context.fx.loadOutFrac >= 0.84 }
-            ?? (context.s.longitudinalG >= 0.35)
-        let active = speed >= 50 || peak ? 2 : (speed >= 25 ? 1 : 0)
+        drawCharacterLoadArc()
+        let active = context.fx.characterTier - 1
         let left = 83.0, width = 208.0, top = 405.0, height = 7.0, gap = 4.0
         let segmentWidth = (width - 2 * gap) / 3
         for (index, color) in zones.enumerated() {
@@ -484,9 +680,7 @@ private struct DrawFrame {
                                 color: rgba(13, 15, 28, 0.38), width: 1)
             }
         }
-        let speedPosition = dClamp(speed / 75, 0, 1)
-        let position = active == 2 && speed < 50 ? max(speedPosition, 0.70 + 0.30 * context.fx.loadOutFrac) : speedPosition
-        let x = left + dClamp(position, 0, 1) * width
+        let x = left + context.fx.characterSliderPos * width
         let y = top + height / 2
         canvas.drawRadialGlow(cx: x, cy: y, radius: 17,
                               innerColor: withAlpha(zones[active], 0.88), outerColor: withAlpha(zones[active], 0))
@@ -600,6 +794,11 @@ private struct DrawFrame {
     }
 
     private func drawPower(x: Double, y: Double, size: Double, color: DashColor, skew: Double) {
+        if usesMechanicalPowerDial {
+            let units = context.s.vehiclePowerWatts == nil ? "×0.1 G" : "×100 W"
+            drawText(units, x: themeID == "papaya720" ? x : x + 11, y: y, size: size, color: color, skew: skew)
+            return
+        }
         let mix = context.fx.powerMix
         if mix > 0.01 {
             let watts = context.s.vehiclePowerWatts ?? context.fx.lastValidPowerWatts
@@ -650,16 +849,7 @@ private struct DrawFrame {
 
     private func drawGearshiftGear(x: Double, y: Double) {
         guard let gear = gearshiftGear else { return }
-        let modes: [Int: (short: String, title: String, accent: DashColor, slot: Int)] = [
-            0: ("A", "ASSIST", rgba(87, 172, 234), 0),
-            1: ("E", "ECO", rgba(90, 231, 173), 1),
-            2: ("D", "DRIVE", rgba(84, 185, 255), 2),
-            3: ("S", "SPORT", rgba(253, 74, 41), 3),
-            4: ("4", "TURBO", rgba(248, 38, 102), 3),
-            5: ("X1", "CUSTOM X1", rgba(246, 150, 47), 4),
-            6: ("X2", "CUSTOM X2", rgba(202, 121, 255), 5)
-        ]
-        guard let mode = modes[gear] else {
+        guard let mode = gearshiftMode(gear) else {
             drawText("GEAR \(gear)", x: x + 24, y: y, size: 13,
                      color: rgba(173, 155, 150), align: .right, skew: 0)
             return

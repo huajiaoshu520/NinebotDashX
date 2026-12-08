@@ -214,6 +214,42 @@ private fun drawDotsMetric(canvas: DashCanvas, m: DashScaleMetrics, cx: Double, 
     }
 }
 
+// Keep the whole number-and-unit group on the speed axis as the digits change.
+private fun drawDotsCenteredLoadValue(canvas: DashCanvas, cx: Double, cy: Double, m: DashScaleMetrics, value: String, unit: String, valueSize: Double, valueWidth: Double, unitWidth: Double, color: DashColor, glow: DashColor, unitColor: DashColor, opacity: Double, kern: Double) {
+    val gap = mPx(m, 6.5)
+    val anchorX = cx + (valueWidth - gap - unitWidth) * 0.5
+    canvas.drawText(text = value, x = anchorX, y = cy, size = valueSize, weight = DashFontWeight.HEAVY, color = withAlpha(color, opacity), align = DashTextAlign.RIGHT, monoDigits = true, glowColor = glow, kern = kern)
+    canvas.drawText(text = unit, x = anchorX + gap, y = cy + valueSize * 0.16, size = mSp(m, 19.0), weight = DashFontWeight.BOLD, color = withAlpha(unitColor, opacity), align = DashTextAlign.LEFT)
+}
+
+private fun drawDotsCenteredLoad(canvas: DashCanvas, cx: Double, cy: Double, ctx: DashThemeContext, pal: DashThemePalette) {
+    val m = ctx.metrics
+    val powerMix = dClamp(ctx.fx.powerMix, 0.0, 1.0)
+    val gMix = 1.0 - powerMix
+    val regenerating = ctx.fx.loadRegenFrac > 0.02 && ctx.fx.loadRegenFrac >= ctx.fx.loadOutFrac
+    val fill = if (regenerating) ctx.fx.loadRegenFrac else ctx.fx.loadOutFrac
+    val heat = if (regenerating) 0.0 else dClamp((fill - 0.72) / 0.28, 0.0, 1.0)
+    val unitSize = mSp(m, 19.0)
+    if (powerMix > 0.02) {
+        val watts = ctx.s.vehiclePowerWatts ?: ctx.fx.lastValidPowerWatts
+        val reading = splitPowerValue(watts, percentage = ctx.s.powerDisplay, compact = false)
+        val count = strLen(reading.value)
+        val valueSize = mSp(m,if (count >= 4) 48.0 else 52.0)
+        val warm = mixColor(pal.textPrimary, pal.accentWarn, dClamp((fill - 0.48) / 0.30, 0.0, 1.0))
+        val color = if (watts < -40.0) lightenColor(pal.accentRegen, 0.22) else mixColor(warm, pal.accentDanger, heat)
+        val glow = if (watts < -40.0) pal.accentRegen else mixColor(pal.accentPrimary, pal.accentDanger, heat)
+        drawDotsCenteredLoadValue(canvas = canvas, cx = cx, cy = cy, m = m, value = reading.value, unit = reading.unit, valueSize = valueSize, valueWidth = toDouble(count) * valueSize * 0.58, unitWidth = toDouble(strLen(reading.unit)) * unitSize * 0.90, color = color, glow = withAlpha(glow, 0.38 * powerMix), unitColor = pal.textSecondary, opacity = powerMix, kern = -1.0)
+    }
+    if (gMix > 0.02) {
+        val g = ctx.s.longitudinalG
+        val value = if (dAbs(g) < 0.03) "0.00" else fmtSigned2(g)
+        val color = if (g < -0.04) lightenColor(pal.accentDanger, 0.20) else mixColor(pal.textPrimary, pal.accentWarn, dClamp((fill - 0.5) / 0.5, 0.0, 1.0))
+        val glow = if (g < -0.04) pal.accentDanger else pal.accentPrimary
+        val valueSize = mSp(m, 46.0)
+        drawDotsCenteredLoadValue(canvas = canvas, cx = cx, cy = cy, m = m, value = value, unit = "G", valueSize = valueSize, valueWidth = (toDouble(strLen(value) - 1) * 0.58 + 0.28) * valueSize, unitWidth = unitSize * 0.74, color = color, glow = withAlpha(glow, 0.36 * gMix), unitColor = pal.textSecondary, opacity = gMix, kern = -0.8)
+    }
+}
+
 fun drawLightDotsTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: ReactiveThemeState, s: TelemetrySnapshot) {
     val ctx = beginReactiveThemeFrame( themeKey = "lightdots", canvas = canvas, state = reactiveFX, powerFX = powerFX, s = s )
     val pal = makeDotsPalette()
@@ -274,7 +310,7 @@ fun drawLightDotsTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: Re
     // Shared motor power (integer W) <-> longitudinal G readout.
     val loadRect = stage.midLoadSlot.rect
     drawNOSTrack(canvas = canvas, ctx = ctx, x1 = loadRect.minX + mWx(m, 30.0), y1 = loadRect.midY + mHy(m, 14.0), x2 = loadRect.minX + mWx(m, 136.0), y2 = loadRect.midY + mHy(m, 14.0), labelX = loadRect.minX + mWx(m, 83.0), labelY = loadRect.midY - mHy(m, 2.0))
-    drawSharedLoadReadoutWidget(canvas = canvas, slot = stage.midLoadSlot, ctx = ctx, pal = pal, skew = 0.0, showSubtitle = false)
+    drawDotsCenteredLoad(canvas = canvas, cx = cx, cy = loadRect.midY, ctx = ctx, pal = pal)
 
     // Bottom row: clock, voltage, trip, battery, range, with compact frameless tire pressure above.
     val bx0 = stage.lowerLeftSlot.rect.minX

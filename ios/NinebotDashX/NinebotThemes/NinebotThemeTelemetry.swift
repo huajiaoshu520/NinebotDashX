@@ -22,6 +22,10 @@ struct NinebotThemeTelemetry: Equatable {
     let headingDegrees: Double
     let gpsAccuracyMeters: Double
     let hasGPSFix: Bool
+    let weatherCondition: String
+    let weatherTemperatureC: Double?
+    let weatherAlertText: String
+    let weatherAlertAge: Double?
     let longitudinalG: Double
     let telemetrySource: NinebotThemeSpeedSource
     let vehiclePowerWatts: Double?
@@ -35,6 +39,7 @@ struct NinebotThemeTelemetry: Equatable {
     let vehicleRangeKm: Double?
     let vehicleMainPowerOn: Bool?
     let bleConnected: Bool
+    let dashboardConnected: Bool
     let batteryLevel: Double
     let speedHistory: [Double]
     let timestamp: Date
@@ -67,6 +72,10 @@ struct NinebotThemeTelemetry: Equatable {
         headingDegrees = snapshot.headingDegrees.isFinite ? snapshot.headingDegrees : 0
         gpsAccuracyMeters = mapAccuracy.flatMap { $0.isFinite ? $0 : nil } ?? -1
         hasGPSFix = snapshot.hasGPSFix
+        weatherCondition = snapshot.weatherCondition
+        weatherTemperatureC = snapshot.weatherTemperatureC.flatMap { $0.isFinite ? $0 : nil }
+        weatherAlertText = snapshot.weatherAlertText
+        weatherAlertAge = snapshot.weatherAlertAge.flatMap { $0.isFinite ? $0 : nil }
         longitudinalG = snapshot.longitudinalG.isFinite ? snapshot.longitudinalG : 0
         isSimulated = snapshot.isSimulated
         switch snapshot.speedSource {
@@ -96,6 +105,7 @@ struct NinebotThemeTelemetry: Equatable {
         vehicleRangeKm = snapshot.vehicleRangeKm.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
         vehicleMainPowerOn = snapshot.bleConnected ? true : nil
         bleConnected = snapshot.bleConnected
+        dashboardConnected = snapshot.dashboardConnected
         batteryLevel = snapshot.phonePercent.map { Double(min(100, max(0, $0))) / 100 } ?? -1
         speedHistory = snapshot.speedHistory.map { $0.isFinite ? $0 : 0 }
         timestamp = snapshot.timestamp

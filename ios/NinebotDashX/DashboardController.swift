@@ -816,9 +816,14 @@ final class DashboardController: ObservableObject {
         }
 
         let uptime = ProcessInfo.processInfo.systemUptime
+        let showsGear = if let downloaded = selectedDownloadedTheme {
+            downloaded.id == "gearshift" || downloaded.id == "papaya720"
+        } else {
+            theme == .bmwSport
+        }
         let stock = vehicle.pollStockTelemetry(at: uptime, includeSpeed: speedMode != .gps,
                                                fastSpeed: speedMode != .gps && !demoMode,
-                                               includeGear: selectedDownloadedTheme?.id == "gearshift" && !demoMode,
+                                               includeGear: showsGear && !demoMode,
                                                canSyncStatusTheme: streaming && !waitingForPower && streamer.state == .streaming,
                                                brakingSince: nil,
                                                speedLifetime: speedMode == .hybrid ? speedRules.hybridWheelLifetimeSeconds : StockVehicleField.speed.lifetime)
@@ -855,6 +860,10 @@ final class DashboardController: ObservableObject {
         let phoneLevel = UIDevice.current.batteryLevel
         s.phonePercent = phoneLevel >= 0 ? Int((phoneLevel * 100).rounded()) : nil
         s.timestamp = now
+        rideNavigation.applyChromaWeather(to: &s,
+            active: !demoMode && fusion.locationReady && selectedDownloadedTheme?.id == "chromaflux",
+            canRefresh: UIApplication.shared.applicationState == .active && (canPreview || streaming || localCarPlayActive),
+            now: now, uptime: uptime)
 
         if !s.bleConnected || demoMode {
             factoryNitroSeen = false

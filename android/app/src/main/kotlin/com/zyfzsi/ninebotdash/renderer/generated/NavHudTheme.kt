@@ -347,7 +347,7 @@ private fun drawAeroWingSanctuaries(canvas: DashCanvas, stage: ResponsiveStage, 
     // === LEFT WING: Trip & Max Speed stay visible, with compact frameless Priority TPMS right below! ===
     val tripSlot = formatSingleMetric(kind = MetricKind.TRIP_DISTANCE, ctx = ctx, pal = pal)
     val maxSlot = formatSingleMetric(kind = MetricKind.MAX_SPEED, ctx = ctx, pal = pal)
-    val tm = tireVisibility(ctx)
+    val tm = ctx.fx.tireMix
 
     canvas.drawText(text = tripSlot.label, x = leftR.minX, y = labelY, size = mSp(m, 13.5), weight = DashFontWeight.BOLD, color = pal.textMuted, align = DashTextAlign.LEFT)
     canvas.drawText(text = tripSlot.value, x = leftR.minX, y = valueY, size = mSp(m, 28.0), weight = DashFontWeight.HEAVY, color = pal.textPrimary, align = DashTextAlign.LEFT, monoDigits = true, skew = 0.05)
@@ -360,7 +360,7 @@ private fun drawAeroWingSanctuaries(canvas: DashCanvas, stage: ResponsiveStage, 
 
     if (tm > 0.02) {
         val tpRect = DashRect( x = leftR.minX, y = valueY + mHy(m, 15.0), width = dMax(leftR.width * 0.94, mWx(m, 214.0)), height = mHy(m, 22.0) )
-        drawTirePressureWidget(canvas = canvas, rect = tpRect, ctx = ctx, pal = pal)
+        drawTirePressureWidget(canvas = canvas, rect = tpRect, ctx = ctx, pal = pal, animated = true)
     }
 
     val src = sourceIndicator(s = ctx.s, darkStyle = true)

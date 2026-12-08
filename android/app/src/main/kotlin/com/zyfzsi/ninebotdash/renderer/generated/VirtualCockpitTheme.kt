@@ -378,6 +378,9 @@ private fun drawCockpitMainDial(canvas: DashCanvas, cx: Double, cy: Double, oute
         if (fx.loadRegenFrac > 0.04) {
             modeText = if (fx.powerMix >= 0.5) "动能回收" else "减速制动"
             modeCol = if (fx.powerMix >= 0.5) pal.accentRegen else pal.accentDanger
+        } else if (fx.redlineGlow > 0.30) {
+            modeText = "全速爆发"
+            modeCol = pal.accentDanger
         } else if (s.speedKmh > 1.5) {
             modeText = "巡航模式"
             modeCol = pal.textSecondary
@@ -418,7 +421,7 @@ private fun drawCockpitLowerStacks(canvas: DashCanvas, mainCx: Double, mainOuter
 
     // === LOWER LEFT STACK ===
     // Spec v3.2: Max/Avg Speed (Row 1) & Trip Distance (Row 2) stay visible, while compact frameless TPMS occupies Row 3!
-    val tm = tireVisibility(ctx)
+    val tm = ctx.fx.tireMix
     val hm = 1.0 - tm
     val tripKm = dMax(0.0, s.tripDistanceKm)
 
@@ -437,7 +440,7 @@ private fun drawCockpitLowerStacks(canvas: DashCanvas, mainCx: Double, mainOuter
 
     if (tm > 0.02) {
         val tpRect = DashRect(x = lMinX, y = div2Y + mHy(m, 4.0), width = lMaxX - lMinX, height = dMax(24.0, stackBot - div2Y - mHy(m, 4.0)))
-        drawTirePressureWidget(canvas = canvas, rect = tpRect, ctx = ctx, pal = pal)
+        drawTirePressureWidget(canvas = canvas, rect = tpRect, ctx = ctx, pal = pal, animated = true)
     }
 
     if (hm > 0.02) {

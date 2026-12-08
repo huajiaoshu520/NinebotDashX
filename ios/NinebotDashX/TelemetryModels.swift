@@ -194,6 +194,11 @@ struct TelemetrySnapshot {
     var tripDurationSec: Double = 0
     var altitudeMeters: Double?
     var headingDegrees: Double = 0
+    var weatherCondition = ""
+    var weatherTemperatureC: Double?
+    var weatherAlertText = ""
+    /// Seconds since the current alert first appeared. A missing age suppresses the banner.
+    var weatherAlertAge: Double?
     var longitudinalG: Double = 0
     var leanAngleDeg: Double = 0
     var hasGPSFix: Bool = false

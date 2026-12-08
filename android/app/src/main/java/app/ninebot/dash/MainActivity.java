@@ -157,7 +157,7 @@ public final class MainActivity extends Activity {
             ? storeTheme.getTheme().isAnimated()
             : GeneratedDashboardThemeRegistry.isContinuousDynamic(nativeRenderer == null ? theme : nativeRenderer);
         boolean animatedPreview=demo.isChecked()||RideService.active
-            || animatedTheme
+            || animatedTheme || "firefly".equals(theme)
             || MotionWallpaper.ORDINARY.isAnimating(prefs.getString(WallpaperMedia.preferenceKey(theme, false), ""));
         ui.postDelayed(this,!warpTunnel && animatedPreview?66:125);
     }};

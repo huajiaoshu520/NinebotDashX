@@ -8,12 +8,12 @@ from math import cos, pi, sin, sqrt
 from pathlib import Path
 import tempfile
 
-from .export_asuka_art import export, write_atlas
+from .export_asuka_art import ATLAS_COLUMNS, ATLAS_FPS, ATLAS_FRAMES, ATLAS_ROWS, export, write_atlas
 from .export_dash_v3_theme import caption, linear, polygon, value
 from .theme_store import MAX_VECTOR_BYTES, encode, validate_bundle
 
 
-REVISION = "b0044cc011259a944f7d490f93c77542aedfb5b4"
+REVISION = "2de45ec838c373c1806227d4888041cf60fc8836"
 
 
 def build(source, modified):
@@ -49,7 +49,7 @@ def build(source, modified):
         points = [(422 + radius*cos(pi * (i + .5) / 4), 227 + radius*sin(pi * (i + .5) / 4))
                   for i in range(8)]
         background.append(["stroke", polygon(paths, points), ink, width])
-    layers = [["spriteCycle", [247, 51, 350, 360], 4, 4, 16, 6, sprite]]
+    layers = [["spriteCycle", [247, 51, 350, 360], ATLAS_COLUMNS, ATLAS_ROWS, ATLAS_FRAMES, ATLAS_FPS, sprite]]
     for index in range(24):
         x = 22 + 12.1 * index
         path = polygon(paths, [(x + 7, 66), (x + 18, 66), (x + 10, 85), (x, 85)])
@@ -89,7 +89,7 @@ def build(source, modified):
 
 
 def compile_asuka(source: bytes, modified: str) -> dict:
-    if sha256(source).hexdigest() != "e60b4f53547c883948bffbc6ab5ba5aaa9de1328fb5117b1fa63878e2000e53d":
+    if sha256(source).hexdigest() != "41ecf53912e7948607babb0f09997a18f75ead4fdfdaca8a2f9519c82eb01983":
         raise ValueError("upstream Asuka source changed; review the cockpit conversion")
     return validate_bundle(build(source.decode(), modified), "asuka")
 

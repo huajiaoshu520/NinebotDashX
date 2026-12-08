@@ -94,6 +94,141 @@ for model in DashboardScreenModel.allCases {
             sample.stockVehicle.gearFlash = 0.4
         }
         try save(renderer.renderPreviewImage(snapshot: sample, theme: .sport, downloaded: theme), name: "store-\(theme.id)")
+
+        if theme.id == "chromaflux" {
+            sample.batteryPercent = 86
+            sample.batteryVoltage = 79.4
+            sample.vehicleRangeKm = 55
+            for (name, condition, temperature) in [("sun", "晴", 24.0), ("rain", "小雨", 18.0), ("snow", "小雪", -2.0), ("storm", "雷阵雨", 18.0)] {
+                sample.weatherCondition = condition
+                sample.weatherTemperatureC = temperature
+                if name == "rain" {
+                    sample.weatherAlertText = "模拟 · 降雨提醒"
+                    sample.weatherAlertAge = 1
+                } else {
+                    sample.weatherAlertText = ""
+                    sample.weatherAlertAge = nil
+                }
+                sample.timestamp = sample.timestamp.addingTimeInterval(0.12)
+                try save(renderer.renderPreviewImage(snapshot: sample, theme: .sport, downloaded: theme),
+                         name: "store-chromaflux-weather-\(name)")
+                if name == "rain" {
+                    sample.timestamp = sample.timestamp.addingTimeInterval(0.12)
+                    try save(renderer.renderPreviewImage(snapshot: sample, theme: .sport, downloaded: theme),
+                             name: "store-chromaflux-weather-rain-next")
+                    sample.weatherAlertAge = 12
+                    try save(renderer.renderPreviewImage(snapshot: sample, theme: .sport, downloaded: theme),
+                             name: "store-chromaflux-weather-rain-alert-expired")
+                }
+            }
+        }
+        if theme.id == "papaya720" {
+            sample.speedKph = 52
+            sample.speedSource = .bluetooth
+            sample.bleConnected = true
+            sample.vehiclePowerWatts = 1295
+            sample.stockVehicle.gearRaw = 3
+            sample.stockVehicle.tires = .example
+            sample.batteryPercent = 86
+            sample.batteryVoltage = 79.4
+            sample.tripDistanceKm = 4.4
+            sample.tripDurationSec = 517
+            sample.avgSpeedKph = 31
+            let nav = GuidanceFrame.preview(mode: .flat)
+            let navRenderer = DashboardRenderer(model: model)
+            try save(navRenderer.renderPreviewImage(snapshot: sample, theme: .sport, guidance: nav,
+                                                    showsNavigation: true, downloaded: theme), name: "store-papaya720-navigation")
+
+            var shifted = sample
+            shifted.stockVehicle.gearRaw = 5
+            shifted.timestamp = shifted.timestamp.addingTimeInterval(0.03)
+            _ = navRenderer.renderPreviewImage(snapshot: shifted, theme: .sport, guidance: nav,
+                                               showsNavigation: true, downloaded: theme)
+            shifted.timestamp = shifted.timestamp.addingTimeInterval(0.10)
+            try save(navRenderer.renderPreviewImage(snapshot: shifted, theme: .sport, guidance: nav,
+                                                    showsNavigation: true, downloaded: theme), name: "store-papaya720-gear-shift")
+            sample.vehiclePowerWatts = -620
+            let regenRenderer = DashboardRenderer(model: model)
+            try save(regenRenderer.renderPreviewImage(snapshot: sample, theme: .sport, showsNavigation: false,
+                                                      downloaded: theme), name: "store-papaya720-regen")
+            sample.speedSource = .gps
+            sample.bleConnected = false
+            sample.vehiclePowerWatts = nil
+            sample.stockVehicle.gearRaw = nil
+            sample.stockVehicle.tires = StockTires()
+            sample.longitudinalG = -0.22
+            let gpsRenderer = DashboardRenderer(model: model)
+            try save(gpsRenderer.renderPreviewImage(snapshot: sample, theme: .sport, showsNavigation: false,
+                                                    downloaded: theme), name: "store-papaya720-gps")
+        }
+        if theme.id == "starport-sentinel" {
+            sample.timestamp = Date(timeIntervalSince1970: 1_700_000_000)
+            sample.speedKph = 52
+            sample.speedSource = .bluetooth
+            sample.bleConnected = true
+            sample.vehiclePowerWatts = 1295
+            sample.batteryPercent = 86
+            sample.tripDistanceKm = 4.4
+            sample.tripDurationSec = 517
+            sample.vehicleRangeKm = 55
+            sample.stockVehicle.tires = .example
+            sample.stockVehicle.nosPercent = 76
+            let origin = sample.timestamp
+            let starport = DashboardRenderer(model: model)
+            let comparison = DashboardRenderer(model: model)
+
+            func frame(_ sample: TelemetrySnapshot, at seconds: TimeInterval,
+                       using renderer: DashboardRenderer) -> UIImage {
+                var timed = sample
+                timed.timestamp = origin.addingTimeInterval(seconds)
+                return renderer.renderPreviewImage(snapshot: timed, theme: .sport, showsNavigation: false,
+                                                   downloaded: theme)!
+            }
+
+            let preview = frame(sample, at: 0.25, using: comparison)
+            sample.dashboardConnected = true
+            _ = frame(sample, at: 0.10, using: starport)
+            let startup = frame(sample, at: 0.25, using: starport)
+            _ = frame(sample, at: 0.30, using: comparison)
+            _ = frame(sample, at: 3.10, using: comparison)
+            let ready = frame(sample, at: 3.30, using: comparison)
+            _ = frame(sample, at: 3.10, using: starport)
+            sample.stockVehicle.nosReleaseStartedAt = 3.10
+            sample.nosGlowIntensity = 1
+            let boosted = frame(sample, at: 3.30, using: starport)
+            try save(preview, name: "store-starport-sentinel-drive")
+            try save(startup, name: "store-starport-sentinel-startup")
+            try save(ready, name: "store-starport-sentinel-ready")
+            try save(boosted, name: "store-starport-sentinel-nos")
+
+            func region(_ image: UIImage, _ designRect: CGRect) -> Data {
+                let scale = CGAffineTransform(scaleX: CGFloat(model.width) / 848,
+                                              y: CGFloat(model.height) / 480)
+                let crop = image.cgImage!.cropping(to: designRect.applying(scale).integral)!
+                return UIImage(cgImage: crop).pngData()!
+            }
+
+            let speedHUD = CGRect(x: 30, y: 112, width: 193, height: 94)
+            let viewport = CGRect(x: 320, y: 65, width: 514, height: 200)
+            let normalSpeed = region(preview, speedHUD)
+            precondition(normalSpeed == region(startup, speedHUD) && normalSpeed == region(boosted, speedHUD),
+                         "Starport startup or NOS changed the live speed area on \(model)")
+            precondition(region(preview, viewport) != region(startup, viewport),
+                         "Starport startup sweep did not render on \(model)")
+            precondition(region(ready, viewport) != region(boosted, viewport),
+                         "Starport NOS did not render on \(model)")
+        }
+        if theme.id == "lightdots" {
+            sample.speedKph = 52
+            for (name, watts, percentage) in [("short", 80.0, false), ("long", 1295.0, false),
+                                              ("regen", -650.0, false), ("percent", 1295.0, true)] {
+                sample.vehiclePowerWatts = watts
+                sample.powerPercentEnabled = percentage
+                sample.timestamp = sample.timestamp.addingTimeInterval(0.18)
+                try save(renderer.renderPreviewImage(snapshot: sample, theme: .sport, downloaded: theme),
+                         name: "store-lightdots-\(name)")
+            }
+        }
     }
 
     if let fullMap = themes.first(where: { $0.id == "puremap" }) {

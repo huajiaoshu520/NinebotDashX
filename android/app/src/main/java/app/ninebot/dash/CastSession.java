@@ -232,7 +232,7 @@ final class CastSession extends Thread {
                         String id = Dashboard.selectedId(context, prefs);
                         int generation=videoGeneration;
                         Ride frame=ride.snapshot(now,limit);
-                        dashboard.draw(encoder.canvas,encoder.pixels,frame,id,now);
+                        dashboard.draw(encoder.canvas, encoder.pixels, frame, id, now, online);
                         if (online && Dashboard.WARP_TUNNEL.equals(id)) publishWarpPreview(encoder.pixels, generation);
                         encoder.frame(now,protocol,video);failures=0;
                         long renderedAt=SystemClock.elapsedRealtime();

@@ -268,7 +268,10 @@ final class VehicleLink {
                     }
                     android.content.SharedPreferences preferences=context.getSharedPreferences("dash",0);
                     boolean precise=preferences.getBoolean("precise",false);
-                    boolean useGear="gearshift".equals(preferences.getString(ThemeStore.SELECTION,null));
+                    String selectedTheme = preferences.getString(ThemeStore.SELECTION, null);
+                    boolean useGear = selectedTheme == null
+                        ? "bmwSport".equals(Dashboard.IDS[Dashboard.builtInIndex(preferences)])
+                        : "gearshift".equals(selectedTheme) || "papaya720".equals(selectedTheme);
                     int[] fields={0xb5,precise?0xaf:0x25,0xbd,Ride.WHEEL_SPEED_REGISTER,TIRE_REGISTER,Ride.GEN2_TRIP_DISTANCE,Ride.GEN2_RUNNING_TIME,Ride.NOS_REGISTER,Ride.VEHICLE_GEAR_REGISTER};
                     DashboardStatusTheme.Mode mode=sample!=null&&reading<0?statusTheme.pending(t):null;
                     if(reading<0&&t>=wheelRetryAt&&ride.takeBrakeWheelRefresh(t))requestWheelSpeed(t);

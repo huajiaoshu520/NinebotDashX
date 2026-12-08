@@ -244,9 +244,10 @@ private fun drawKinetikCruiseStatWing(canvas: DashCanvas, slot: SlotPlacement, c
     val tripBarFrac = if ((tripKm > 0.05 && tripFrac < 0.05)) 1.0 else tripFrac
     drawKinetikSlimBar( canvas = canvas, x = r.minX, y = r.minY + r.height * 0.70, width = r.width, label = "里程", value = "${fmt1(tripKm)} km", frac = tripBarFrac, barColor = pal.accentPrimary, m = m, alpha = a )
 
-    if (!hasPriorityTirePressure(ctx)) {
+    val headingAlpha = a * (1.0 - ctx.fx.tireMix)
+    if (headingAlpha > 0.02) {
         val headingNorm = dRem(dRem(s.headingDegrees, 360.0) + 360.0, 360.0)
-        drawKinetikSlimBar( canvas = canvas, x = r.minX, y = r.minY + r.height * 0.92, width = r.width, label = "航向", value = "${s.compassLabel} ${fmtDeg3(headingNorm)}°", frac = dClamp(headingNorm / 360.0, 0.05, 1.0), barColor = pal.textPrimary, m = m, alpha = a )
+        drawKinetikSlimBar( canvas = canvas, x = r.minX, y = r.minY + r.height * 0.92, width = r.width, label = "航向", value = "${s.compassLabel} ${fmtDeg3(headingNorm)}°", frac = dClamp(headingNorm / 360.0, 0.05, 1.0), barColor = pal.textPrimary, m = m, alpha = headingAlpha )
     }
 }
 
@@ -367,16 +368,17 @@ private fun drawKinetikPowerRing(canvas: DashCanvas, cx: Double, cy: Double, rim
 }
 
 private fun drawKinetikPriorityTireDeck(canvas: DashCanvas, ringCx: Double, rimR: Double, stage: ResponsiveStage, ctx: DashThemeContext, pal: DashThemePalette) {
-    if (!(hasPriorityTirePressure(ctx))) { return }
+    val tireAlpha = ctx.fx.tireMix
+    if (!(tireAlpha > 0.02)) { return }
     val m = ctx.metrics
     val leftX = stage.lowerLeftSlot.rect.minX + mWx(m, 6.0)
     val maxRight = dMax(leftX + mWx(m, 160.0), ringCx - rimR - mWx(m, 12.0))
     val tpW = dMin(mWx(m, 232.0), maxRight - leftX)
     val tpY = stage.midLoadSlot.rect.minY + mHy(m, 14.0)
-    canvas.drawText( text = "胎压胎温", x = leftX, y = tpY + mHy(m, 6.0), size = mSp(m, 11.5), weight = DashFontWeight.BOLD, color = pal.textMuted, align = DashTextAlign.LEFT )
+    canvas.drawText( text = "胎压胎温", x = leftX, y = tpY + mHy(m, 6.0), size = mSp(m, 11.5), weight = DashFontWeight.BOLD, color = withAlpha(pal.textMuted, pal.textMuted.a * tireAlpha), align = DashTextAlign.LEFT )
     val tpRect = DashRect(x = leftX, y = tpY + mHy(m, 18.0), width = tpW, height = mHy(m, 24.0))
-    drawTirePressureWidget(canvas = canvas, rect = tpRect, ctx = ctx, pal = pal)
-    canvas.fillRect( rect = DashRect(x = leftX, y = tpRect.maxY + mHy(m, 4.0), width = mWx(m, 42.0), height = mHy(m, 2.4)), color = withAlpha(pal.accentPrimary, tireVisibility(ctx)) )
+    drawTirePressureWidget(canvas = canvas, rect = tpRect, ctx = ctx, pal = pal, animated = true)
+    canvas.fillRect( rect = DashRect(x = leftX, y = tpRect.maxY + mHy(m, 4.0), width = mWx(m, 42.0), height = mHy(m, 2.4)), color = withAlpha(pal.accentPrimary, tireAlpha) )
 }
 
 private fun drawKinetikBottomBarsAndRightWing(canvas: DashCanvas, stage: ResponsiveStage, ctx: DashThemeContext, pal: DashThemePalette) {

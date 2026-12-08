@@ -54,6 +54,7 @@ internal object GeneratedDashboardThemeRegistry {
 
     @JvmStatic
     fun isContinuousDynamic(theme: String): Boolean = when (theme) {
+        "firefly" -> true
         "warpTunnel" -> true
         "lightdots" -> true
         "aurorachord" -> true

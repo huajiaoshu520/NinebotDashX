@@ -17,6 +17,17 @@ final class NinebotThemeRenderer {
     private let cockpitPowerFX = PowerFXState()
     private let reactiveFX = ReactiveThemeState()
     private var vectorCache: VectorPathCache?
+    private var fireflyFX = FireflyMotion()
+    private var navigationKey = ""
+    private var lastGuidance: GuidanceFrame?
+
+    func fireflyMotion(for panel: RidePanel) -> FireflyMotion {
+        frameLock.withLock {
+            fireflyFX.update(stamp: panel.s.timestamp, speed: panel.fraction,
+                             output: panel.meter.output, g: panel.s.longitudinalG)
+            return fireflyFX
+        }
+    }
 
     private struct VectorPathCache {
         let digest: String
@@ -26,12 +37,33 @@ final class NinebotThemeRenderer {
 
     func draw(_ theme: DashboardTheme, on canvas: DashCanvas, snapshot: TelemetrySnapshot,
               showsNavigation: Bool = false, storeDrawing: StoreThemeDrawing? = nil,
-              drawNavigation: ((CGRect) -> Void)? = nil) {
+              drawNavigation: ((CGRect, GuidanceFrame) -> Void)? = nil) {
         frameLock.withLock {
             let builtIn = storeDrawing == nil ? theme : nil
             let s = NinebotThemeTelemetry(snapshot, mapAccuracy: canvas.guidance?.accuracy,
                                           theme: builtIn, showsNavigation: showsNavigation)
             let screen = canvas.screen
+            let themeKey: String
+            switch storeDrawing {
+            case .native(let native): themeKey = native.rawValue
+            case .vector(let id, _, _): themeKey = id
+            case nil: themeKey = theme.rawValue
+            }
+            let key = themeKey + "/" + screen.id
+            if navigationKey != key {
+                navigationKey = key
+                lastGuidance = nil
+            }
+            if showsNavigation { lastGuidance = canvas.guidance ?? GuidanceFrame() }
+            let navigation: ((CGRect) -> Void)?
+            if let guidance = lastGuidance, let drawNavigation {
+                navigation = { drawNavigation($0, guidance) }
+            } else {
+                navigation = nil
+            }
+            defer {
+                if !showsNavigation && reactiveFX.navMix < 0.01 { lastGuidance = nil }
+            }
             canvas.ctx.saveGState()
             defer { canvas.ctx.restoreGState() }
             if let wallpaper = canvas.wallpaper {
@@ -44,7 +76,7 @@ final class NinebotThemeRenderer {
             }
             let target = NinebotThemeGraphics(ctx: canvas.ctx, colorSpace: colorSpace, fontProvider: self,
                                               wallpaperText: canvas.wallpaperText, theme: builtIn,
-                                              style: canvas.themeStyle, screen: screen, navigation: drawNavigation,
+                                              style: canvas.themeStyle, screen: screen, navigation: navigation,
                                               nosGlowIntensity: snapshot.nosGlowIntensity,
                                               centerNOSPhase: snapshot.centerNOSPhase,
                                               nosEffectStrength: snapshot.nosEffectStrength)
@@ -150,8 +182,9 @@ private final class NinebotThemeGraphics: NinebotThemeCanvas {
         self.nosEffectStrength = nosEffectStrength
     }
 
-    func drawThemeFrame(_ image: CGImage, in rect: CGRect) {
+    func drawThemeFrame(_ image: CGImage, in rect: CGRect, opacity: Double) {
         ctx.saveGState()
+        ctx.setAlpha(opacity)
         ctx.translateBy(x: rect.minX, y: rect.maxY)
         ctx.scaleBy(x: 1, y: -1)
         ctx.draw(image, in: CGRect(origin: .zero, size: rect.size))

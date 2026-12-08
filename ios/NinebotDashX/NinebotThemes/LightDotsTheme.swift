@@ -223,6 +223,60 @@ private func drawDotsMetric(
     }
 }
 
+// Keep the whole number-and-unit group on the speed axis as the digits change.
+private func drawDotsCenteredLoadValue(
+    canvas: NinebotThemeCanvas, cx: Double, cy: Double, m: DashScaleMetrics,
+    value: String, unit: String, valueSize: Double, valueWidth: Double, unitWidth: Double,
+    color: DashColor, glow: DashColor, unitColor: DashColor, opacity: Double, kern: Double
+) {
+    let gap = mPx(m, 6.5)
+    let anchorX = cx + (valueWidth - gap - unitWidth) * 0.5
+    canvas.drawText(text: value, x: anchorX, y: cy, size: valueSize, weight: DashFontWeight.heavy,
+                    color: withAlpha(color, opacity), align: DashTextAlign.right, monoDigits: true,
+                    glowColor: glow, kern: kern)
+    canvas.drawText(text: unit, x: anchorX + gap, y: cy + valueSize * 0.16, size: mSp(m, 19.0),
+                    weight: DashFontWeight.bold, color: withAlpha(unitColor, opacity), align: DashTextAlign.left)
+}
+
+private func drawDotsCenteredLoad(
+    canvas: NinebotThemeCanvas, cx: Double, cy: Double, ctx: DashThemeContext, pal: DashThemePalette
+) {
+    let m = ctx.metrics
+    let powerMix = dClamp(ctx.fx.powerMix, 0.0, 1.0)
+    let gMix = 1.0 - powerMix
+    let regenerating = ctx.fx.loadRegenFrac > 0.02 && ctx.fx.loadRegenFrac >= ctx.fx.loadOutFrac
+    let fill = regenerating ? ctx.fx.loadRegenFrac : ctx.fx.loadOutFrac
+    let heat = regenerating ? 0.0 : dClamp((fill - 0.72) / 0.28, 0.0, 1.0)
+    let unitSize = mSp(m, 19.0)
+    if powerMix > 0.02 {
+        let watts = ctx.s.vehiclePowerWatts ?? ctx.fx.lastValidPowerWatts
+        let reading = splitPowerValue(watts, percentage: ctx.s.powerPercentDisplay, compact: false)
+        let count = strLen(reading.value)
+        let valueSize = mSp(m, count >= 4 ? 48.0 : 52.0)
+        let warm = mixColor(pal.textPrimary, pal.accentWarn, dClamp((fill - 0.48) / 0.30, 0.0, 1.0))
+        let color = watts < -40.0 ? lightenColor(pal.accentRegen, 0.22) : mixColor(warm, pal.accentDanger, heat)
+        let glow = watts < -40.0 ? pal.accentRegen : mixColor(pal.accentPrimary, pal.accentDanger, heat)
+        drawDotsCenteredLoadValue(canvas: canvas, cx: cx, cy: cy, m: m,
+                                  value: reading.value, unit: reading.unit, valueSize: valueSize,
+                                  valueWidth: toDouble(count) * valueSize * 0.58,
+                                  unitWidth: toDouble(strLen(reading.unit)) * unitSize * 0.90,
+                                  color: color, glow: withAlpha(glow, 0.38 * powerMix),
+                                  unitColor: pal.textSecondary, opacity: powerMix, kern: -1.0)
+    }
+    if gMix > 0.02 {
+        let g = ctx.s.longitudinalG
+        let value = dAbs(g) < 0.03 ? "0.00" : fmtSigned2(g)
+        let color = g < -0.04 ? lightenColor(pal.accentDanger, 0.20)
+            : mixColor(pal.textPrimary, pal.accentWarn, dClamp((fill - 0.5) / 0.5, 0.0, 1.0))
+        let glow = g < -0.04 ? pal.accentDanger : pal.accentPrimary
+        let valueSize = mSp(m, 46.0)
+        drawDotsCenteredLoadValue(canvas: canvas, cx: cx, cy: cy, m: m, value: value, unit: "G",
+                                  valueSize: valueSize, valueWidth: (toDouble(strLen(value) - 1) * 0.58 + 0.28) * valueSize,
+                                  unitWidth: unitSize * 0.74, color: color, glow: withAlpha(glow, 0.36 * gMix),
+                                  unitColor: pal.textSecondary, opacity: gMix, kern: -0.8)
+    }
+}
+
 func drawLightDotsTheme(
     canvas: NinebotThemeCanvas,
     powerFX: PowerFXState,
@@ -308,7 +362,7 @@ func drawLightDotsTheme(
     drawNOSTrack(canvas: canvas, ctx: ctx, x1: loadRect.minX + mWx(m, 30.0), y1: loadRect.midY + mHy(m, 14.0),
                  x2: loadRect.minX + mWx(m, 136.0), y2: loadRect.midY + mHy(m, 14.0),
                  labelX: loadRect.minX + mWx(m, 83.0), labelY: loadRect.midY - mHy(m, 2.0))
-    drawSharedLoadReadoutWidget(canvas: canvas, slot: stage.midLoadSlot, ctx: ctx, pal: pal, skew: 0.0, showSubtitle: false)
+    drawDotsCenteredLoad(canvas: canvas, cx: cx, cy: loadRect.midY, ctx: ctx, pal: pal)
 
     // Bottom row: clock, voltage, trip, battery, range, with compact frameless tire pressure above.
     let bx0 = stage.lowerLeftSlot.rect.minX

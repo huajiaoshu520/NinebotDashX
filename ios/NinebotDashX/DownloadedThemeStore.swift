@@ -129,7 +129,10 @@ struct DownloadedTheme: Decodable, Sendable {
     private enum CodingKeys: String, CodingKey { case schema, id, title, subtitle, background, layers, attribution }
 
     var hasNavigation: Bool { vector?.navigation ?? layers.contains { $0.kind == .navigation } }
-    var isAnimated: Bool { vector?.isAnimated == true || layers.contains { $0.kind == .pulse } }
+    var isAnimated: Bool {
+        vector?.isAnimated == true || vector?.usesFullMap(id: id) == true
+            || (vector != nil && (id == "studio4580012345" || id == "papaya720")) || layers.contains { $0.kind == .pulse }
+    }
 
     init(from decoder: Decoder) throws {
         let fields = try decoder.container(keyedBy: CodingKeys.self)

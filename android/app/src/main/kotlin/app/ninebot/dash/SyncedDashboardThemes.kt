@@ -32,6 +32,7 @@ internal class SyncedDashboardThemes {
         theme: String,
         style: ThemeResources.Style,
         now: Long,
+        dashboardConnected: Boolean,
         navigationActive: Boolean,
         phoneBattery: Int,
         powerDisplay: LivePowerDisplay,
@@ -43,7 +44,8 @@ internal class SyncedDashboardThemes {
         wallpaper: Runnable,
         navigation: Consumer<DashRect>,
         storeTheme: ThemeStore.Theme?,
-        darkFullMap: Boolean
+        darkFullMap: Boolean,
+        weather: AmapRideWeather.Reading?
     ) {
         val currentBattery = ride.battery.takeIf { it.isFinite() }?.roundToInt()
         val heading = ride.heading.takeIf { ride.gpsTime >= 0 && it.isFinite() }
@@ -92,6 +94,7 @@ internal class SyncedDashboardThemes {
             timestampMs = now,
             isSimulated = ride.demo,
             maxScaleKmh = ride.limit.toDouble(),
+            dashboardConnected = dashboardConnected,
             navigationActive = navigationActive,
             usesVehicleTripDistance = ride.usesVehicleTripDistance(),
             durationLabel = ride.field("timeLabel"),
@@ -105,7 +108,11 @@ internal class SyncedDashboardThemes {
             ),
             nosPercent = ride.nosPercent(now),
             nosReleasing = nosReleaseStart >= 0,
-            nosGlowIntensity = nosGlowIntensity * nosStrength
+            nosGlowIntensity = nosGlowIntensity * nosStrength,
+            weatherCondition = weather?.condition.orEmpty(),
+            weatherTemperatureC = weather?.temperature,
+            weatherAlertText = weather?.alert.orEmpty(),
+            weatherAlertAge = weather?.alertAge
         )
         val surface = drawingSurface ?: AndroidDashCanvas(canvas).also { drawingSurface = it }
         surface.bind(canvas, wallpaperVisible, adaptiveText)

@@ -97,6 +97,7 @@ TYPE_MAP = {
     "NinebotThemeTelemetry": "TelemetrySnapshot",
     "NinebotThemeSpeedSource": "TelemetrySource",
     "NinebotThemeBatterySource": "BatterySourceKind",
+    "StockTires": "TirePressureReading",
     "Bool": "Boolean",
 }
 
@@ -474,7 +475,10 @@ def replace_identifiers_outside_strings(expr: str) -> str:
         seg = re.sub(r"\.showsNavigation\b", ".navigationActive", seg)
         seg = re.sub(r"\.rideDurationLabel\b", ".durationLabel", seg)
         seg = re.sub(r"\.powerPercentDisplay\b", ".powerDisplay", seg)
-        seg = re.sub(r"\bctx\.s\.tires\b", "ctx.s.tirePressure", seg)
+        seg = re.sub(r"\bs\.tires\b", "s.tirePressure", seg)
+        seg = re.sub(r"\bs\.gearRaw\b", "s.vehicleGear", seg)
+        seg = re.sub(r"\bDouble\.infinity\b", "Double.POSITIVE_INFINITY", seg)
+        seg = re.sub(r"\.isFinite\b(?!\()", ".isFinite()", seg)
         seg = re.sub(r"\b(text|parts\.value|speedText|bat\.percentText|pctStr|pctText)\.count\b", r"\1.length", seg)
         seg = re.sub(r"\.count\b", ".size", seg)
         seg = re.sub(r"\.isEmpty\b", ".isEmpty()", seg)
@@ -605,6 +609,7 @@ def transpile_swift_theme(source: str, filename: str) -> str:
         "import com.zyfzsi.ninebotdash.core.battery.BatterySourceKind",
         "import com.zyfzsi.ninebotdash.core.telemetry.TelemetrySnapshot",
         "import com.zyfzsi.ninebotdash.core.telemetry.TelemetrySource",
+        *(["import com.zyfzsi.ninebotdash.core.telemetry.TirePressureReading"] if re.search(r":\s*StockTires\b", source) else []),
         "import com.zyfzsi.ninebotdash.renderer.*",
         "",
     ]
@@ -879,7 +884,7 @@ def transpile_swift_theme(source: str, filename: str) -> str:
             continue
 
         m_decl = re.match(
-            r"^(?:(public|private)\s+)?(let|var)\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s*:\s*([^=]+?))?(?:\s*=\s*(.+))?$",
+            r"^(?:(public|private|private\(set\))\s+)?(let|var)\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s*:\s*([^=]+?))?(?:\s*=\s*(.+))?$",
             stmt,
         )
         if m_decl:
@@ -896,6 +901,9 @@ def transpile_swift_theme(source: str, filename: str) -> str:
                 if vinit is not None and vinit.strip() == "[]" and kt_t.startswith("List<") and kt_t.endswith(">"):
                     elem_t = kt_t[5:-1]
                     out.append(f"{indent}{kt_vis}val {vname} = mutableListOf<{elem_t}>()")
+                elif vinit is not None and vis == "private(set)" and kt_t.startswith("List<") and vinit.startswith("["):
+                    values = convert_expr(vinit).replace("listOf(", "mutableListOf(", 1)
+                    out.append(f"{indent}val {vname} = {values}")
                 elif vinit is not None:
                     out.append(f"{indent}{kt_vis}{kw} {vname}: {kt_t} = {convert_expr(vinit)}")
                 elif kt_t.endswith("?") and block_stack and block_stack[-1] == "class":
@@ -904,6 +912,8 @@ def transpile_swift_theme(source: str, filename: str) -> str:
                     out.append(f"{indent}{kt_vis}{kw} {vname}: {kt_t}")
             else:
                 out.append(f"{indent}{kt_vis}{kw} {vname} = {convert_expr(vinit or '')}")
+            if vis == "private(set)" and not out[-1].lstrip().startswith("val "):
+                out.append(f"{indent}    private set")
             i += 1
             continue
 

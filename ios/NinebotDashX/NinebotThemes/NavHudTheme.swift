@@ -473,7 +473,7 @@ private func drawAeroWingSanctuaries(
     // === LEFT WING: Trip & Max Speed stay visible, with compact frameless Priority TPMS right below! ===
     let tripSlot = formatSingleMetric(kind: MetricKind.tripDistance, ctx: ctx, pal: pal)
     let maxSlot = formatSingleMetric(kind: MetricKind.maxSpeed, ctx: ctx, pal: pal)
-    let tm = tireVisibility(ctx)
+    let tm = ctx.fx.tireMix
 
     canvas.drawText(text: tripSlot.label, x: leftR.minX, y: labelY, size: mSp(m, 13.5), weight: DashFontWeight.bold, color: pal.textMuted, align: DashTextAlign.left)
     canvas.drawText(text: tripSlot.value, x: leftR.minX, y: valueY, size: mSp(m, 28.0), weight: DashFontWeight.heavy, color: pal.textPrimary, align: DashTextAlign.left, monoDigits: true, skew: 0.05)
@@ -491,7 +491,7 @@ private func drawAeroWingSanctuaries(
             width: dMax(leftR.width * 0.94, mWx(m, 214.0)),
             height: mHy(m, 22.0)
         )
-        drawTirePressureWidget(canvas: canvas, rect: tpRect, ctx: ctx, pal: pal)
+        drawTirePressureWidget(canvas: canvas, rect: tpRect, ctx: ctx, pal: pal, animated: true)
     }
 
     let src = sourceIndicator(s: ctx.s, darkStyle: true)

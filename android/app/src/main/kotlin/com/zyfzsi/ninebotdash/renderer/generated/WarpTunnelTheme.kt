@@ -423,7 +423,7 @@ private fun drawWarpTelemetryDeck(canvas: DashCanvas, stage: ResponsiveStage, ct
 
     // === LEFT WING: Trip & Max Speed stay visible, with compact frameless Priority TPMS below cyan bar! ===
     val tripKm = dMax(0.0, s.tripDistanceKm)
-    val tm = tireVisibility(ctx)
+    val tm = ctx.fx.tireMix
     val sm = 1.0 - tm
 
     canvas.drawText(text = "本次里程", x = leftWingL, y = labelY, size = mSp(m, 12.5), weight = DashFontWeight.BOLD, color = wp.iceLabel, align = DashTextAlign.LEFT)
@@ -436,7 +436,7 @@ private fun drawWarpTelemetryDeck(canvas: DashCanvas, stage: ResponsiveStage, ct
 
     if (tm > 0.02) {
         val tpRect = DashRect(x = leftWingL, y = barY + mHy(m, 6.0), width = dMax(wingW, mWx(m, 214.0)), height = mHy(m, 22.0))
-        drawTirePressureWidget(canvas = canvas, rect = tpRect, ctx = ctx, pal = pal)
+        drawTirePressureWidget(canvas = canvas, rect = tpRect, ctx = ctx, pal = pal, animated = true)
     }
     if (sm > 0.02) {
         canvas.drawText(text = "本次均速", x = leftWingL, y = subRowY, size = mSp(m, 12.5), weight = DashFontWeight.BOLD, color = withAlpha(wp.iceLabel, sm), align = DashTextAlign.LEFT)

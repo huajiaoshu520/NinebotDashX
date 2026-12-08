@@ -334,7 +334,8 @@ private func drawKinetikCruiseStatWing(
         m: m, alpha: a
     )
 
-    if !hasPriorityTirePressure(ctx) {
+    let headingAlpha = a * (1.0 - ctx.fx.tireMix)
+    if headingAlpha > 0.02 {
         let headingNorm = dRem(dRem(s.headingDegrees, 360.0) + 360.0, 360.0)
         drawKinetikSlimBar(
             canvas: canvas,
@@ -343,7 +344,7 @@ private func drawKinetikCruiseStatWing(
             value: "\(s.compassLabel) \(fmtDeg3(headingNorm))°",
             frac: dClamp(headingNorm / 360.0, 0.05, 1.0),
             barColor: pal.textPrimary,
-            m: m, alpha: a
+            m: m, alpha: headingAlpha
         )
     }
 }
@@ -502,7 +503,8 @@ private func drawKinetikPriorityTireDeck(
     ctx: DashThemeContext,
     pal: DashThemePalette
 ) {
-    guard hasPriorityTirePressure(ctx) else { return }
+    let tireAlpha = ctx.fx.tireMix
+    guard tireAlpha > 0.02 else { return }
     let m = ctx.metrics
     let leftX = stage.lowerLeftSlot.rect.minX + mWx(m, 6.0)
     let maxRight = dMax(leftX + mWx(m, 160.0), ringCx - rimR - mWx(m, 12.0))
@@ -511,13 +513,13 @@ private func drawKinetikPriorityTireDeck(
     canvas.drawText(
         text: "胎压胎温",
         x: leftX, y: tpY + mHy(m, 6.0),
-        size: mSp(m, 11.5), weight: DashFontWeight.bold, color: pal.textMuted, align: DashTextAlign.left
+        size: mSp(m, 11.5), weight: DashFontWeight.bold, color: withAlpha(pal.textMuted, pal.textMuted.a * tireAlpha), align: DashTextAlign.left
     )
     let tpRect = DashRect(x: leftX, y: tpY + mHy(m, 18.0), width: tpW, height: mHy(m, 24.0))
-    drawTirePressureWidget(canvas: canvas, rect: tpRect, ctx: ctx, pal: pal)
+    drawTirePressureWidget(canvas: canvas, rect: tpRect, ctx: ctx, pal: pal, animated: true)
     canvas.fillRect(
         rect: DashRect(x: leftX, y: tpRect.maxY + mHy(m, 4.0), width: mWx(m, 42.0), height: mHy(m, 2.4)),
-        color: withAlpha(pal.accentPrimary, tireVisibility(ctx))
+        color: withAlpha(pal.accentPrimary, tireAlpha)
     )
 }
 

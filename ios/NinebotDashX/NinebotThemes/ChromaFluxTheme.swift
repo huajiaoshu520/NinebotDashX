@@ -345,6 +345,117 @@ private func drawChromaPowerIcon(canvas: NinebotThemeCanvas, x: Double, y: Doubl
     }
 }
 
+// Weather icon adaptation: NinebotDash v1.6.8 (2de45ec), same upstream author and license.
+private func drawChromaWeatherIcon(
+    canvas: NinebotThemeCanvas,
+    cx: Double,
+    cy: Double,
+    unit: Double,
+    condition: String,
+    phase: Double,
+    minLine: Double
+) {
+    let isStorm = condition.contains("雷")
+    let isRain = condition.contains("雨") || condition.contains("冰雹")
+    let isSnow = condition.contains("雪")
+    let isPartlyCloud = condition.contains("多云")
+    let isOvercast = condition.contains("阴") || condition.contains("雾") || condition.contains("霾") || condition.contains("沙") || condition.contains("尘")
+
+    if !isStorm && !isRain && !isSnow && !isPartlyCloud && !isOvercast {
+        // Sunny: glowing golden core + slowly rotating 8 rays
+        canvas.drawRadialGlow(
+            cx: cx,
+            cy: cy,
+            radius: unit * 1.45,
+            innerColor: rgba(255.0, 224.0, 90.0, 0.50),
+            outerColor: rgba(255.0, 180.0, 30.0, 0.0)
+        )
+        canvas.fillCircle(cx: cx, cy: cy, radius: unit * 0.54, color: rgba(255.0, 210.0, 63.0))
+        let rot = phase * DASH_PI * 0.5
+        let rayW = dMax(minLine, dMax(1.4, unit * 0.16))
+        for i in 0..<8 {
+            let ang = rot + toDouble(i) * (DASH_PI * 0.25)
+            let ca = dCos(ang)
+            let sa = dSin(ang)
+            canvas.drawLine(
+                x1: cx + ca * unit * 0.78,
+                y1: cy + sa * unit * 0.78,
+                x2: cx + ca * unit * 1.08,
+                y2: cy + sa * unit * 1.08,
+                color: rgba(255.0, 190.0, 46.0),
+                width: rayW,
+                cap: DashLineCap.round
+            )
+        }
+        return
+    }
+
+    if isPartlyCloud {
+        // Sun peeking from top-right behind bright cloud
+        canvas.fillCircle(cx: cx + unit * 0.42, cy: cy - unit * 0.36, radius: unit * 0.44, color: rgba(255.0, 210.0, 63.0))
+        let cloudC = rgba(220.0, 236.0, 250.0)
+        canvas.fillCircle(cx: cx - unit * 0.35, cy: cy + unit * 0.18, radius: unit * 0.46, color: cloudC)
+        canvas.fillCircle(cx: cx + unit * 0.16, cy: cy + unit * 0.02, radius: unit * 0.54, color: cloudC)
+        canvas.fillCircle(cx: cx + unit * 0.66, cy: cy + unit * 0.26, radius: unit * 0.38, color: cloudC)
+        canvas.fillRect(
+            rect: DashRect(x: cx - unit * 0.42, y: cy + unit * 0.22, width: unit * 1.12, height: unit * 0.42),
+            color: cloudC
+        )
+        return
+    }
+
+    // Cloud base for Overcast / Rain / Storm / Snow
+    let cloudY = (isRain || isStorm || isSnow) ? (cy - unit * 0.18) : (cy + unit * 0.08)
+    let cloudColor = (isRain || isStorm) ? rgba(155.0, 184.0, 212.0) : rgba(196.0, 214.0, 232.0)
+    canvas.fillCircle(cx: cx - unit * 0.36, cy: cloudY + unit * 0.06, radius: unit * 0.44, color: cloudColor)
+    canvas.fillCircle(cx: cx + unit * 0.14, cy: cloudY - unit * 0.12, radius: unit * 0.54, color: cloudColor)
+    canvas.fillCircle(cx: cx + unit * 0.64, cy: cloudY + unit * 0.12, radius: unit * 0.38, color: cloudColor)
+    canvas.fillRect(
+        rect: DashRect(x: cx - unit * 0.40, y: cloudY + unit * 0.10, width: unit * 1.08, height: unit * 0.38),
+        color: cloudColor
+    )
+
+    if isStorm {
+        let bolt = DashPath()
+        bolt.moveTo(cx + unit * 0.16, cloudY + unit * 0.42)
+        bolt.lineTo(cx - unit * 0.18, cloudY + unit * 0.90)
+        bolt.lineTo(cx + unit * 0.08, cloudY + unit * 0.90)
+        bolt.lineTo(cx - unit * 0.14, cloudY + unit * 1.32)
+        canvas.strokePath(
+            path: bolt,
+            color: rgba(255.0, 214.0, 48.0),
+            lineWidth: dMax(minLine, dMax(1.6, unit * 0.18)),
+            cap: DashLineCap.round,
+            join: DashLineJoin.round
+        )
+    } else if isRain {
+        let dropW = dMax(minLine, dMax(1.5, unit * 0.15))
+        let dropShift = dRem(phase * 2.0, 1.0)
+        for i in 0..<3 {
+            let frac = dRem(dropShift + toDouble(i) * 0.33, 1.0)
+            let dx = cx - unit * 0.34 + toDouble(i) * unit * 0.42
+            let dy = cloudY + unit * 0.56 + frac * unit * 0.42
+            canvas.drawLine(
+                x1: dx,
+                y1: dy,
+                x2: dx - unit * 0.12,
+                y2: dy + unit * 0.30,
+                color: rgba(56.0, 189.0, 248.0, 0.92),
+                width: dropW,
+                cap: DashLineCap.round
+            )
+        }
+    } else if isSnow {
+        let flakeShift = dRem(phase * 1.4, 1.0)
+        for i in 0..<3 {
+            let frac = dRem(flakeShift + toDouble(i) * 0.33, 1.0)
+            let dx = cx - unit * 0.34 + toDouble(i) * unit * 0.42
+            let dy = cloudY + unit * 0.62 + frac * unit * 0.42
+            canvas.fillCircle(cx: dx, cy: dy, radius: dMax(1.4, unit * 0.14), color: rgba(224.0, 242.0, 254.0, 0.92))
+        }
+    }
+}
+
 private func drawChromaRouteIcon(canvas: NinebotThemeCanvas, x: Double, y: Double, u: Double, color: DashColor, minLine: Double) {
     let path = DashPath()
     path.moveTo(x - u * 0.53, y + u * 0.44)
@@ -410,12 +521,13 @@ private struct ChromaLayout {
     let clock: DashRect
     let tires: DashRect
     let trip: DashRect
-    let range: DashRect
+    let weatherAlert: DashRect
+    let weather: DashRect
     let battery: DashRect
     let deckY: Double
 }
 
-private func chromaLayout(_ ctx: DashThemeContext, _ stage: ResponsiveStage) -> ChromaLayout {
+private func chromaLayout(_ ctx: DashThemeContext, _ stage: ResponsiveStage, _ alertAlpha: Double) -> ChromaLayout {
     let screen = ctx.screen
     let scale = dMin(screen.width / 480.0, screen.height / 272.0)
     let full = DashRect(x: 0.0, y: 0.0, width: screen.width / scale, height: screen.height / scale)
@@ -446,7 +558,15 @@ private func chromaLayout(_ ctx: DashThemeContext, _ stage: ResponsiveStage) -> 
     let tireW = dMin(sideWidth - 15.0, 95.0)
     let tires = DashRect(x: clock.midX - tireW * 0.5, y: tireY, width: tireW, height: 28.0)
 
-    let bladeY = work.minY + 20.0
+    let alertHeight = dClamp(screen.height * 0.096, 30.0, 52.0)
+    let alertGap = dMax(6.0, alertHeight * 0.18) / scale
+    let alertTop = work.minY + alertGap
+    let alertWidth = dMin(upper.width - 20.0 / scale, alertHeight * 11.0 / scale)
+    let showsAlert = alertAlpha > 0.01 && alertWidth >= alertHeight * 4.0 / scale
+    let alert = DashRect(x: upper.midX - alertWidth * 0.5, y: alertTop,
+                         width: alertWidth, height: showsAlert ? alertHeight / scale : 0.0)
+    let alertRoom = showsAlert ? alertGap + alert.height : 0.0
+    let bladeY = work.minY + alertRoom + 20.0
     var bodyLeft = upper.minX
     var bodyRight = upperCard ? upper.maxX : sideX - 4.0
     var navBottom = deckY - 25.0
@@ -478,23 +598,23 @@ private func chromaLayout(_ ctx: DashThemeContext, _ stage: ResponsiveStage) -> 
     let trip = DashRect(x: footerLeft, y: deckY, width: footerWidth * (compact || fiveInch ? 0.525 : 0.55), height: 30.0)
     // The compact layout reserves footer space for the native TCS and headlight indicators.
     // The 5-inch cruise popup can cover the footer below its native right-hand window.
-    let rangeLeft = compact ? footerLeft + footerWidth * 0.655 : trip.maxX + 3.0
+    let weatherLeft = compact ? footerLeft + footerWidth * 0.655 : trip.maxX + 3.0
     var footerEnd = compact ? footerLeft + footerWidth * 0.929 : footerRight
     if fiveInch {
         footerEnd = upper.maxX
     } else if ae3 {
         footerEnd = sideX
     }
-    let batteryWidth = dMin(83.0, (footerEnd - rangeLeft) * (fiveInch ? 0.50 : 0.54))
-    let rangeEnd = ae3 ? footerEnd : footerEnd - batteryWidth
-    let range = DashRect(x: rangeLeft, y: deckY + 1.0, width: rangeEnd - rangeLeft, height: 30.0)
-    var battery = DashRect(x: rangeEnd, y: range.y, width: batteryWidth, height: 30.0)
+    let batteryWidth = dMin(83.0, (footerEnd - weatherLeft) * (fiveInch ? 0.50 : 0.54))
+    let weatherEnd = ae3 ? footerEnd : footerEnd - batteryWidth
+    let weather = DashRect(x: weatherLeft, y: deckY + 1.0, width: weatherEnd - weatherLeft, height: fiveInch ? 15.0 : 30.0)
+    var battery = DashRect(x: weatherEnd, y: weather.y, width: batteryWidth, height: 30.0)
     if ae3 {
         battery = DashRect(x: tires.x, y: tires.maxY + 4.0, width: tires.width, height: 30.0)
     }
     // All theme strokes use local coordinates inside canvas.scale; apply the physical pixel floor once.
     return ChromaLayout(scale: scale, minLine: mLine(ctx.metrics, 0.0) / scale, full: full, hero: hero, blade: blade, nav: nav,
-                        clock: clock, tires: tires, trip: trip, range: range, battery: battery, deckY: deckY)
+                        clock: clock, tires: tires, trip: trip, weatherAlert: alert, weather: weather, battery: battery, deckY: deckY)
 }
 
 private func drawChromaBlade(_ c: NinebotThemeCanvas, _ box: DashRect, _ speed: Double, _ limit: Double, _ lead: DashColor, _ minLine: Double) {
@@ -688,6 +808,74 @@ private func drawChromaClock(_ c: NinebotThemeCanvas, _ box: DashRect, _ ctx: Da
                color: rgba(255.0, 255.0, 255.0), align: DashTextAlign.center, monoDigits: true)
 }
 
+private func chromaWeatherAlertAlpha(_ snapshot: NinebotThemeTelemetry) -> Double {
+    let age = snapshot.weatherAlertAge ?? -1.0
+    if age < 0.0 || snapshot.weatherAlertText.isEmpty {
+        return 0.0
+    }
+    let cycle = dRem(age, 600.0)
+    return dMin(dClamp(cycle / 0.35, 0.0, 1.0), dClamp((12.0 - cycle) / 0.60, 0.0, 1.0))
+}
+
+private func drawChromaWeatherDrop(_ c: NinebotThemeCanvas, _ x: Double, _ y: Double, _ r: Double, _ color: DashColor) {
+    let path = DashPath()
+    path.moveTo(x, y - r * 2.1)
+    path.quadTo(x + r * 0.35, y - r * 0.9, x + r, y)
+    path.lineTo(x - r, y)
+    path.quadTo(x - r * 0.35, y - r * 0.9, x, y - r * 2.1)
+    path.close()
+    c.fillPath(path: path, color: color)
+    c.fillCircle(cx: x, cy: y, radius: r, color: color)
+}
+
+private func drawChromaWeatherAlert(_ c: NinebotThemeCanvas, _ box: DashRect, _ snapshot: NinebotThemeTelemetry, _ alpha: Double) {
+    if box.height <= 0.0 {
+        return
+    }
+    let h = box.height
+    let accent = snapshot.weatherCondition.contains("雨") ? rgba(255.0, 150.0, 40.0, alpha) : rgba(80.0, 170.0, 255.0, alpha)
+    c.fillRect(rect: box, color: rgba(8.0, 12.0, 22.0, 0.88 * alpha))
+    c.fillRect(rect: DashRect(x: box.x, y: box.y, width: h * 0.10, height: h), color: accent)
+    let dropRadius = h * 0.12
+    let iconX = box.x + h * 0.62
+    let iconY = box.y + h * 0.64
+    drawChromaWeatherDrop(c, iconX - dropRadius * 1.5, iconY - dropRadius * 0.6, dropRadius * 0.8, accent)
+    drawChromaWeatherDrop(c, iconX + dropRadius * 0.9, iconY, dropRadius, accent)
+
+    let text = snapshot.weatherAlertText
+    let textX = box.x + h * 1.12
+    let textWidth = box.maxX - textX - h * 0.42
+    let textSize = dMin(h * 0.46, textWidth / dMax(1.0, toDouble(strLen(text))))
+    c.save()
+    c.clipRect(rect: box)
+    c.drawText(text: text, x: textX, y: box.midY, size: textSize, weight: DashFontWeight.bold,
+               color: rgba(255.0, 255.0, 255.0, alpha), align: DashTextAlign.left)
+    c.restore()
+}
+
+private func drawChromaWeather(_ c: NinebotThemeCanvas, _ box: DashRect, _ ctx: DashThemeContext, _ color: DashColor, _ minLine: Double) {
+    let hasIcon = !ctx.s.weatherCondition.isEmpty
+    var text = ""
+    if let temperature = ctx.s.weatherTemperatureC {
+        text = "\(fmt0(temperature))°"
+    }
+    if (!hasIcon && text.isEmpty) || box.width <= 3.0 {
+        return
+    }
+    let iconWidth = hasIcon ? 17.0 : 0.0
+    let width = iconWidth + toDouble(strLen(text)) * 8.3
+    let fit = dMin(1.0, (box.width - 3.0) / dMax(1.0, width))
+    let x = box.midX - width * fit * 0.5
+    if hasIcon {
+        drawChromaWeatherIcon(canvas: c, cx: x + 7.5 * fit, cy: box.midY, unit: 6.0 * fit,
+                              condition: ctx.s.weatherCondition, phase: ctx.fx.ambientPhase, minLine: minLine)
+    }
+    if !text.isEmpty {
+        c.drawText(text: text, x: x + iconWidth * fit, y: box.midY, size: 12.0 * fit, weight: DashFontWeight.heavy,
+                   color: color, align: DashTextAlign.left, monoDigits: true)
+    }
+}
+
 private func drawChromaFooter(_ c: NinebotThemeCanvas, _ layout: ChromaLayout, _ ctx: DashThemeContext,
                               _ pal: DashThemePalette, _ field: ChromaPair, _ cyan: DashColor) {
     let deck = layout.trip
@@ -724,11 +912,17 @@ private func drawChromaFooter(_ c: NinebotThemeCanvas, _ layout: ChromaLayout, _
     var status = ctx.battery.percent != nil ? ctx.battery.percentText : ""
     let range = ctx.s.vehicleRangeKm ?? -1.0
     let hasRange = (ctx.signals.hasBLEMode || ctx.battery.hasData) && range >= 0.0 && range < 6553.5
+    let hasWeather = !ctx.s.weatherCondition.isEmpty || ctx.s.weatherTemperatureC != nil
+    let weatherBox = fiveInch && !hasRange
+        ? DashRect(x: layout.weather.x, y: layout.weather.y, width: layout.weather.width, height: box.height)
+        : layout.weather
+    drawChromaWeather(c, weatherBox, ctx, pal.textPrimary, layout.minLine)
     if hasRange {
         let rangeText = fmt0(range) + "km"
         if fiveInch {
-            let rangePt = dMin(rowFont, (layout.range.width - 4.0) / (toDouble(strLen(rangeText)) * 0.65))
-            c.drawText(text: rangeText, x: layout.range.midX, y: box.midY, size: rangePt, weight: DashFontWeight.bold,
+            let rangeY = hasWeather ? bottomRow : box.midY
+            let rangePt = dMin(rowFont, (layout.weather.width - 4.0) / (toDouble(strLen(rangeText)) * 0.65))
+            c.drawText(text: rangeText, x: layout.weather.midX, y: rangeY, size: rangePt, weight: DashFontWeight.bold,
                        color: pal.textSecondary, align: DashTextAlign.center, monoDigits: true)
         } else {
             let gap = status.isEmpty ? "" : " · "
@@ -768,7 +962,8 @@ func drawChromaFluxTheme(
         advanceChromaMotion(ctx, previousThrottle, previousFlow, previousStars)
     }
     let stage = resolveResponsiveStage(ctx: ctx, policy: UpperLayoutPolicy.expandHeroWhenNoNav)
-    let layout = chromaLayout(ctx, stage)
+    let alertAlpha = chromaWeatherAlertAlpha(s)
+    let layout = chromaLayout(ctx, stage, alertAlpha)
     let limit = dMax(40.0, s.maxScaleKmh)
     let speed = dMax(0.0, s.speedKmh)
     // Keep the original saturated magenta sky throughout the highest speed band.
@@ -811,6 +1006,7 @@ func drawChromaFluxTheme(
     drawChromaReadout(canvas, layout.hero, ctx, pal, field, speed, layout.minLine)
     drawChromaClock(canvas, layout.clock, ctx, field, cyan, layout.minLine)
     drawChromaFooter(canvas, layout, ctx, pal, field, cyan)
+    drawChromaWeatherAlert(canvas, layout.weatherAlert, s, alertAlpha)
     canvas.restore()
 
     if stage.navSlot.isVisible {

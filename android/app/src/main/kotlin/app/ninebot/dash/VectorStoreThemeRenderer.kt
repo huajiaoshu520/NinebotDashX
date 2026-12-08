@@ -19,10 +19,14 @@ import com.zyfzsi.ninebotdash.renderer.fmt0
 import com.zyfzsi.ninebotdash.renderer.fmt1
 import com.zyfzsi.ninebotdash.renderer.fmt2
 import com.zyfzsi.ninebotdash.renderer.fmtSigned2
+import com.zyfzsi.ninebotdash.renderer.hashUnit
 import com.zyfzsi.ninebotdash.renderer.generated.DashThemeContext
 import com.zyfzsi.ninebotdash.renderer.generated.ResponsiveStage
 import com.zyfzsi.ninebotdash.renderer.generated.UpperLayoutPolicy
 import com.zyfzsi.ninebotdash.renderer.generated.computeScaleMetrics
+import com.zyfzsi.ninebotdash.renderer.generated.drawMotoGearBadge
+import com.zyfzsi.ninebotdash.renderer.generated.drawPapayaWheelGauge
+import com.zyfzsi.ninebotdash.renderer.generated.drawStarportSentinelMotion
 import com.zyfzsi.ninebotdash.renderer.generated.resolveResponsiveStage
 import com.zyfzsi.ninebotdash.renderer.generated.sourceIndicator
 import com.zyfzsi.ninebotdash.renderer.mixColor
@@ -30,6 +34,7 @@ import com.zyfzsi.ninebotdash.renderer.splitPowerValue
 import com.zyfzsi.ninebotdash.renderer.withAlpha
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.sin
 
 /** Render downloaded scenes into the same software frame used by built-in themes. */
@@ -45,17 +50,6 @@ internal object VectorStoreThemeRenderer {
     private val TIRE_WARNING = DashColor(255.0, 180.0, 85.0)
     private val TIRE_DANGER = DashColor(255.0, 71.0, 85.0)
     private val DESIGN_FRAME = DashRect(0.0, 0.0, DESIGN_WIDTH, DESIGN_HEIGHT)
-    private data class GearMode(val label: String, val title: String, val accent: DashColor, val slot: Int)
-    private val gearModes = listOf(
-        GearMode("A", "ASSIST", DashColor(87.0, 172.0, 234.0), 0),
-        GearMode("E", "ECO", DashColor(90.0, 231.0, 173.0), 1),
-        GearMode("D", "DRIVE", DashColor(84.0, 185.0, 255.0), 2),
-        GearMode("S", "SPORT", DashColor(253.0, 74.0, 41.0), 3),
-        GearMode("4", "TURBO", DashColor(248.0, 38.0, 102.0), 3),
-        GearMode("X1", "CUSTOM X1", DashColor(246.0, 150.0, 47.0), 4),
-        GearMode("X2", "CUSTOM X2", DashColor(202.0, 121.0, 255.0), 5),
-    )
-
     @JvmStatic
     fun usesFullMap(themeId: String, theme: VectorStoreTheme?): Boolean =
         themeId.removePrefix(ThemeStore.PREFIX) == "puremap" && theme?.schema == 3 && theme.navigation
@@ -74,6 +68,11 @@ internal object VectorStoreThemeRenderer {
         val screen = ctx.screen
         val bounds = DashRect(0.0, 0.0, screen.width, screen.height)
         val authoredBackdrop = theme.schema == 3
+        val starportBackdrop = if (themeId == "starport-sentinel" && authoredBackdrop) {
+            (theme.layers.firstOrNull() as? VectorStoreTheme.SpriteCycle)?.takeIf {
+                it.frames.size == 1 && it.box == DESIGN_FRAME
+            }
+        } else null
         val frame = Frame(themeId, canvas, theme, ctx, stage, left, sx, hasNOSWallpaper, fullMap, darkMap)
         canvas.fillRect(bounds, when {
             darkMap -> DashColor(12.0, 21.0, 29.0)
@@ -97,7 +96,11 @@ internal object VectorStoreThemeRenderer {
                     canvas.scale(screen.width / DESIGN_WIDTH, screen.height / DESIGN_HEIGHT)
                     frame.replay(theme.background)
                     // Character ornaments continue behind the vehicle card with the backdrop.
-                    frame.replayCharacterBackdrop()
+                    frame.drawCharacterScenery()
+                    if (starportBackdrop != null) {
+                        frame.replay(listOf(starportBackdrop))
+                        drawStarportSentinelMotion(canvas, ctx)
+                    }
                 } finally {
                     canvas.restore()
                 }
@@ -135,14 +138,17 @@ internal object VectorStoreThemeRenderer {
                     }
                 }
             }
+            drawVectorThemeAtmosphere(themeId, canvas, ctx)
             canvas.clipOutNinebotKeepouts()
             if (!authoredBackdrop) canvas.drawNOSBackdrop()
             canvas.save()
             try {
                 canvas.translate(left, work.y - DESIGN_TOP * sy)
                 canvas.scale(sx, sy)
-                val readings = if (mapFeather == null) theme.layers else theme.layers.subList(1, theme.layers.size)
+                val artworkLayers = if (mapFeather != null || starportBackdrop != null) 1 else 0
+                val readings = theme.layers.subList(artworkLayers, theme.layers.size)
                 frame.replay(readings, skipCharacterScenery = true)
+                drawVectorThemeAnimation(themeId, canvas, ctx, darkMap)
                 frame.drawCharacterSpeedHistory()
                 frame.drawCharacterIndicators()
                 if (themeId == "gearshift" && ctx.fx.loadHoldFrac > 0.04) {
@@ -185,6 +191,7 @@ internal object VectorStoreThemeRenderer {
         private val s = ctx.s
         private val nosPulse = if (s.nosReleasing && !hasNOSWallpaper) s.nosGlowIntensity.coerceIn(0.0, 1.0) else 0.0
         private val splitLoad by lazy(LazyThreadSafetyMode.NONE, ::currentLoad)
+        private val usesMechanicalPowerDial = themeId == "studio4580012345" || themeId == "papaya720"
         private val isCharacterTheme = themeId == "bigfish" || themeId == "claudenoble" || themeId == "hajimiao"
 
         private data class CharacterInk(val top: DashColor, val mist: DashColor, val warmth: DashColor, val glow: DashColor)
@@ -205,10 +212,6 @@ internal object VectorStoreThemeRenderer {
                 if (s.telemetrySource == TelemetrySource.GPS_IMU) s.hasGPSFix else s.bleConnected
             )
 
-        fun replayCharacterBackdrop() {
-            if (isCharacterTheme) replay(theme.layers.filterIsInstance<VectorStoreTheme.PathCycle>())
-        }
-
         fun replay(ops: List<VectorStoreTheme.Op>, skipCharacterScenery: Boolean = false) {
             for (op in ops) {
                 if (skipCharacterScenery && isCharacterTheme && op is VectorStoreTheme.PathCycle) continue
@@ -218,18 +221,25 @@ internal object VectorStoreThemeRenderer {
                     is VectorStoreTheme.StrokePath -> canvas.strokePath(theme.paths[op.path], op.color, op.width,
                         DashLineCap.ROUND, DashLineJoin.ROUND)
                     is VectorStoreTheme.Circle -> canvas.fillCircle(op.x, op.y, op.radius, op.color)
-                    is VectorStoreTheme.Line -> canvas.drawLine(op.x1, op.y1, op.x2, op.y2, color(op.paint), op.width)
+                    is VectorStoreTheme.Line -> {
+                        if (!isCharacterTheme || op.paint.signal != VectorStoreTheme.Signal.DRIVE) {
+                            canvas.drawLine(op.x1, op.y1, op.x2, op.y2, color(op.paint), op.width)
+                        }
+                    }
                     is VectorStoreTheme.Text -> text(op.text, op.style)
                     is VectorStoreTheme.Reading -> reading(op)
                     is VectorStoreTheme.Speed -> speed(op)
                     is VectorStoreTheme.Power -> power(op)
                     is VectorStoreTheme.SpriteCycle -> {
                     val elapsed = ctx.now
-                    val speed = if (hasSpeed) s.speedKmh else 0.0
-                    if (elapsed.isFinite() && elapsed >= 0.0 && speed >= op.minimumSpeed && speed < op.maximumSpeed) {
+                    val opacity = spriteOpacity(op)
+                    if (elapsed.isFinite() && elapsed >= 0.0 && opacity > 0.005) {
                         val phase = elapsed % (op.frames.size / op.fps)
                         val index = (phase * op.fps).toInt().coerceAtMost(op.frames.lastIndex)
-                        op.sheet?.let { canvas.drawThemeFrame(it, op.frames[index], op.box) }
+                        val lean = if (isCharacterTheme && op.maximumSpeed.isFinite()) {
+                            (ctx.fx.loadOutFrac - ctx.fx.loadRegenFrac) * 3.5
+                        } else 0.0
+                        op.sheet?.let { canvas.drawThemeFrame(it, op.frames[index], op.box.copy(x = op.box.x + lean), opacity) }
                     }
                 }
                 is VectorStoreTheme.PathCycle -> {
@@ -241,14 +251,39 @@ internal object VectorStoreThemeRenderer {
                     }
                 }
                 is VectorStoreTheme.Needle -> {
-                        val fraction = s.vehiclePowerWatts?.let { (it.coerceAtLeast(0.0) % op.span) / op.span }
-                            ?: kotlin.math.abs(s.longitudinalG).coerceAtMost(1.0)
+                        val fraction = if (usesMechanicalPowerDial) ctx.fx.powerDialNeedleFrac
+                            else s.vehiclePowerWatts?.let { (it.coerceAtLeast(0.0) % op.span) / op.span }
+                                ?: abs(s.longitudinalG).coerceAtMost(1.0)
                         val angle = Math.toRadians(op.start + op.sweep * fraction)
-                        canvas.drawLine(op.x, op.y, op.x + op.radius * kotlin.math.cos(angle),
-                            op.y + op.radius * kotlin.math.sin(angle), op.color, op.width, DashLineCap.ROUND)
+                        val dx = cos(angle)
+                        val dy = sin(angle)
+                        if (themeId == "papaya720") {
+                            val blade = DashPath()
+                            val heel = op.radius * 62 / 99
+                            val shoulder = op.radius * 67 / 99
+                            val halfWidth = op.width / 2
+                            blade.moveTo(op.x + dx * op.radius, op.y + dy * op.radius)
+                            blade.lineTo(op.x + dx * shoulder - dy * halfWidth, op.y + dy * shoulder + dx * halfWidth)
+                            blade.lineTo(op.x + dx * heel, op.y + dy * heel)
+                            blade.lineTo(op.x + dx * shoulder + dy * halfWidth, op.y + dy * shoulder - dx * halfWidth)
+                            blade.close()
+                            canvas.fillPath(blade, op.color)
+                            val highlightStart = op.radius * 68 / 99
+                            val highlightEnd = op.radius * 97 / 99
+                            canvas.drawLine(op.x + dx * highlightStart, op.y + dy * highlightStart,
+                                op.x + dx * highlightEnd, op.y + dy * highlightEnd,
+                                DashColor(255.0, 230.0, 174.0), op.width / 5.4, DashLineCap.ROUND)
+                        } else {
+                            canvas.drawLine(op.x, op.y, op.x + op.radius * dx, op.y + op.radius * dy,
+                                op.color, op.width, DashLineCap.ROUND)
+                        }
                     }
                     is VectorStoreTheme.Portrait -> portrait(op)
                     is VectorStoreTheme.Tires -> {
+                        if (themeId == "papaya720") {
+                            drawPapayaWheelGauge(canvas, op.frame, ctx)
+                            continue
+                        }
                         val light = fullMap && !darkMap
                         val accent = if (fullMap) DashColor(60.0, 135.0, 255.0) else op.color
                         val primary = if (light) op.color else DashColor(247.0, 249.0, 253.0)
@@ -358,9 +393,18 @@ internal object VectorStoreThemeRenderer {
         }
 
         private fun reading(op: VectorStoreTheme.Reading) {
-            if (themeId == "gearshift" && op.key == VectorStoreTheme.Value.VEHICLE_GEAR) {
-                drawGearshiftGear(op.style.x, op.style.y)
-                return
+            if (op.key == VectorStoreTheme.Value.VEHICLE_GEAR) {
+                if (themeId == "gearshift") {
+                    drawGearshiftGear(op.style.x, op.style.y)
+                    return
+                }
+                if (themeId == "papaya720") {
+                    val height = op.style.size * 1.76
+                    val badgeWidth = op.fitWidth + 9
+                    drawMotoGearBadge(canvas, op.style.x - (badgeWidth + height * 0.165) * 0.5,
+                        op.style.y - height * 0.5, badgeWidth, height, true, ctx)
+                    return
+                }
             }
             val tires = s.tirePressure
             val value = when (op.key) {
@@ -369,13 +413,18 @@ internal object VectorStoreThemeRenderer {
                 VectorStoreTheme.Value.VEHICLE_GEAR -> s.vehicleGear?.let { gear ->
                     when (gear) { 0 -> "A"; 1 -> "E"; 2 -> "D"; 3 -> "S"; 4 -> "4"; 5 -> "X1"; 6 -> "X2"; else -> "G$gear" }
                 } ?: return
-                VectorStoreTheme.Value.AVERAGE_KPH -> fmt1(s.avgSpeedKmh) + " km/h"
-                VectorStoreTheme.Value.VIRTUAL_POWER_GEAR -> s.vehiclePowerWatts?.let {
+                VectorStoreTheme.Value.AVERAGE_KPH -> if (themeId == "papaya720") fmt0(s.avgSpeedKmh) else fmt1(s.avgSpeedKmh) + " km/h"
+                VectorStoreTheme.Value.VIRTUAL_POWER_GEAR -> if (usesMechanicalPowerDial) {
+                    val g = ctx.fx.powerDialGSmooth
+                    if (s.vehiclePowerWatts != null) {
+                        if (ctx.fx.powerDialRegenActive) "REG" else ctx.fx.virtualPowerGear.toString()
+                    } else fmtSigned2(if (abs(g) < 0.005) 0.0 else g) + "G"
+                } else s.vehiclePowerWatts?.let {
                     if (it < 0) "REG" else fmt0(kotlin.math.floor(it / 1000) + 1)
                 } ?: String.format(java.util.Locale.US, "%+.2f G", s.longitudinalG)
                 VectorStoreTheme.Value.PEAK -> peak()
                 VectorStoreTheme.Value.PEAK_KM -> peak() + " km/h"
-                VectorStoreTheme.Value.DISTANCE -> fmt1(s.tripDistanceKm) + " km"
+                VectorStoreTheme.Value.DISTANCE -> fmt1(s.tripDistanceKm) + if (themeId == "papaya720") "" else " km"
                 VectorStoreTheme.Value.VOLTAGE -> ctx.battery.voltageText ?: return
                 VectorStoreTheme.Value.LOAD_LABEL -> if (ctx.fx.powerMix > 0.5) "功率" else "纵向 G"
                 VectorStoreTheme.Value.POWER_SIGN -> splitLoad.sign ?: return
@@ -394,6 +443,12 @@ internal object VectorStoreThemeRenderer {
                       else op.style.size
             val style = op.style
             val y = style.y + (op.navYOffset ?: 0.0) * stage.navMixEase
+            if (themeId == "gearshift" && op.key == VectorStoreTheme.Value.SPEED_KPH) {
+                val phase = (ctx.fx.vectorGearTransitionElapsed / 1.18).coerceIn(0.0, 1.0)
+                val opacity = 1 - minOf(1.0, phase * 10) * (1 - phase).pow(1.3)
+                text(value, style.x, y, minOf(style.size, fit), withAlpha(style.color, opacity), style.align, style.skew)
+                return
+            }
             if (themeId == "aurorachord" && op.key == VectorStoreTheme.Value.SPEED_KPH) {
                 canvas.drawGradientText(value, style.x, y, minOf(style.size, fit),
                     listOf(DashColor(254.0, 255.0, 255.0), DashColor(221.0, 246.0, 255.0), DashColor(142.0, 205.0, 236.0)),
@@ -431,6 +486,12 @@ internal object VectorStoreThemeRenderer {
         private fun valueColor(key: VectorStoreTheme.Value, fallback: DashColor): DashColor {
             val tires = s.tirePressure
             val level = when (key) {
+                VectorStoreTheme.Value.VIRTUAL_POWER_GEAR -> {
+                    return if (usesMechanicalPowerDial && (ctx.fx.powerDialRegenActive ||
+                        (s.vehiclePowerWatts == null && ctx.fx.powerDialGSmooth < -0.03))) {
+                        DashColor(182.0, 248.0, 212.0)
+                    } else fallback
+                }
                 VectorStoreTheme.Value.FRONT_PRESSURE -> Ride.TireReadings.alertLevel(
                     tires.frontPressureBar ?: return fallback, tires.frontTemperatureC ?: Double.NaN)
                 VectorStoreTheme.Value.REAR_PRESSURE -> Ride.TireReadings.alertLevel(
@@ -462,6 +523,130 @@ internal object VectorStoreThemeRenderer {
             canvas.drawText(value, x, y, size, DashFontWeight.HEAVY, if (darkMap) withAlpha(WHITE, color.a) else color, align, monoDigits = true, skew = skew)
         }
 
+        private fun spriteOpacity(op: VectorStoreTheme.SpriteCycle): Double {
+            if (isCharacterTheme) {
+                when {
+                    op.minimumSpeed == 0.0 && op.maximumSpeed == 25.0 -> return ctx.fx.characterWeights[0]
+                    op.minimumSpeed == 25.0 && op.maximumSpeed == 50.0 -> return ctx.fx.characterWeights[1]
+                    op.minimumSpeed == 50.0 && op.maximumSpeed >= 300.0 -> return ctx.fx.characterWeights[2]
+                }
+            }
+            val speed = if (hasSpeed) s.speedKmh else 0.0
+            return if (speed >= op.minimumSpeed && speed < op.maximumSpeed) 1.0 else 0.0
+        }
+
+        fun drawCharacterScenery() {
+            if (!isCharacterTheme) return
+            val time = ctx.now
+            if (!time.isFinite()) return
+            val ink = characterInk
+            drawCharacterHalo(time)
+            val count = if (themeId == "bigfish") 18 else 14
+            for (index in 0 until count) {
+                val seed = hashUnit(index, 389)
+                val rate = 0.25 + 0.50 * hashUnit(index, 461)
+                val age = (hashUnit(index, 271) + time * 0.05 * rate) % 1
+                val x = hashUnit(index, 131) * 848 + sin(time * 1.8 + index * 1.3) * 8
+                val y = (if (themeId == "claudenoble") age else 1 - age) * 500 - 10
+                val dim = if (y > 420) 0.18 else 1.0
+                val radius = 3 + 6 * seed
+                val color = withAlpha(if (index % 2 == 0) ink.glow else ink.warmth, (0.22 + 0.30 * seed) * dim)
+                if (themeId == "bigfish") {
+                    canvas.drawArc(x, y, radius, 0.0, 360.0, color, 1.2, DashLineCap.ROUND)
+                    canvas.fillCircle(x - radius * 0.34, y - radius * 0.34, radius * 0.18, withAlpha(ink.top, 0.36 * dim))
+                    continue
+                }
+                val path = DashPath()
+                if (themeId == "hajimiao") {
+                    path.moveTo(x, y + 0.84 * radius)
+                    path.quadTo(x - 1.24 * radius, y + 0.08 * radius, x - 0.90 * radius, y - 0.56 * radius)
+                    path.quadTo(x - 0.54 * radius, y - 1.04 * radius, x, y - 0.34 * radius)
+                    path.quadTo(x + 0.54 * radius, y - 1.04 * radius, x + 0.90 * radius, y - 0.56 * radius)
+                    path.quadTo(x + 1.24 * radius, y + 0.08 * radius, x, y + 0.84 * radius)
+                    canvas.strokePath(path, color, 1.2, DashLineCap.ROUND, DashLineJoin.ROUND)
+                } else {
+                    val angle = time * (0.8 + seed) + index
+                    val dx = radius * cos(angle)
+                    val dy = radius * sin(angle)
+                    path.moveTo(x - dx, y - dy)
+                    path.quadTo(x - 0.52 * dy, y + 0.52 * dx, x + dx, y + dy)
+                    path.quadTo(x + 0.52 * dy, y - 0.52 * dx, x - dx, y - dy)
+                    path.close()
+                    canvas.fillPath(path, color)
+                }
+            }
+            for (index in 0 until 20) {
+                val x = (0.03 + 0.94 * hashUnit(index, 503)) * 848
+                val y = (0.03 + 0.92 * hashUnit(index, 607)) * 480
+                val pulse = 0.35 + 0.65 * (0.5 + 0.5 * sin(time * (2.1 + 2.2 * hashUnit(index, 709)) + index * 1.7))
+                val radius = (2.5 + 4.8 * hashUnit(index, 809)) * (0.72 + 0.38 * pulse)
+                val path = DashPath()
+                path.moveTo(x, y - radius)
+                path.quadTo(x + radius * 0.16, y - radius * 0.16, x + radius, y)
+                path.quadTo(x + radius * 0.16, y + radius * 0.16, x, y + radius)
+                path.quadTo(x - radius * 0.16, y + radius * 0.16, x - radius, y)
+                path.quadTo(x - radius * 0.16, y - radius * 0.16, x, y - radius)
+                path.close()
+                canvas.fillPath(path, withAlpha(ink.warmth, (0.26 + 0.52 * pulse) * if (y > 420) 0.18 else 1.0))
+            }
+        }
+
+        private fun drawCharacterHalo(time: Double) {
+            val ink = characterInk
+            val intensity = 0.4 + 0.6 * ctx.fx.characterWeights[2]
+            val angle = (time * if (themeId == "hajimiao") -18.3 else 15.5) % 360
+            val haloRadius = if (themeId == "claudenoble") 125.0 else 122.0
+            val pulse = 0.5 + 0.5 * sin(time * 2.4)
+            val glow = withAlpha(ink.glow, (0.16 + 0.23 * pulse) * intensity)
+            for (offset in listOf(0.0, 180.0)) {
+                canvas.drawArc(479.0, 182.0, haloRadius, angle + offset, angle + offset + 52,
+                    glow, 2.0, DashLineCap.ROUND)
+            }
+            val highlights = withAlpha(ink.warmth, (0.21 + 0.36 * pulse) * intensity)
+            for (index in 0 until 8) {
+                val a = Math.toRadians(angle + index * 45)
+                val x = 479 + haloRadius * cos(a)
+                val y = 182 + haloRadius * sin(a)
+                canvas.fillCircle(x, y, if (index % 2 == 0) 2.7 else 1.7, highlights)
+            }
+        }
+
+        private fun drawCharacterLoadArc() {
+            val fx = ctx.fx
+            val ink = characterInk
+            val start = 148.0
+            val span = 244.0
+            val radius = 88.0
+            val mint = DashColor(99.0, 242.0, 196.0)
+            val brake = DashColor(255.0, 119.0, 128.0)
+            fun arc(r: Double, from: Double, to: Double, color: DashColor, width: Double) {
+                canvas.drawArc(185.0, 233.0, r, from, to, color, width, DashLineCap.ROUND)
+            }
+            arc(radius, start, start + span, withAlpha(ink.mist, 0.16), 3.2)
+            val power = fx.powerMix.coerceIn(0.0, 1.0)
+            if (power > 0.02) {
+                val isRegen = fx.loadRegenFrac > 0.02
+                val load = if (isRegen) fx.loadRegenFrac * 0.78 else fx.loadOutFrac
+                if (load > 0.02) {
+                    val color = if (isRegen) mint else mixColor(ink.warmth, brake, fx.redlineGlow)
+                    arc(radius, start, start + span * load, withAlpha(color, 0.90 * power), 4.2)
+                }
+            }
+            if (power < 0.98) {
+                val load = maxOf(fx.loadOutFrac, fx.loadRegenFrac)
+                if (load > 0.02) {
+                    val center = start + span / 2
+                    val length = span * 0.46 * load
+                    val isBraking = fx.loadRegenFrac > fx.loadOutFrac
+                    arc(radius, if (isBraking) center - length else center, if (isBraking) center else center + length,
+                        withAlpha(if (isBraking) brake else mint, 0.92 * (1 - power)), 4.2)
+                }
+            }
+            val rotation = (ctx.now * 34) % 360
+            arc(radius * 0.88, rotation, rotation + 54, withAlpha(ink.mist, 0.34), 1.4)
+            arc(radius * 0.88, rotation + 180, rotation + 234, withAlpha(ink.glow, 0.34), 1.4)
+        }
+
         fun drawCharacterIndicators() {
             if (!isCharacterTheme) return
             val ink = characterInk
@@ -491,8 +676,8 @@ internal object VectorStoreThemeRenderer {
                 "hajimiao" -> listOf(DashColor(168.0, 98.0, 255.0), DashColor(98.0, 214.0, 255.0), DashColor(255.0, 214.0, 102.0))
                 else -> listOf(DashColor(56.0, 165.0, 255.0), DashColor(129.0, 140.0, 248.0), DashColor(255.0, 214.0, 102.0))
             }
-            val peak = s.vehiclePowerWatts?.let { it >= 2200 || ctx.fx.loadOutFrac >= 0.84 } ?: (s.longitudinalG >= 0.35)
-            val active = if (speed >= 50 || peak) 2 else if (speed >= 25) 1 else 0
+            drawCharacterLoadArc()
+            val active = ctx.fx.characterTier - 1
             val left = 83.0
             val width = 208.0
             val top = 405.0
@@ -519,9 +704,7 @@ internal object VectorStoreThemeRenderer {
                     canvas.drawLine(tx, top + 1, tx, top + height - 1, DashColor(13.0, 15.0, 28.0, 0.38), 1.0)
                 }
             }
-            val speedPosition = (speed / 75).coerceIn(0.0, 1.0)
-            val position = if (active == 2 && speed < 50) maxOf(speedPosition, 0.70 + 0.30 * ctx.fx.loadOutFrac) else speedPosition
-            val x = left + position.coerceIn(0.0, 1.0) * width
+            val x = left + ctx.fx.characterSliderPos * width
             val y = top + height / 2
             val color = zones[active]
             canvas.drawRadialGlow(x, y, 17.0, withAlpha(color, 0.88), withAlpha(color, 0.0))
@@ -636,6 +819,13 @@ internal object VectorStoreThemeRenderer {
         }
 
         private fun power(op: VectorStoreTheme.Power) {
+            if (usesMechanicalPowerDial) {
+                val units = if (s.vehiclePowerWatts == null) "×0.1 G" else "×100 W"
+                val x = if (themeId == "papaya720") op.x else op.x + 11
+                text(units, x, op.y, op.size, op.color, DashTextAlign.CENTER, op.skew)
+                return
+            }
+
             val mix = ctx.fx.powerMix
             if (mix > 0.01) {
                 val watts = s.vehiclePowerWatts ?: ctx.fx.lastValidPowerWatts
@@ -687,7 +877,7 @@ internal object VectorStoreThemeRenderer {
 
         private fun drawGearshiftGear(x: Double, y: Double) {
             val gear = gearshiftGear() ?: return
-            val mode = gearModes.getOrNull(gear)
+            val mode = gearshiftMode(gear)
             if (mode == null) {
                 text("GEAR $gear", x + 24, y, 13.0, DashColor(173.0, 155.0, 150.0), DashTextAlign.RIGHT, 0.0)
                 return

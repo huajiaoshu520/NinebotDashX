@@ -167,6 +167,10 @@ import SwiftUI
     private var previous: MapPoint?, progress = 0.0, misses = 0
     private var lastReroute = Date.distantPast, lastMap = Date.distantPast
     private var routeTask: Task<Void,Never>?, mapTask: Task<Void,Never>?, searchTask: Task<Void,Never>?
+    private var weatherTask: Task<Void, Never>?
+    private var weatherDistrict: (code: String, point: MapPoint)?
+    private var cachedWeather: (reading: AMapWeatherReading, point: MapPoint, fetched: TimeInterval, alertSince: TimeInterval)?
+    private var lastWeatherAttempt = -Double.infinity
     private var routeBike = false
     private let session: URLSession = {
         let c = URLSessionConfiguration.ephemeral
@@ -184,6 +188,7 @@ import SwiftUI
         frame.mapMode = mapMode
     }
     private func loadProfile() {
+        resetWeather()
         key = ""; recent = []
         guard !car else { return }
         var q: [String:Any] = keyItem; q[kSecReturnData as String] = true
@@ -231,12 +236,14 @@ import SwiftUI
             result = SecItemAdd(q as CFDictionary,nil)
         }
         guard result == errSecSuccess else { keyStatus = "Key 已验证，但未能保存到钥匙串"; return false }
+        resetWeather()
         key = trimmed; keyStatus = "验证成功"; message = ""; resetBasemaps()
         return true
     }
     func removeKey() {
         let result = SecItemDelete(keyItem as CFDictionary)
         guard result == errSecSuccess || result == errSecItemNotFound else { keyStatus = "移除 Key 失败"; return }
+        resetWeather()
         key = ""; keyStatus = ""; resetSearch(); if !car { stop() }; resetBasemaps()
     }
     private func data(_ request: NavigationProvider.Request, using candidate: String? = nil) async throws -> Data {
@@ -264,6 +271,76 @@ import SwiftUI
         try Task.checkCancellation()
         return try source.json(bytes)
     }
+
+    func applyChromaWeather(to snapshot: inout TelemetrySnapshot, active: Bool, canRefresh: Bool,
+                            now: Date, uptime: TimeInterval) {
+        guard active, enabled, provider == .amap, hasKey, let point = latest,
+              abs(now.timeIntervalSince(lastFix)) < 30 else {
+            stopWeatherRequest()
+            return
+        }
+
+        let nearby = cachedWeather.flatMap { $0.point.meters(to: point) < 3000 ? $0 : nil }
+        if let nearby, uptime - nearby.fetched < 1800 {
+            snapshot.weatherCondition = nearby.reading.condition
+            snapshot.weatherTemperatureC = nearby.reading.temperatureC
+            snapshot.weatherAlertText = nearby.reading.alert
+            if !nearby.reading.alert.isEmpty {
+                snapshot.weatherAlertAge = max(0, uptime - nearby.alertSince)
+            }
+        }
+
+        guard canRefresh else {
+            stopWeatherRequest()
+            return
+        }
+        guard weatherTask == nil, uptime - lastWeatherAttempt >= 120,
+              nearby.map({ uptime - $0.fetched >= 900 }) ?? true else { return }
+        lastWeatherAttempt = uptime
+        weatherTask = Task { [weak self] in
+            guard let self else { return }
+            defer { if !Task.isCancelled { weatherTask = nil } }
+            await refreshWeather(at: point)
+        }
+    }
+
+    private func refreshWeather(at point: MapPoint) async {
+        let code: String
+        if let district = weatherDistrict, district.point.meters(to: point) < 3000 {
+            code = district.code
+        } else {
+            // District weather needs only a coarse position, even when the GPS fix is precise.
+            let coarse = MapPoint((point.lon * 100).rounded() / 100, (point.lat * 100).rounded() / 100)
+            guard let response = try? await json(("/v3/geocode/regeo", ["location": coarse.query, "extensions": "base"])),
+                  let district = AMapWeatherReading.districtCode(from: response), !Task.isCancelled else { return }
+            code = district
+            weatherDistrict = (code, point)
+        }
+        let endpoint = "/v3/weather/weatherInfo"
+        let live = try? await json((endpoint, ["city": code, "extensions": "base"]))
+        guard !Task.isCancelled else { return }
+        let forecast = try? await json((endpoint, ["city": code, "extensions": "all"]))
+        guard !Task.isCancelled, let reading = AMapWeatherReading(live: live, forecast: forecast, at: Date()) else { return }
+        let uptime = ProcessInfo.processInfo.systemUptime
+        let previous = cachedWeather
+        let continuingAlert = previous.map {
+            $0.point.meters(to: point) < 3000 && uptime - $0.fetched < 1800 && $0.reading.alert == reading.alert
+        } ?? false
+        cachedWeather = (reading, point, uptime, continuingAlert ? previous?.alertSince ?? uptime : uptime)
+    }
+
+    private func stopWeatherRequest() {
+        weatherTask?.cancel()
+        weatherTask = nil
+    }
+
+    private func resetWeather() {
+        stopWeatherRequest()
+        weatherDistrict = nil
+        cachedWeather = nil
+        lastWeatherAttempt = -Double.infinity
+    }
+
     func search(_ keyword: String, city: String = "") {
         guard enabled else { return }
         searchTask?.cancel(); places = []

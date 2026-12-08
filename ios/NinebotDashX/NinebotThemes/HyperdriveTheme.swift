@@ -122,12 +122,15 @@ func drawHyperdriveTheme(
     let maxScale = dMax(s.minimumReactiveSpeedScale, s.maxScaleKmh)
     let frac = dClamp(ctx.fx.speedFrac, 0.0, 1.0)
     let meters = dMax(0.0, s.tripDistanceKm) * 1000.0
+    // Red-zone pulse from NinebotDash v1.6.8 (2de45ec), Fancy (zyfzsi), 2026-12-08.
+    let inRed = frac >= 0.86
+    let pulse = inRed ? (0.5 + 0.5 * dSin(ctx.now * 2.0 * DASH_PI * 1.8)) : 0.0
     let surge = dClamp(ctx.fx.loadOutFrac, 0.0, 1.0)
 
     let heat = hyperSpeedColor(frac, pal: hp)
     canvas.drawRadialGlow(
         cx: cx, cy: cy, radius: outerR * 1.65,
-        innerColor: withAlpha(heat, 0.12 + 0.14 * frac),
+        innerColor: withAlpha(heat, 0.12 + 0.14 * frac + 0.10 * pulse),
         outerColor: rgba(0.0, 0.0, 0.0, 0.0)
     )
     canvas.drawRadialGlow(
@@ -425,9 +428,21 @@ private func drawHyperReactor(
     }
 
     // Drive status tag
-    let parked = s.speedKmh < 1.5
-    let mode = parked ? "STANDBY" : "CRUISE"
-    let modeColor = parked ? hp.green : hp.cyan
+    let mode: String
+    let modeColor: DashColor
+    if s.speedKmh < 1.5 {
+        mode = "STANDBY"
+        modeColor = hp.green
+    } else if frac < 0.50 {
+        mode = "CRUISE"
+        modeColor = hp.cyan
+    } else if frac < 0.78 {
+        mode = "HYPER"
+        modeColor = lightenColor(hp.violet, 0.22)
+    } else {
+        mode = "WARP"
+        modeColor = hp.magenta
+    }
     canvas.drawText(
         text: mode, x: cx, y: cy - 64.0 * rs,
         size: dMax(9.5, 13.0 * rs), weight: DashFontWeight.heavy, color: modeColor,
@@ -640,7 +655,7 @@ private func drawHyperRightTelemetryPanel(
         width: dMax(40.0, rect.width - padX * 2.0),
         height: dMax(20.0, rect.maxY - (rect.minY + mHy(m, 82.0)))
     )
-    let tm = tireVisibility(ctx)
+    let tm = ctx.fx.tireMix
     if tm > 0.02 {
         canvas.drawLine(
             x1: lowerRect.minX, y1: lowerRect.minY - mHy(m, 6.0),
@@ -649,10 +664,11 @@ private func drawHyperRightTelemetryPanel(
         )
         let tpH = mHy(m, 24.0)
         let tpCompact = DashRect(x: lowerRect.x, y: lowerRect.minY + mHy(m, 4.0), width: lowerRect.width, height: tpH)
-        drawTirePressureWidget(canvas: canvas, rect: tpCompact, ctx: ctx, pal: pal)
+        drawTirePressureWidget(canvas: canvas, rect: tpCompact, ctx: ctx, pal: pal, animated: true)
     }
 
     if tm < 0.98 && lowerRect.height >= mHy(m, 28.0) {
+        let historyAlpha = 1.0 - tm
         let samples: [Double] = s.speedHistory.isEmpty ? [0.0, s.speedKmh] : s.speedHistory
         let peak = dMax(maxScale, listMaxDouble(samples, 0.0) * 1.05)
         let n = iMax(2, samples.count)
@@ -672,12 +688,12 @@ private func drawHyperRightTelemetryPanel(
         }
         canvas.strokePath(
             path: line,
-            color: withAlpha(hp.magenta, 0.82),
+            color: withAlpha(hp.magenta, 0.82 * historyAlpha),
             lineWidth: mLine(m, 2.2),
             cap: DashLineCap.round,
             join: DashLineJoin.round,
             dash: nil
         )
-        canvas.fillCircle(cx: lastX, cy: lastY, radius: mPx(m, 3.4), color: rgba(255.0, 255.0, 255.0))
+        canvas.fillCircle(cx: lastX, cy: lastY, radius: mPx(m, 3.4), color: rgba(255.0, 255.0, 255.0, historyAlpha))
     }
 }

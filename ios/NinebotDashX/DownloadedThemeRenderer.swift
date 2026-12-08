@@ -59,7 +59,7 @@ enum StoreThemeDrawing {
 
 extension DownloadedThemeStore.Installed {
     private var nativeTheme: NativeStoreTheme? { NativeStoreTheme(id: id, sha256: sha256) }
-    var isAnimated: Bool { nativeTheme?.isContinuousDynamic ?? bundle.isAnimated }
+    var isAnimated: Bool { id == "starport-sentinel" || (nativeTheme?.isContinuousDynamic ?? bundle.isAnimated) }
     var hasNavigation: Bool { nativeTheme != nil || bundle.hasNavigation }
 
     var referenceDrawing: StoreThemeDrawing? {
@@ -218,5 +218,170 @@ private extension DownloadedTheme.Layer.Key {
         case .voltage: return panel.s.batteryVoltage.map { String(format: "%.1f V", $0) } ?? "—"
         case .heading: return panel.heading
         }
+    }
+}
+
+// Adapted from the NinebotDash vector themes (zyfzsi, 2de45ec), 2026-12-08.
+// SPDX-License-Identifier: GPL-3.0-only
+func drawVectorThemeAtmosphere(id: String, canvas: NinebotThemeCanvas, context: DashThemeContext) {
+    guard id == "asuka" || id == "gearshift" else { return }
+    canvas.save()
+    defer { canvas.restore() }
+    canvas.scale(sx: context.screen.width / 848, sy: context.screen.height / 480)
+    if id == "asuka" {
+        drawAsukaAtmosphere(canvas: canvas, context: context)
+    } else {
+        drawGearshiftCurtain(canvas: canvas, context: context)
+    }
+}
+
+func drawVectorThemeAnimation(id: String, canvas: NinebotThemeCanvas, context: DashThemeContext, darkMap: Bool) {
+    switch id {
+    case "puremap":
+        let start = 18.0, end = 269.0, zero = 89.0
+        let fx = context.fx
+        let blue = darkMap ? rgba(78, 184, 255) : rgba(30, 116, 255)
+        let speedEnd = start + (end - start) * fx.speedFrac
+        if speedEnd > start + 0.25 {
+            canvas.drawLine(x1: start, y1: 210, x2: speedEnd, y2: 210, color: blue, width: 2.7)
+        }
+        let recovery = fx.loadRegenFrac > 0.015
+        let amount = recovery ? fx.loadRegenFrac : fx.loadOutFrac
+        let x = recovery ? zero - (zero - start) * amount : zero + (end - zero) * amount
+        let loadColor = recovery ? rgba(36, 200, 144) : mixColor(blue, rgba(255, 123, 68), fx.redlineGlow)
+        if abs(x - zero) > 0.25 {
+            canvas.drawLine(x1: zero, y1: 372, x2: x, y2: 372, color: loadColor, width: 2.7)
+            canvas.fillCircle(cx: x, cy: 372, radius: 2.4, color: loadColor)
+        }
+        canvas.drawLine(x1: zero, y1: 369, x2: zero, y2: 375,
+                        color: darkMap ? rgba(210, 231, 250, 0.55) : rgba(42, 60, 79, 0.45), width: 1.1)
+        if !recovery && fx.loadHoldFrac > 0.04 {
+            let peak = zero + (end - zero) * fx.loadHoldFrac
+            canvas.fillCircle(cx: peak, cy: 372, radius: 2.2, color: rgba(255, 164, 65))
+        }
+    case "asuka":
+        let fx = context.fx
+        let regen = fx.loadRegenFrac
+        if regen > 0.015 {
+            canvas.drawArc(cx: 151, cy: 243, radius: 126, startDeg: 214 - 68 * regen, endDeg: 214,
+                           color: rgba(100, 240, 151, 0.9), lineWidth: 3, cap: .round)
+        }
+        let phase = context.fx.ambientPhase * 2 * Double.pi
+        let wave = DashPath()
+        for index in 0...48 {
+            let k = Double(index) / 48
+            let amplitude = 3 + 5 * max(fx.loadOutFrac, regen)
+            let y = 349 + sin(k * 19 - phase) * amplitude * sin(k * Double.pi)
+            if index == 0 { wave.moveTo(77, y) } else { wave.lineTo(77 + 104 * k, y) }
+        }
+        canvas.strokePath(path: wave, color: regen > 0.015 ? rgba(107, 235, 165, 0.73) : rgba(255, 172, 103, 0.76),
+                          lineWidth: 1.45, cap: .round, join: .round)
+    case "gearshift":
+        let elapsed = context.fx.vectorGearTransitionElapsed
+        guard elapsed >= 0, elapsed < 1.18, let gear = context.fx.vectorActiveGearRaw else { return }
+        let phase = elapsed / 1.18
+        let strength = min(1, phase * 10) * pow(1 - phase, 1.3)
+        let tint = vectorGearColor(gear)
+        let sign = gear >= (context.fx.vectorPreviousGearRaw ?? gear) ? 1.0 : -1.0
+        let label = gearshiftMode(gear)?.short ?? "G\(gear)"
+        for echo in 1...2 {
+            let shift = Double(echo) * 38 * phase
+            canvas.drawText(text: label, x: 307 + sign * shift, y: 172, size: 100 + 42 * phase,
+                            weight: .heavy, color: withAlpha(tint, strength * 0.38 / Double(echo)),
+                            align: .center, monoDigits: false)
+        }
+        canvas.drawText(text: label, x: 307, y: 170, size: 113 + 32 * phase, weight: .heavy,
+                        color: rgba(255, 248, 235, strength), align: .center, monoDigits: false,
+                        glowColor: withAlpha(tint, strength * 0.8))
+    default:
+        break
+    }
+}
+
+private func drawAsukaAtmosphere(canvas: NinebotThemeCanvas, context: DashThemeContext) {
+    let time = context.now.truncatingRemainder(dividingBy: 120)
+    let load = max(context.fx.loadOutFrac, context.fx.speedFrac * 0.75)
+    let pulse = 0.5 + 0.5 * sin(time * 3.8)
+    let amber = rgba(255, 127, 55)
+    for ring in 0..<2 {
+        let radius = (ring == 0 ? 184 : 168) + 3 * sin(time * 2.4 + Double(ring) * 1.4)
+        let octagon = DashPath()
+        for edge in 0..<8 {
+            let angle = (Double(edge) + 0.5) * Double.pi / 4
+            let x = 422 + cos(angle) * radius, y = 227 + sin(angle) * radius
+            if edge == 0 { octagon.moveTo(x, y) } else { octagon.lineTo(x, y) }
+        }
+        octagon.close()
+        canvas.strokePath(path: octagon, color: withAlpha(amber, 0.12 + 0.27 * pulse + 0.22 * load),
+                          lineWidth: 7 + 5 * load, cap: .round, join: .round)
+    }
+    for index in 0..<15 {
+        let key = Double(index)
+        let travel = (time * (22 + Double(index % 5) * 5) + key * 49).truncatingRemainder(dividingBy: 360)
+        let opacity = min(travel / 32, (360 - travel) / 55, 1) * (0.18 + load * 0.43)
+        let x = 230 + Double((index * 137) % 416) + 14 * sin(time * 2 + key)
+        let y = 421 - travel
+        let ink = withAlpha(index % 3 == 0 ? rgba(255, 221, 136) : amber, opacity)
+        canvas.drawLine(x1: x, y1: y, x2: x + 3, y2: y + 5 + 8 * load, color: ink, width: 1.35)
+        canvas.fillCircle(cx: x, cy: y, radius: 1.25 + load, color: ink)
+        if index % 3 == 0 {
+            canvas.drawRadialGlow(cx: x, cy: y + 4, radius: 14 + 12 * load,
+                                  innerColor: withAlpha(amber, 0.22 * opacity), outerColor: withAlpha(amber, 0))
+        }
+    }
+}
+
+private func drawGearshiftCurtain(canvas: NinebotThemeCanvas, context: DashThemeContext) {
+    let gear = context.fx.vectorActiveGearRaw
+    let tint = vectorGearColor(gear ?? 3)
+    let time = context.now.truncatingRemainder(dividingBy: 60)
+    for line in 0..<2 {
+        let wave = DashPath()
+        for index in 0...32 {
+            let x = Double(index) * 26.5
+            let y = 345 + Double(line) * 12 + sin(x / 99 - time * 1.45 + Double(line) * 0.7) * 5
+            if index == 0 { wave.moveTo(x, y) } else { wave.lineTo(x, y) }
+        }
+        canvas.strokePath(path: wave, color: withAlpha(tint, 0.14), lineWidth: 1.4, cap: .round, join: .round)
+    }
+    let elapsed = context.fx.vectorGearTransitionElapsed
+    guard gear != nil, elapsed >= 0, elapsed < 1.18 else { return }
+    let progress = elapsed / 1.18
+    let strength = min(1, progress * 11) * (1 - progress)
+    let previous = vectorGearColor(context.fx.vectorPreviousGearRaw ?? 3)
+    let glow = mixColor(previous, tint, min(1, progress * 2.5))
+    let middle = 424.0
+    for side in [-1.0, 1.0] {
+        let x = middle + side * (28 + 464 * progress)
+        let ribbon = DashPath()
+        ribbon.moveTo(x - 63, 0)
+        ribbon.lineTo(x + 29, 0)
+        ribbon.lineTo(x + 134, 480)
+        ribbon.lineTo(x + 35, 480)
+        ribbon.close()
+        canvas.save()
+        canvas.clipPath(path: ribbon)
+        canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480),
+                                  x1: x - 30, y1: 0, x2: x + 100, y2: 0,
+                                  colors: [withAlpha(glow, 0), withAlpha(glow, strength * 0.52), withAlpha(glow, 0)],
+                                  locations: [0, 0.6, 1])
+        canvas.restore()
+    }
+}
+
+private func vectorGearColor(_ value: Int) -> DashColor {
+    gearshiftMode(value)?.accent ?? rgba(173, 155, 150)
+}
+
+func gearshiftMode(_ value: Int) -> (short: String, title: String, accent: DashColor, slot: Int)? {
+    switch value {
+    case 0: return ("A", "ASSIST", rgba(87, 172, 234), 0)
+    case 1: return ("E", "ECO", rgba(90, 231, 173), 1)
+    case 2: return ("D", "DRIVE", rgba(84, 185, 255), 2)
+    case 3: return ("S", "SPORT", rgba(253, 74, 41), 3)
+    case 4: return ("4", "TURBO", rgba(248, 38, 102), 3)
+    case 5: return ("X1", "CUSTOM X1", rgba(246, 150, 47), 4)
+    case 6: return ("X2", "CUSTOM X2", rgba(202, 121, 255), 5)
+    default: return nil
     }
 }

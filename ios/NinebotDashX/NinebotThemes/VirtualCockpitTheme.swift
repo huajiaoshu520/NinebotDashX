@@ -527,6 +527,9 @@ private func drawCockpitMainDial(
         if fx.loadRegenFrac > 0.04 {
             modeText = fx.powerMix >= 0.5 ? "动能回收" : "减速制动"
             modeCol = fx.powerMix >= 0.5 ? pal.accentRegen : pal.accentDanger
+        } else if fx.redlineGlow > 0.30 {
+            modeText = "全速爆发"
+            modeCol = pal.accentDanger
         } else if s.speedKmh > 1.5 {
             modeText = "巡航模式"
             modeCol = pal.textSecondary
@@ -649,7 +652,7 @@ private func drawCockpitLowerStacks(
 
     // === LOWER LEFT STACK ===
     // Spec v3.2: Max/Avg Speed (Row 1) & Trip Distance (Row 2) stay visible, while compact frameless TPMS occupies Row 3!
-    let tm = tireVisibility(ctx)
+    let tm = ctx.fx.tireMix
     let hm = 1.0 - tm
     let tripKm = dMax(0.0, s.tripDistanceKm)
 
@@ -668,7 +671,7 @@ private func drawCockpitLowerStacks(
 
     if tm > 0.02 {
         let tpRect = DashRect(x: lMinX, y: div2Y + mHy(m, 4.0), width: lMaxX - lMinX, height: dMax(24.0, stackBot - div2Y - mHy(m, 4.0)))
-        drawTirePressureWidget(canvas: canvas, rect: tpRect, ctx: ctx, pal: pal)
+        drawTirePressureWidget(canvas: canvas, rect: tpRect, ctx: ctx, pal: pal, animated: true)
     }
 
     if hm > 0.02 {

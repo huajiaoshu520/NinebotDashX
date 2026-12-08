@@ -294,7 +294,7 @@ protocol NinebotThemeCanvas: AnyObject {
     var hasWallpaper: Bool { get }
     var usesCenterNOSGlow: Bool { get }
     func drawNOSBackdrop()
-    func drawThemeFrame(_ image: CGImage, in rect: CGRect)
+    func drawThemeFrame(_ image: CGImage, in rect: CGRect, opacity: Double)
     func drawNavigation(in rect: DashRect, alpha: Double)
     func save()
     func restore()

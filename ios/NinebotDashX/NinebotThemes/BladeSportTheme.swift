@@ -251,7 +251,9 @@ private func drawBladeDynamicUpperCockpit(
     bladeText(canvas, "\(v)", speedRightX, speedY, speedSz, DashFontWeight.heavy, BLADE_WHITE, DashTextAlign.right, 0.16)
     bladeText(canvas, "km/h", speedRightX + mWx(m, dLerp(28.0, 14.0, ease)), speedY - speedSz * 0.27, mSp(m, dLerp(18.0, 14.5, ease)), DashFontWeight.semibold, BLADE_GREY, DashTextAlign.left, 0.16)
 
-    // Power (W) <-> Longitudinal G Readout + Peak positioned cleanly on the right side of `hero`
+    // W/G transitions adapted from NinebotDash v1.6.8 (2de45ec), Fancy (zyfzsi), 2026-12-08.
+    let pm = dClamp(fx.powerMix, 0.0, 1.0)
+    let gm = 1.0 - pm
     let redHot = dClamp((fx.loadOutFrac - 0.80) / 0.08, 0.0, 1.0)
     let regenK = dClamp(fx.loadRegenFrac * 4.0, 0.0, 1.0)
     let valueColor = mixColor(mixColor(BLADE_WHITE, BLADE_RED_HI, redHot), BLADE_REGEN, regenK)
@@ -265,29 +267,30 @@ private func drawBladeDynamicUpperCockpit(
     let valSz = mSp(m, dLerp(31.0, 25.0, ease))
     let pkSz = mSp(m, dLerp(22.0, 18.5, ease))
 
-    // The bar still eases, but its value and unit switch together.
-    if let w = s.vehiclePowerWatts {
+    if pm > 0.01 {
+        let w = s.vehiclePowerWatts ?? fx.lastValidPowerWatts
         let parts = splitPowerValue(w, percentage: s.powerPercentDisplay, compact: false)
         let peakW = dMax(s.peakPowerWatts, dMax(0.0, w))
         if showInlineLabels {
-            bladeText(canvas, "功率", pwrLblX, row1Y + mHy(m, 4.0), mSp(m, 14.0), DashFontWeight.bold, BLADE_GREY, DashTextAlign.left, 0.0)
-            bladeText(canvas, "峰值", pwrLblX, row2Y + mHy(m, 2.0), mSp(m, 13.5), DashFontWeight.bold, BLADE_GREY, DashTextAlign.left, 0.0)
+            bladeText(canvas, "功率", pwrLblX, row1Y + mHy(m, 4.0), mSp(m, 14.0), DashFontWeight.bold, withAlpha(BLADE_GREY, pm), DashTextAlign.left, 0.0)
+            bladeText(canvas, "峰值", pwrLblX, row2Y + mHy(m, 2.0), mSp(m, 13.5), DashFontWeight.bold, withAlpha(BLADE_GREY, pm), DashTextAlign.left, 0.0)
         }
-        bladeText(canvas, parts.value, pwrRightX, row1Y, valSz, DashFontWeight.heavy, valueColor, DashTextAlign.right, 0.12)
-        bladeText(canvas, parts.unit, pwrUnitX, row1Y + mHy(m, 5.0), mSp(m, 14.0), DashFontWeight.bold, BLADE_GREY, DashTextAlign.left, 0.0)
-        bladeText(canvas, "\(roundInt(peakW))", pwrRightX, row2Y, pkSz, DashFontWeight.heavy, BLADE_ORANGE, DashTextAlign.right, 0.12)
-        bladeText(canvas, "W", pwrUnitX, row2Y + mHy(m, 2.0), mSp(m, 12.5), DashFontWeight.bold, BLADE_GREY, DashTextAlign.left, 0.0)
-    } else {
+        bladeText(canvas, parts.value, pwrRightX, row1Y, valSz, DashFontWeight.heavy, withAlpha(valueColor, pm), DashTextAlign.right, 0.12)
+        bladeText(canvas, parts.unit, pwrUnitX, row1Y + mHy(m, 5.0), mSp(m, 14.0), DashFontWeight.bold, withAlpha(BLADE_GREY, pm), DashTextAlign.left, 0.0)
+        bladeText(canvas, "\(roundInt(peakW))", pwrRightX, row2Y, pkSz, DashFontWeight.heavy, withAlpha(BLADE_ORANGE, pm), DashTextAlign.right, 0.12)
+        bladeText(canvas, "W", pwrUnitX, row2Y + mHy(m, 2.0), mSp(m, 12.5), DashFontWeight.bold, withAlpha(BLADE_GREY, pm), DashTextAlign.left, 0.0)
+    }
+    if gm > 0.01 {
         let g = s.longitudinalG
         let gText = dAbs(g) < 0.03 ? "0.00" : fmtSigned2(g)
         if showInlineLabels {
-            bladeText(canvas, "加速", pwrLblX, row1Y + mHy(m, 4.0), mSp(m, 14.0), DashFontWeight.bold, BLADE_GREY, DashTextAlign.left, 0.0)
-            bladeText(canvas, "峰值", pwrLblX, row2Y + mHy(m, 2.0), mSp(m, 13.5), DashFontWeight.bold, BLADE_GREY, DashTextAlign.left, 0.0)
+            bladeText(canvas, "加速", pwrLblX, row1Y + mHy(m, 4.0), mSp(m, 14.0), DashFontWeight.bold, withAlpha(BLADE_GREY, gm), DashTextAlign.left, 0.0)
+            bladeText(canvas, "峰值", pwrLblX, row2Y + mHy(m, 2.0), mSp(m, 13.5), DashFontWeight.bold, withAlpha(BLADE_GREY, gm), DashTextAlign.left, 0.0)
         }
-        bladeText(canvas, gText, pwrRightX, row1Y, valSz, DashFontWeight.heavy, valueColor, DashTextAlign.right, 0.12)
-        bladeText(canvas, "G", pwrUnitX, row1Y + mHy(m, 5.0), mSp(m, 14.0), DashFontWeight.bold, BLADE_GREY, DashTextAlign.left, 0.0)
-        bladeText(canvas, fmt2(fx.gPeak), pwrRightX, row2Y, pkSz, DashFontWeight.heavy, BLADE_ORANGE, DashTextAlign.right, 0.12)
-        bladeText(canvas, "G", pwrUnitX, row2Y + mHy(m, 2.0), mSp(m, 12.5), DashFontWeight.bold, BLADE_GREY, DashTextAlign.left, 0.0)
+        bladeText(canvas, gText, pwrRightX, row1Y, valSz, DashFontWeight.heavy, withAlpha(valueColor, gm), DashTextAlign.right, 0.12)
+        bladeText(canvas, "G", pwrUnitX, row1Y + mHy(m, 5.0), mSp(m, 14.0), DashFontWeight.bold, withAlpha(BLADE_GREY, gm), DashTextAlign.left, 0.0)
+        bladeText(canvas, fmt2(fx.gPeak), pwrRightX, row2Y, pkSz, DashFontWeight.heavy, withAlpha(BLADE_ORANGE, gm), DashTextAlign.right, 0.12)
+        bladeText(canvas, "G", pwrUnitX, row2Y + mHy(m, 2.0), mSp(m, 12.5), DashFontWeight.bold, withAlpha(BLADE_GREY, gm), DashTextAlign.left, 0.0)
     }
 }
 
@@ -301,7 +304,7 @@ private func drawBladeRideStatsOrTires(
     let s = ctx.s
     let x0 = bandRect.minX
     let stripW = dMin(bandRect.width * 0.31, mWx(m, 248.0))
-    let tm = tireVisibility(ctx)
+    let tm = ctx.fx.tireMix
     let sm = 1.0 - tm
 
     // Spec v3.2: Frameless sub-deck — Max Speed stays visible on top row while compact frameless TPMS replaces secondary orange strip!
@@ -321,7 +324,7 @@ private func drawBladeRideStatsOrTires(
             width: dMax(stripW, mWx(m, 214.0)),
             height: mHy(m, 24.0)
         )
-        drawTirePressureWidget(canvas: canvas, rect: tpRect, ctx: ctx, pal: pal)
+        drawTirePressureWidget(canvas: canvas, rect: tpRect, ctx: ctx, pal: pal, animated: true)
     }
 
     if sm > 0.02 {
@@ -371,7 +374,7 @@ private func drawBladePowerBand(
     let fx = ctx.fx
     let st = bladeStationsForLayout(bandRect: bandRect, m: m)
     let pm = dClamp(fx.powerMix, 0.0, 1.0)
-    let powerMode = ctx.signals.hasPower
+    let gm = 1.0 - pm
     let fill = dClamp(fx.loadOutFrac, 0.0, 1.0)
     let back = dClamp(fx.loadRegenFrac, 0.0, 1.0)
     let black = rgba(0.0, 0.0, 0.0)
@@ -389,7 +392,7 @@ private func drawBladePowerBand(
     }
 
     let cutW = mLine(m, 2.8)
-    if powerMode {
+    if pm > 0.01 {
         let minorStep: Double
         if fx.scaleKW <= 0.85 {
             minorStep = 0.1
@@ -407,12 +410,13 @@ private func drawBladePowerBand(
         for k in 1..<40 {
             let u = toDouble(k) * minorStep / fx.scaleKW
             if u < 0.995 {
-                bladeCutLine(canvas, st, u, withAlpha(black, 0.9), cutW)
+                bladeCutLine(canvas, st, u, withAlpha(black, 0.9 * pm), cutW)
             }
         }
-    } else {
+    }
+    if gm > 0.01 {
         for k in 1..<5 {
-            bladeCutLine(canvas, st, toDouble(k) * 0.2, withAlpha(black, 0.9), cutW)
+            bladeCutLine(canvas, st, toDouble(k) * 0.2, withAlpha(black, 0.9 * gm), cutW)
         }
     }
 
@@ -474,7 +478,7 @@ private func drawBladePowerBand(
 
     let pocketMidX = (pBotL + pBotR) * 0.5
     let pocketLblY = cZero.by + mHy(m, 16.0)
-    if powerMode {
+    if pm > 0.01 {
         let majorStep: Double
         let decimalTick: Bool
         if fx.scaleKW <= 0.85 {
@@ -507,16 +511,17 @@ private func drawBladePowerBand(
                 } else {
                     label = "\(roundInt(value))"
                 }
-                drawBladeTickLabel(canvas: canvas, st: st, m: m, u: dMin(u, 1.0), text: label, alpha: fade)
+                drawBladeTickLabel(canvas: canvas, st: st, m: m, u: dMin(u, 1.0), text: label, alpha: pm * fade)
             }
         }
-        bladeText(canvas, "回收", pocketMidX, pocketLblY, mSp(m, 12.5), DashFontWeight.bold, BLADE_GREY, DashTextAlign.center, 0.0)
-    } else {
+        bladeText(canvas, "回收", pocketMidX, pocketLblY, mSp(m, 12.5), DashFontWeight.bold, withAlpha(BLADE_GREY, pm), DashTextAlign.center, 0.0)
+    }
+    if gm > 0.01 {
         for k in 0..<6 {
             let label = k == 0 ? "0" : fmt1(toDouble(k) * 0.1)
-            drawBladeTickLabel(canvas: canvas, st: st, m: m, u: toDouble(k) * 0.2, text: label, alpha: 1.0)
+            drawBladeTickLabel(canvas: canvas, st: st, m: m, u: toDouble(k) * 0.2, text: label, alpha: gm)
         }
-        bladeText(canvas, "制动", pocketMidX, pocketLblY, mSp(m, 12.5), DashFontWeight.bold, BLADE_GREY, DashTextAlign.center, 0.0)
+        bladeText(canvas, "制动", pocketMidX, pocketLblY, mSp(m, 12.5), DashFontWeight.bold, withAlpha(BLADE_GREY, gm), DashTextAlign.center, 0.0)
     }
 }
 
@@ -527,7 +532,7 @@ private func drawBladeBatteryOrHeadingBox(
     ctx: DashThemeContext
 ) {
     let m = ctx.metrics
-    let battery = ctx.battery
+    let battery = ctx.fx.lastBatteryWithPercent ?? ctx.battery
     let rightSlot = stage.lowerRightSlot.rect
     let boxW = mPx(m, 66.0)
     let boxH = mPx(m, 56.0)
@@ -545,15 +550,19 @@ private func drawBladeBatteryOrHeadingBox(
         color: BLADE_ORANGE, width: mLine(m, 2.6), cap: DashLineCap.butt
     )
 
-    if let pct = battery.percent {
+    let bm = ctx.fx.batteryPercentMix
+    let hm = 1.0 - bm
+    let pct = battery.percent ?? -1
+    if pct >= 0 && bm > 0.02 {
         let low = dClamp((20.0 - toDouble(pct)) / 10.0, 0.0, 1.0)
         let numColor = mixColor(BLADE_WHITE, BLADE_RED_HI, low)
-        bladeText(canvas, "\(pct)", box.midX, box.y + box.height * 0.40, mSp(m, 28.0), DashFontWeight.heavy, numColor, DashTextAlign.center, 0.0)
-        bladeText(canvas, "%", box.midX, box.y + box.height * 0.80, mSp(m, 12.5), DashFontWeight.bold, BLADE_GREY, DashTextAlign.center, 0.0)
-        bladeText(canvas, battery.tag, box.minX - mWx(m, 8.0), box.y + box.height * 0.30, mSp(m, 14.0), DashFontWeight.bold, BLADE_GREY, DashTextAlign.right, 0.0)
-    } else {
-        bladeText(canvas, ctx.s.compassLabel, box.midX, box.midY, mSp(m, 25.0), DashFontWeight.heavy, BLADE_WHITE, DashTextAlign.center, 0.0)
-        bladeText(canvas, "航向", box.minX - mWx(m, 8.0), box.y + box.height * 0.30, mSp(m, 14.0), DashFontWeight.bold, BLADE_GREY, DashTextAlign.right, 0.0)
+        bladeText(canvas, "\(pct)", box.midX, box.y + box.height * 0.40, mSp(m, 28.0), DashFontWeight.heavy, withAlpha(numColor, bm), DashTextAlign.center, 0.0)
+        bladeText(canvas, "%", box.midX, box.y + box.height * 0.80, mSp(m, 12.5), DashFontWeight.bold, withAlpha(BLADE_GREY, bm), DashTextAlign.center, 0.0)
+        bladeText(canvas, battery.tag, box.minX - mWx(m, 8.0), box.y + box.height * 0.30, mSp(m, 14.0), DashFontWeight.bold, withAlpha(BLADE_GREY, bm), DashTextAlign.right, 0.0)
+    }
+    if hm > 0.02 {
+        bladeText(canvas, ctx.s.compassLabel, box.midX, box.midY, mSp(m, 25.0), DashFontWeight.heavy, withAlpha(BLADE_WHITE, hm), DashTextAlign.center, 0.0)
+        bladeText(canvas, "航向", box.minX - mWx(m, 8.0), box.y + box.height * 0.30, mSp(m, 14.0), DashFontWeight.bold, withAlpha(BLADE_GREY, hm), DashTextAlign.right, 0.0)
     }
 }
 

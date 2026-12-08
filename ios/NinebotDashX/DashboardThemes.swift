@@ -21,7 +21,7 @@ enum DashboardTheme: String, CaseIterable, Identifiable {
     }
     var title: String { labels.0 }
     var subtitle: String { labels.1 }
-    var isContinuousDynamic: Bool { self == .warpTunnel }
+    var isContinuousDynamic: Bool { self == .warpTunnel || self == .firefly }
 
     static let fireflyTireReadingsFrame = CGRect(x: 628, y: 421, width: 194, height: 40)
     static let fireflyNavigationViewport = CGRect(x: 346, y: 49, width: 214, height: 212)
@@ -56,7 +56,7 @@ enum DashboardTheme: String, CaseIterable, Identifiable {
             legacy.guidance = canvas.guidance
             legacy.themeStyle = canvas.themeStyle
             let panel = RidePanel(c: legacy, s: snapshot)
-            panel.firefly(showsNavigation: mountsNavigation)
+            panel.firefly(showsNavigation: mountsNavigation, motion: reference.fireflyMotion(for: panel))
             if mountsNavigation {
                 panel.drawNavigationMap(guidance, in: Self.fireflyNavigationViewport)
             }
@@ -67,10 +67,9 @@ enum DashboardTheme: String, CaseIterable, Identifiable {
         }
 
         reference.draw(self, on: canvas, snapshot: snapshot, showsNavigation: mountsNavigation,
-                       storeDrawing: storeDrawing) { viewport in
-            guard mountsNavigation else { return }
-            let useFighterCarViewport = storeDrawing == nil && self == .navHUD && guidance.car
-            panel.drawNavigationMap(guidance, in: useFighterCarViewport ? GuidanceFrame.mapRect : viewport,
+                       storeDrawing: storeDrawing) { viewport, visibleGuidance in
+            let useFighterCarViewport = storeDrawing == nil && self == .navHUD && visibleGuidance.car
+            panel.drawNavigationMap(visibleGuidance, in: useFighterCarViewport ? GuidanceFrame.mapRect : viewport,
                                     fullMap: fullMap)
         }
     }
@@ -392,6 +391,42 @@ struct RidePanel {
     }
 }
 
+// Adapted from NinebotDash FireflyTheme.swift (zyfzsi, 2de45ec), 2026-12-08.
+struct FireflyMotion {
+    private var previous: Date?
+    private(set) var energy: CGFloat = 0
+    private(set) var time: CGFloat = 1.2
+    private(set) var wing: CGFloat = 0.8
+    private(set) var breath: CGFloat = 0.6
+    private(set) var hair: CGFloat = 0.5
+    private(set) var wind: CGFloat = 0
+    private(set) var lean: CGFloat = 0
+    private(set) var flight: CGFloat = 95
+
+    mutating func update(stamp: Date, speed: CGFloat, output: CGFloat, g: CGFloat) {
+        let target = min(1, max(speed * 0.85, output * 1.05))
+        let targetWind = min(1, speed * 0.92 + output * 0.25)
+        let targetLean = abs(g) < 0.03 ? 0 : min(1, max(-1, g))
+        let dt = previous.map { stamp.timeIntervalSince($0) } ?? 2
+        guard dt != 0 else { return }
+        previous = stamp
+        guard dt > 0, dt < 2 else {
+            energy = target
+            wind = targetWind
+            lean = targetLean
+            return
+        }
+        energy += (target - energy) * (1 - exp(-dt / (target >= energy ? 0.16 : 0.34)))
+        wind += (targetWind - wind) * (1 - exp(-dt / 0.24))
+        lean += (targetLean - lean) * (1 - exp(-dt / 0.22))
+        time += dt
+        wing += dt * (1.15 + 0.55 * energy)
+        breath += dt * (1.45 + 0.40 * energy)
+        hair += dt * (1.35 + 1.65 * wind)
+        flight += dt * (16 + 24 * energy)
+    }
+}
+
 private extension RidePanel {
 
     func drawFireflyNOS(center: CGPoint, dialRadius: CGFloat) {
@@ -513,7 +548,7 @@ private extension RidePanel {
         })
     }()
 
-    func drawFireflyArtwork(compact: Bool) {
+    func drawFireflyArtwork(compact: Bool, motion: FireflyMotion) {
         c.ctx.saveGState()
         if compact {
             // Move the character below the map, clear of the vehicle's upper-right overlay.
@@ -534,11 +569,11 @@ private extension RidePanel {
             c.ctx.restoreGState()
         }
 
-        let energy = min(1, max(fraction * 0.85, meter.output * 1.05))
-        let breath = sin(phase * 1.45 + 0.6)
-        let sway = sin(phase * 1.15 + 0.8)
-        let wind = min(1, fraction * 0.92 + meter.output * 0.25)
-        let lean = abs(s.longitudinalG) < 0.03 ? 0 : CGFloat(dClamp(s.longitudinalG, -1, 1))
+        let energy = motion.energy
+        let breath = sin(motion.breath)
+        let sway = sin(motion.wing)
+        let wind = motion.wind
+        let lean = motion.lean
         let hoverX = 452 - 4.5 * lean, hoverY = 138 + 3 * sway
         let armor = 0.56 + 0.05 * energy
         let wing = armor * (1 + 0.05 * energy + 0.014 * sway)
@@ -554,12 +589,16 @@ private extension RidePanel {
                size: CGSize(width: 320 * armor, height: 180 * armor), anchor: CGPoint(x: 0.5, y: 0.52),
                angle: -lean * 0.9, alpha: opacity)
 
+        let visor = CGPoint(x: hoverX - 7 * armor, y: hoverY + 8 * armor)
+        fireflyGlow(x: visor.x, y: visor.y, radius: 12 + 29 * energy,
+                    color: rgb(0xcfff9e), alpha: (0.20 + 0.52 * energy) * (0.90 + 0.10 * sway))
+
         let character = CGSize(width: 376 * 0.675, height: 512 * 0.675)
         let center = 186.0 / 376.0
         let waist = 366.0 / 512.0, neck = 206.0 / 512.0, hair = 136.0 / 512.0
         let torso = CGPoint(x: 470 + 2.4 * lean, y: 296 - 1.5 * breath + (waist - 0.5) * character.height)
         let bodyAngle = -lean + breath * 0.25
-        let headAngle = bodyAngle + sin(phase * 0.55) * 0.45
+        let headAngle = bodyAngle + sin(motion.time * 0.55) * 0.45
         func joint(_ anchor: CGPoint, distance: CGFloat, angle: CGFloat) -> CGPoint {
             let radians = angle * .pi / 180
             return CGPoint(x: anchor.x + sin(radians) * distance, y: anchor.y - cos(radians) * distance)
@@ -569,10 +608,12 @@ private extension RidePanel {
         fireflyGlow(x: hairCenter.x, y: hairCenter.y, radius: 108 + 22 * energy, color: rgb(0x56ecbb),
                     alpha: 0.14 + 0.22 * energy)
         sprite("hair_back", center: hairCenter, size: character, anchor: CGPoint(x: center, y: hair),
-               angle: headAngle + 1.6 * wind + sway * (0.65 + 1.55 * wind))
+               angle: headAngle + 1.6 * wind + sin(motion.hair) * (0.65 + 1.55 * wind))
         sprite("body", center: torso, size: character, anchor: CGPoint(x: center, y: waist), angle: bodyAngle)
-        let blink = phase.truncatingRemainder(dividingBy: 4.1)
-        let eyes = blink < 0.08 ? "head_closed" : (blink < 0.16 || blink > 4.03 ? "head_half" : "head_open")
+        let cycle = motion.time.truncatingRemainder(dividingBy: 12.1)
+        let blink = [CGFloat(0.18), 3.93, 8.44, 8.77, 11.46]
+            .map { abs(cycle - $0) }.min() ?? 1
+        let eyes = blink < 0.055 ? "head_closed" : (blink < 0.115 ? "head_half" : "head_open")
         sprite(eyes, center: headCenter, size: character, anchor: CGPoint(x: center, y: neck), angle: headAngle)
         let brooch = joint(torso, distance: (waist - 260.0 / 512.0) * character.height, angle: bodyAngle)
         fireflyGlow(x: brooch.x + 1.35, y: brooch.y, radius: 16 + 24 * energy,
@@ -602,13 +643,82 @@ private extension RidePanel {
         }
     }
 
-    func firefly(showsNavigation: Bool) {
+    func drawFireflyCombustion(_ motion: FireflyMotion, foreground: Bool) {
+        let energy = motion.energy
+        let emerald = rgb(0x56ecbb)
+        let warm = rgb(0xffb368)
+        if !foreground {
+            let center = CGPoint(x: 468, y: 248)
+            let radius = 128 + 6 * energy
+            let angle = motion.time * 3.5 * .pi / 180
+            let corners = (0..<6).map { index in
+                let direction = angle + CGFloat(index) * .pi / 3
+                return (center.x + cos(direction) * radius, center.y + sin(direction) * radius)
+            }
+            c.ctx.saveGState()
+            c.ctx.setLineDash(phase: 0, lengths: [14, 10])
+            c.strokePath(path(corners), color: emerald.withAlphaComponent(0.14 + 0.16 * energy),
+                         width: 1.8, cap: .round)
+            c.ctx.restoreGState()
+            arc(center.x, center.y, radius + 14, 115, 245, emerald.withAlphaComponent(0.16 + 0.18 * energy), 1.8)
+            guard energy >= 0.08 else { return }
+            for index in 0..<3 {
+                let offset = CGFloat(index) * 28
+                let pulse = motion.wing + CGFloat(index) * 1.1
+                let ribbon = CGMutablePath()
+                ribbon.move(to: CGPoint(x: 342 + offset * 0.7, y: 408))
+                ribbon.addQuadCurve(to: CGPoint(x: 568 - offset * 0.5, y: 148 + offset * 0.9 + cos(pulse) * 8),
+                                    control: CGPoint(x: 410 + sin(motion.wing * 0.9) * 10 + sin(pulse) * 12,
+                                                     y: 290 - offset * 0.5))
+                let color = index == 2 ? warm : emerald
+                let alpha = (0.07 + 0.18 * energy) * (1 - CGFloat(index) * 0.18)
+                c.strokePath(ribbon, color: color.withAlphaComponent(alpha),
+                             width: 8 + 6 * energy - CGFloat(index) * 2, cap: .round)
+            }
+            return
+        }
+        for index in 0..<8 {
+            let seed = CGFloat(hashUnit(index, 103))
+            let rate = 0.72 + 0.56 * CGFloat(hashUnit(index, 149))
+            let yTravel = (CGFloat(hashUnit(index, 131)) * 448 + motion.flight * rate).truncatingRemainder(dividingBy: 448)
+            let y = 456 - yTravel
+            let drift = sin(motion.time * 1.15 + seed * 10) * 16 - motion.wind * yTravel / 28
+            let x = 290 + seed * 480 + drift
+            let face = hypot((x - 470) / 56, (y - 236) / 62)
+            let alpha = min(1, yTravel / 42, (y - 6) / 42, max(0, (face - 0.92) * 3))
+            let length = 10 + 10 * CGFloat(hashUnit(index, 163)) + 5 * energy
+            c.ctx.saveGState()
+            c.ctx.translateBy(x: x, y: y)
+            c.ctx.rotate(by: -0.75 + sin(motion.time * 1.4 + CGFloat(index)) * 0.25)
+            let feather = CGMutablePath()
+            feather.move(to: CGPoint(x: -length / 2, y: 0))
+            feather.addQuadCurve(to: CGPoint(x: length / 2, y: 0), control: CGPoint(x: 0, y: length * 0.27))
+            feather.addQuadCurve(to: CGPoint(x: -length / 2, y: 0), control: CGPoint(x: 0, y: -length * 0.27))
+            c.fillPath(feather, color: (index % 3 == 0 ? warm : emerald).withAlphaComponent(alpha * (0.16 + 0.42 * energy)))
+            c.ctx.restoreGState()
+        }
+        let flare = min(1, max((energy - 0.72) / 0.28, (fraction - 0.84) / 0.08, 0))
+        guard flare > 0 else { return }
+        let ember = (fraction > 0.9 ? rgb(0xff3c58) : warm).withAlphaComponent(flare * (0.23 + 0.07 * sin(motion.time * 7.23)))
+        for (rect, start, end) in [
+            (CGRect(x: 0, y: 0, width: 58, height: 480), CGPoint.zero, CGPoint(x: 58, y: 0)),
+            (CGRect(x: 790, y: 0, width: 58, height: 480), CGPoint(x: 848, y: 0), CGPoint(x: 790, y: 0)),
+            (CGRect(x: 0, y: 0, width: 848, height: 42), CGPoint.zero, CGPoint(x: 0, y: 42)),
+            (CGRect(x: 0, y: 434, width: 848, height: 46), CGPoint(x: 0, y: 480), CGPoint(x: 0, y: 434)),
+        ] {
+            gradient(CGPath(rect: rect, transform: nil), start, end, [ember, ember.withAlphaComponent(0)])
+        }
+    }
+
+    func firefly(showsNavigation: Bool, motion: FireflyMotion) {
         let mint=rgb(0x78f4dc),edge=rgb(0x347265)
         fireflyBackdrop()
+        drawFireflyCombustion(motion, foreground: false)
         drawFireflyParticles(foreground: false)
         DashCanvas.drawNOSBackground(in: c.ctx, screen: .fiveInch, phase: s.centerNOSPhase,
                                      intensity: s.nosGlowIntensity, strength: s.nosEffectStrength)
-        drawFireflyArtwork(compact: showsNavigation)
+        drawFireflyArtwork(compact: showsNavigation, motion: motion)
+        drawFireflyCombustion(motion, foreground: true)
         drawFireflyParticles(foreground: true)
         Self.layers["hsr_logo"]?.draw(in:CGRect(x:17,y:49,width:145,height:81))
         live(showsNavigation ? 200 : 484,54,pill:122)

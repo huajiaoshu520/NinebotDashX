@@ -89,9 +89,11 @@ fun tireVisibility(ctx: DashThemeContext): Double = if (hasPriorityTirePressure(
 /** Frameless TPMS using Dash v1.6.7 spacing. */
 fun drawTirePressureWidget(
     canvas: DashCanvas, rect: DashRect, ctx: DashThemeContext, pal: DashThemePalette,
-    metrics: DashScaleMetrics = ctx.metrics
+    metrics: DashScaleMetrics = ctx.metrics, animated: Boolean = false
 ) {
-    if (!hasPriorityTirePressure(ctx) || rect.width <= 42.0 || rect.height <= 10.0) return
+    val alpha = if (animated) ctx.fx.tireMix else 1.0
+    val tires = if (animated) ctx.fx.lastTirePressure ?: ctx.s.tirePressure else ctx.s.tirePressure
+    if (alpha <= 0.02 || !tires.hasSamples || rect.width <= 42.0 || rect.height <= 10.0) return
     val m = metrics
     val minWheelWidth = mPx(m, 6.0) + mWx(m, 4.5) + mSp(m, 12.2) * 0.96
         + mSp(m, 16.0) * 2.02 + mSp(m, 12.0) * 2.55
@@ -107,7 +109,6 @@ fun drawTirePressureWidget(
     val tagSize = mSp(m, if (tight) 12.2 else 13.5) * fit
     val pressureSize = mSp(m, if (tight) 16.0 else 17.5) * fit
     val temperatureSize = mSp(m, if (tight) 12.0 else 13.5) * fit
-    val tires = ctx.s.tirePressure
     val wheels = listOf(
         Triple("F", tires.frontPressureBar, tires.frontTemperatureC),
         Triple("R", tires.rearPressureBar, tires.rearTemperatureC)
@@ -125,14 +126,17 @@ fun drawTirePressureWidget(
             val tagX = x + dotRadius * 2.0 + mWx(m, 4.5) * fit
             val pressureX = tagX + tagSize * 0.96
             val temperatureX = if (inline) pressureX + pressureSize * 2.02 else rect.maxX
-            canvas.fillCircle(x + dotRadius + mWx(m, 1.0), cy, dotRadius, withAlpha(alert, if (severity > 0) 1.0 else 0.88))
+            val tagColor = if (severity > 0) alert else pal.textMuted
+            val pressureColor = if (severity == 0) pal.textPrimary else alert
+            val temperatureColor = tirePressureAlertColor(tempSeverity, pal, pal.textSecondary)
+            canvas.fillCircle(x + dotRadius + mWx(m, 1.0), cy, dotRadius, withAlpha(alert, alpha * (if (severity > 0) 1.0 else 0.88)))
             canvas.drawText(tag, tagX, cy, tagSize, DashFontWeight.HEAVY,
-                if (severity > 0) alert else pal.textMuted, DashTextAlign.LEFT, monoDigits = true)
+                withAlpha(tagColor, tagColor.a * alpha), DashTextAlign.LEFT, monoDigits = true)
             canvas.drawText(pressure?.let(::fmt1) ?: "—", pressureX, cy, pressureSize, DashFontWeight.HEAVY,
-                if (severity == 0) pal.textPrimary else alert, DashTextAlign.LEFT, monoDigits = true)
+                withAlpha(pressureColor, pressureColor.a * alpha), DashTextAlign.LEFT, monoDigits = true)
             canvas.drawText((temp?.let(::fmt0) ?: "—") + "°C", temperatureX,
                 cy + if (inline) mHy(m, 0.5) else 0.0, temperatureSize, DashFontWeight.BOLD,
-                tirePressureAlertColor(tempSeverity, pal, pal.textSecondary),
+                withAlpha(temperatureColor, temperatureColor.a * alpha),
                 if (inline) DashTextAlign.LEFT else DashTextAlign.RIGHT, monoDigits = true)
         }
     } finally {

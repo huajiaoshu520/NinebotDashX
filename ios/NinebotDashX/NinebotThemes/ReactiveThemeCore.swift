@@ -110,6 +110,8 @@ final class ReactiveThemeState {
     var powerMix: Double = 1.0
     var bleMix: Double = 0.0
     var batteryMix: Double = 0.0
+    var batteryPercentMix: Double = 0.0
+    var tireMix: Double = 0.0
 
     // Normalized continuous telemetry channels [0.0 ... 1.0]
     var speedFrac: Double = 0.0
@@ -135,8 +137,202 @@ final class ReactiveThemeState {
 
     // Keep the previous power reading while fading to the G-force view.
     var lastValidPowerWatts: Double = 0.0
+    var lastBatteryWithPercent: BatteryPresentation?
+    var lastTirePressure: StockTires?
 
-    init() {}
+    private var powerDialWattsSmooth = 0.0
+    private var powerDialShiftReset = false
+    private var powerDialGearHoldSec = 99.0
+    private(set) var powerDialGSmooth = 0.0
+    private(set) var powerDialNeedleFrac = 0.0
+    private(set) var powerDialRegenActive = false
+    private(set) var virtualPowerGear = 1
+
+    private var characterPeakHold = 0.0
+    private(set) var characterTier = 1
+    private(set) var characterWeights: [Double] = [1.0, 0.0, 0.0]
+    private(set) var characterSliderPos = 0.0
+
+    private(set) var vectorGearPresence = 0.0
+    private(set) var vectorGearTransitionElapsed = Double.infinity
+    private(set) var vectorPreviousGearRaw: Int?
+    private(set) var vectorActiveGearRaw: Int?
+    private var starportConnectedAt = -1.0
+    private(set) var starportStartupAge = -1.0
+    private(set) var starportDriveMix = 0.0
+    private(set) var starportBoostMix = 0.0
+
+    func advancePowerDial(watts: Double?, longitudinalG: Double) {
+        var liveWatts = watts
+        if let candidate = watts {
+            if !candidate.isFinite {
+                liveWatts = nil
+            }
+        }
+        if didSnap {
+            let driveWatts = dMax(0.0, liveWatts ?? 0.0)
+            powerDialWattsSmooth = liveWatts ?? 0.0
+            powerDialGSmooth = longitudinalG
+            powerDialShiftReset = false
+            powerDialGearHoldSec = 99.0
+            powerDialRegenActive = (liveWatts ?? 0.0) < -60
+            virtualPowerGear = floorInt(driveWatts / 1000) + 1
+            powerDialNeedleFrac = liveWatts != nil
+                ? dRem(driveWatts, 1000.0) / 1000
+                : dMin(1.0, dAbs(longitudinalG))
+            return
+        }
+
+        powerDialGSmooth = reactiveExpEase(powerDialGSmooth, longitudinalG, dt, 0.22)
+        powerDialGearHoldSec = dMin(99.0, powerDialGearHoldSec + dt)
+        guard let wattsNow = liveWatts else {
+            advancePowerDialWithG()
+            return
+        }
+        if powerMix < 0.05 {
+            powerDialWattsSmooth = wattsNow
+            powerDialShiftReset = false
+            powerDialGearHoldSec = 99.0
+            powerDialRegenActive = wattsNow < -60
+            virtualPowerGear = floorInt(dMax(0.0, wattsNow) / 1000) + 1
+            return
+        }
+
+        let tau = wattsNow >= powerDialWattsSmooth ? 0.22 : 0.26
+        powerDialWattsSmooth = reactiveExpEase(powerDialWattsSmooth, wattsNow, dt, tau)
+        if powerDialRegenActive {
+            powerDialRegenActive = wattsNow <= -20 || powerDialWattsSmooth <= -20
+        } else {
+            powerDialRegenActive = wattsNow < -60 && powerDialWattsSmooth < -45
+        }
+        if wattsNow <= 25 || powerDialWattsSmooth <= 15 {
+            // Closing the throttle returns the needle without simulating a downshift.
+            powerDialShiftReset = false
+            let coastingDrop = powerDialNeedleFrac * (1 - dExp(-dt / 0.16))
+            powerDialNeedleFrac = dMax(0.0, powerDialNeedleFrac - dMin(0.20, dMax(1.8 * dt, coastingDrop)))
+            if powerDialNeedleFrac <= 0.05 {
+                virtualPowerGear = 1
+                powerDialGearHoldSec = 99.0
+            }
+            return
+        }
+
+        let driveWatts = dMax(0.0, powerDialWattsSmooth)
+        let targetGear = floorInt(driveWatts / 1000) + 1
+        if !powerDialShiftReset {
+            let launch = powerDialNeedleFrac <= 0.04 && virtualPowerGear == 1 && targetGear > 1 && powerDialGearHoldSec >= 0.45
+            let upshift = targetGear > virtualPowerGear && driveWatts >= toDouble(virtualPowerGear) * 1000 + 65
+                && powerDialGearHoldSec >= 0.50 && (powerDialNeedleFrac >= 0.74 || powerDialGearHoldSec >= 0.90)
+            let downshift = targetGear < virtualPowerGear && driveWatts < toDouble(virtualPowerGear - 1) * 1000 - 65
+                && powerDialGearHoldSec >= 0.55
+            if launch || upshift || downshift {
+                virtualPowerGear = targetGear
+                powerDialGearHoldSec = 0.0
+                powerDialShiftReset = !launch && powerDialNeedleFrac > 0.06
+            }
+        }
+        if powerDialShiftReset {
+            let springDrop = powerDialNeedleFrac * (1 - dExp(-dt / 0.042))
+            powerDialNeedleFrac = dMax(0.0, powerDialNeedleFrac - dMin(0.22, dMax(5.2 * dt, springDrop)))
+            if powerDialNeedleFrac <= 0.025 {
+                powerDialNeedleFrac = 0.0
+                powerDialShiftReset = false
+            }
+            return
+        }
+        let targetNeedle = dClamp((driveWatts - toDouble(virtualPowerGear - 1) * 1000) / 1000, 0.0, 1.0)
+        if targetNeedle < powerDialNeedleFrac {
+            let fall = (powerDialNeedleFrac - targetNeedle) * (1 - dExp(-dt / 0.26))
+            powerDialNeedleFrac -= dMin(0.09, dMin(2.0 * dt, fall))
+        } else if targetGear > virtualPowerGear {
+            let pull = (1 - powerDialNeedleFrac) * (1 - dExp(-dt / 0.16))
+            powerDialNeedleFrac += dMin(0.11, dMin(2.6 * dt, dMax(0.9 * dt, pull)))
+        } else {
+            let rise = (targetNeedle - powerDialNeedleFrac) * (1 - dExp(-dt / 0.36))
+            powerDialNeedleFrac += dMin(0.065, dMin(1.4 * dt, rise))
+        }
+        powerDialNeedleFrac = dClamp(powerDialNeedleFrac, 0.0, 1.0)
+    }
+
+    private func advancePowerDialWithG() {
+        powerDialShiftReset = false
+        powerDialRegenActive = false
+        let target = dMin(1.0, dAbs(powerDialGSmooth))
+        let rising = target >= powerDialNeedleFrac
+        let tau = rising ? 0.28 : 0.22
+        let delta = dAbs(target - powerDialNeedleFrac) * (1 - dExp(-dt / tau))
+        let step = dMin(rising ? 0.07 : 0.09, dMin((rising ? 1.6 : 2.2) * dt, delta))
+        powerDialNeedleFrac = dClamp(powerDialNeedleFrac + (rising ? step : -step), 0.0, 1.0)
+    }
+
+    func advanceCharacter(speed: Double, peak: Bool, output: Double) {
+        if didSnap {
+            characterPeakHold = peak ? 0.65 : 0.0
+            characterTier = speed >= 50 || peak ? 3 : (speed >= 25 ? 2 : 1)
+        } else {
+            characterPeakHold = peak ? dMin(1.6, characterPeakHold + dt) : dMax(0.0, characterPeakHold - dt * 1.15)
+            if characterPeakHold >= 0.55 || speed >= 50 {
+                characterTier = 3
+            } else if characterTier == 3 {
+                if speed < 47.8 && characterPeakHold <= 0.10 {
+                    characterTier = speed >= 23.2 ? 2 : 1
+                }
+            } else if characterTier == 2 {
+                if speed < 23.2 {
+                    characterTier = 1
+                }
+            } else if speed >= 25 {
+                characterTier = 2
+            }
+        }
+        for index in characterWeights.indices {
+            let target = index + 1 == characterTier ? 1.0 : 0.0
+            characterWeights[index] = didSnap ? target : reactiveExpEase(characterWeights[index], target, dt, 0.28)
+        }
+        let speedPosition = dClamp(speed / 75, 0.0, 1.0)
+        let target = characterTier == 3 && speed < 50 ? dMax(speedPosition, 0.70 + 0.30 * output) : speedPosition
+        characterSliderPos = didSnap ? target : reactiveExpEase(characterSliderPos, target, dt, 0.14)
+    }
+
+    func advanceVectorGear(_ gear: Int?) {
+        let target = gear == nil ? 0.0 : 1.0
+        vectorGearPresence = didSnap ? target : reactiveExpEase(vectorGearPresence, target, dt, 0.18)
+        if didSnap {
+            vectorActiveGearRaw = gear
+            vectorPreviousGearRaw = gear
+            vectorGearTransitionElapsed = Double.infinity
+        } else if gear != nil && gear != vectorActiveGearRaw {
+            vectorPreviousGearRaw = vectorActiveGearRaw
+            vectorActiveGearRaw = gear
+            vectorGearTransitionElapsed = vectorPreviousGearRaw != nil ? 0.0 : Double.infinity
+        } else if gear == nil && vectorGearPresence <= 0.01 {
+            vectorActiveGearRaw = nil
+            vectorPreviousGearRaw = nil
+            vectorGearTransitionElapsed = Double.infinity
+        } else {
+            vectorGearTransitionElapsed += dt
+        }
+    }
+
+    func trackStarportConnection(connected: Bool, now: Double) {
+        if !connected {
+            starportConnectedAt = -1.0
+            starportStartupAge = -1.0
+        } else if starportConnectedAt < 0.0 {
+            starportConnectedAt = now
+            starportStartupAge = 0.0
+        } else {
+            starportStartupAge = dMax(starportStartupAge, dClamp(now - starportConnectedAt, 0.0, 2.85))
+        }
+    }
+
+    func advanceStarportMotion(releasingNOS: Bool) {
+        let drive = dClamp(speedFrac * 0.52 + loadOutFrac * 0.64 - loadRegenFrac * 0.32, 0.0, 1.0)
+        let boost = releasingNOS ? 1.0 : 0.0
+        starportDriveMix = didSnap ? drive : reactiveExpEase(starportDriveMix, drive, dt, 0.14)
+        let boostTau = releasingNOS ? 0.075 : 0.22
+        starportBoostMix = didSnap ? boost : reactiveExpEase(starportBoostMix, boost, dt, boostTau)
+    }
 }
 
 struct DashThemePalette: Equatable, Sendable {
@@ -204,6 +400,7 @@ func beginReactiveThemeFrame(
     state.lastStamp = now
     state.dt = dt
     state.didSnap = snap
+    state.trackStarportConnection(connected: s.dashboardConnected, now: now)
 
     if let liveW = s.vehiclePowerWatts {
         state.lastValidPowerWatts = liveW
@@ -213,6 +410,20 @@ func beginReactiveThemeFrame(
     let targetPower = sig.hasPower ? 1.0 : 0.0
     let targetBLE = sig.hasBLEMode ? 1.0 : 0.0
     let targetBatMix = sig.hasVehicleBattery ? 1.0 : 0.0
+    let targetBatteryPercentMix = bat.percent != nil ? 1.0 : 0.0
+    let targetTireMix = s.tires.hasSamples ? 1.0 : 0.0
+    state.batteryPercentMix = snap ? targetBatteryPercentMix : reactiveExpEase(state.batteryPercentMix, targetBatteryPercentMix, dt, 0.22)
+    state.tireMix = snap ? targetTireMix : reactiveExpEase(state.tireMix, targetTireMix, dt, 0.20)
+    if bat.percent != nil {
+        state.lastBatteryWithPercent = bat
+    } else if state.batteryPercentMix <= 0.02 {
+        state.lastBatteryWithPercent = nil
+    }
+    if s.tires.hasSamples {
+        state.lastTirePressure = s.tires
+    } else if state.tireMix <= 0.02 {
+        state.lastTirePressure = nil
+    }
 
     let maxScale = dMax(s.minimumReactiveSpeedScale, s.maxScaleKmh)
     let speed = dMax(0.0, s.speedKmh)
@@ -240,7 +451,10 @@ func beginReactiveThemeFrame(
     let targetOut = sig.hasPower ? power.outputFrac : gPos
     let targetReg = sig.hasPower ? power.regenFrac : gNeg
     let targetHold = sig.hasPower ? power.holdFrac : gPeakFrac
-    let targetRedline = dClamp((targetOut - 0.74) / 0.26, 0.0, 1.0)
+    let hasSpeedRedline = themeKey == "cyber" || themeKey == "kinetik" || themeKey == "cockpit"
+        || themeKey == "navhud" || themeKey == "warp"
+    let speedRedline = hasSpeedRedline ? (targetSpeed - 0.78) / 0.22 : 0.0
+    let targetRedline = dClamp(dMax(speedRedline, (targetOut - 0.74) / 0.26), 0.0, 1.0)
     let targetSurge = dClamp(targetSpeed * 0.72 + targetOut * 0.42 - targetReg * 0.22, 0.0, 1.0)
 
     let targetBatFrac: Double
@@ -327,6 +541,23 @@ func beginReactiveThemeFrame(
         }
         state.lastHeading = headingNorm
         state.ambientPhase = dRem(state.ambientPhase + dt * (0.65 + targetOut * 1.85), 1.0)
+    }
+
+    if themeKey == "studio4580012345" || themeKey == "papaya720" {
+        state.advancePowerDial(watts: s.vehiclePowerWatts, longitudinalG: gRaw)
+    } else if themeKey == "bigfish" || themeKey == "hajimiao" || themeKey == "claudenoble" {
+        let liveWatts = s.vehiclePowerWatts ?? state.lastValidPowerWatts
+        let peak = sig.hasPower ? targetOut >= 0.84 || liveWatts >= 2200 : gPos >= 0.78
+        let hasSpeed = s.isSimulated || s.telemetrySource == NinebotThemeSpeedSource.demo
+            || (s.telemetrySource == NinebotThemeSpeedSource.gpsIMU ? s.hasGPSFix : s.bleConnected)
+        state.advanceCharacter(speed: hasSpeed ? speed : 0.0, peak: peak, output: targetOut)
+    }
+    if themeKey == "gearshift" || themeKey == "motosport" || themeKey == "papaya720" {
+        let simulatedGear = speed >= 58 ? 5 : (speed >= 32 ? 3 : 2)
+        state.advanceVectorGear(s.gearRaw ?? (s.isSimulated && s.vehiclePowerWatts != nil ? simulatedGear : nil))
+    }
+    if themeKey == "starport-sentinel" {
+        state.advanceStarportMotion(releasingNOS: s.nosReleasing)
     }
 
     return DashThemeContext(

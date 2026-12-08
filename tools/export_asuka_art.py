@@ -11,6 +11,11 @@ from xml.etree import ElementTree as ET
 
 
 INK = re.compile(r'asukaInk\(([\d.]+), ([\d.]+), ([\d.]+), ([0-3]), \[(.*?)\]\)', re.S)
+ATLAS_COLUMNS = 6
+ATLAS_ROWS = 6
+ATLAS_FRAMES = ATLAS_COLUMNS * ATLAS_ROWS
+ATLAS_FPS = 6
+
 EYE = re.compile(r'asukaEyeInk\(rgba\(([\d.]+), ([\d.]+), ([\d.]+)\), rgba\([^)]+\), \[(.*?)\]\)', re.S)
 
 
@@ -95,8 +100,14 @@ def export(source):
         ET.SubElement(gradient, 'stop', {'offset': '0', 'stop-color': fill})
         ET.SubElement(gradient, 'stop', {'offset': '1', 'stop-color': fill, 'stop-opacity': '0'})
         ET.SubElement(complexion, 'circle', cx=x, cy=y, r=radius, fill=f'url(#tint-{i})')
+    sockets = ET.SubElement(root, 'path', id='blink-sockets', d=outline(contours(eyes[0][3])),
+                            fill='#fcd7c5', stroke='#fcd7c5', **{'stroke-width': '3.4', 'display': 'none'})
+    aperture = ET.SubElement(defs, 'clipPath', id='blink-aperture')
+    ET.SubElement(aperture, 'path', id='blink-opening')
+    pigments = ET.SubElement(root, 'g', id='eye-pigments')
     for red, green, blue, raw in eyes:
-        ET.SubElement(root, 'path', d=outline(contours(raw)), fill=color(red, green, blue, False))
+        ET.SubElement(pigments, 'path', d=outline(contours(raw)), fill=color(red, green, blue, False))
+    ET.SubElement(root, 'path', id='blink-lashes', fill='#201215', display=sockets.get('display'))
     mouth = source.split('private func asukaMouthOutline()', 1)[1].split('return path', 1)[0]
     commands = {'moveTo': 'M', 'quadTo': 'Q', 'close': 'Z'}
     ET.SubElement(root, 'path', fill='#1a0c09', d=' '.join(
@@ -113,8 +124,41 @@ def export(source):
     return root
 
 
+def draw_blink(root, seconds):
+    start = 1 if seconds < 4.9 else 4.9
+    release = .30 if seconds < 4.9 else .24
+    elapsed = seconds - start
+    blink = smoothstep(elapsed / .105) * (1 - smoothstep((elapsed - release) / .16))
+    elements = {el.get('id'): el for el in root.iter() if el.get('id', '').startswith(('blink-', 'eye-'))}
+    sockets, lashes = elements['blink-sockets'], elements['blink-lashes']
+    pigments = elements['eye-pigments']
+    if blink <= .001:
+        sockets.set('display', 'none')
+        lashes.set('display', 'none')
+        pigments.attrib.pop('clip-path', None)
+        return
+    openings = []
+    lid_lines = []
+    for x, y, span, slant in ((214.8, 179.6, 40, -1), (342.7, 160.3, -44, 8)):
+        outer_y, inner_y = y + blink * 7.4, y + slant + blink * 4.2
+        inner_x, mid = x + span, x + span * .46
+        upper = y + slant * .46 - 30 + 46 * blink
+        lower = y + slant * .46 + 37 - 21 * blink
+        openings.append(f'M{x},{outer_y} Q{mid},{upper} {inner_x},{inner_y} Q{mid},{lower} {x},{outer_y} Z')
+        lid_lines.append(f'M{x-span*.055},{outer_y+.35} Q{mid},{upper-3.7} {inner_x},{inner_y-.55}'
+                         f' Q{mid},{upper+3.8} {x+span*.07},{outer_y+1.4} Z')
+    elements['blink-opening'].set('d', ' '.join(openings))
+    lashes.set('d', ' '.join(lid_lines))
+    sockets.set('display', 'inline')
+    lashes.set('display', 'inline')
+    pigments.set('clip-path', 'url(#blink-aperture)')
+
+
 def write_atlas(root, output):
-    # Four columns, four rows, sampled evenly from the 64 upstream poses.
+    from PIL import Image
+
+    # Store the full-resolution artwork under the V3 sprite byte limit.
+    # Sampling covers two blinks and a deep/shallow breath.
     with tempfile.TemporaryDirectory() as scratch:
         directory = Path(scratch)
         paths = []
@@ -123,9 +167,26 @@ def write_atlas(root, output):
             if animation is not None:
                 paths.append((path, animation.get("values").split(";")))
                 path.remove(animation)
-        for index in range(16):
+        portrait = ET.SubElement(root, 'g')
+        for element in list(root):
+            if element is not portrait and element.tag not in ('defs', 'title'):
+                root.remove(element)
+                portrait.append(element)
+        for index in range(ATLAS_FRAMES):
+            t = index / ATLAS_FPS
+            gust = t * 3 / (ATLAS_FRAMES / ATLAS_FPS)
+            phase = round((gust + .08 * math.sin(math.tau * gust / 3)) * 64) % 64
             for path, frames in paths:
-                path.set("d", frames[index * 4])
+                path.set("d", frames[phase])
+            breath_time = (t - .65) % 7.6
+            deep = breath_time < 4.5
+            breath_time = breath_time if deep else breath_time - 4.5
+            inhale, exhale = (2.1, 2.4) if deep else (1.5, 1.6)
+            air = smoothstep(breath_time / inhale) if breath_time < inhale else 1 - smoothstep((breath_time - inhale) / exhale)
+            breath = -1 + (2 if deep else 1.24) * air
+            expand, stretch = .0036 * breath, .0056 * breath
+            portrait.set('transform', f'translate({-291.5*expand-breath} {-592*stretch-1.2*breath}) scale({1+expand} {1+stretch})')
+            draw_blink(root, t)
             ET.ElementTree(root).write(directory / f"{index}.svg", encoding="utf-8")
         rasterizer = directory / "rasterize.swift"
         rasterizer.write_text(r"""
@@ -133,29 +194,34 @@ import AppKit
 
 let input = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
 let output = URL(fileURLWithPath: CommandLine.arguments[2])
+let columns = Int(CommandLine.arguments[3])!, rows = Int(CommandLine.arguments[4])!
 let width = 224, height = 228
-let context = CGContext(data: nil, width: 4 * width, height: 4 * height, bitsPerComponent: 8,
+let context = CGContext(data: nil, width: columns * width, height: rows * height, bitsPerComponent: 8,
                         bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
                         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
 NSGraphicsContext.saveGraphicsState()
 NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
-for index in 0..<16 {
+for index in 0..<(columns * rows) {
     let image = NSImage(contentsOf: input.appendingPathComponent("\(index).svg"))!
-    let frame = NSRect(x: (index % 4) * width, y: (3 - index / 4) * height, width: width, height: height)
+    let frame = NSRect(x: (index % columns) * width, y: (rows - 1 - index / columns) * height, width: width, height: height)
     image.draw(in: frame, from: .zero, operation: .sourceOver, fraction: 1)
 }
 NSGraphicsContext.restoreGraphicsState()
 let png = NSBitmapImageRep(cgImage: context.makeImage()!).representation(using: .png, properties: [:])!
 try png.write(to: output)
 """)
-        subprocess.run(["swift", str(rasterizer), scratch, str(output.resolve())], check=True)
+        raster = directory / "rgba.png"
+        subprocess.run(["swift", str(rasterizer), scratch, str(raster), str(ATLAS_COLUMNS), str(ATLAS_ROWS)], check=True)
+        with Image.open(raster) as image:
+            palette = image.convert("RGBA").quantize(colors=256, method=Image.Quantize.FASTOCTREE)
+            palette.save(output, optimize=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
     parser.add_argument('output', type=Path)
-    parser.add_argument('--atlas', action='store_true', help='Render a 4×4 PNG sheet on macOS')
+    parser.add_argument('--atlas', action='store_true', help='Render the animation PNG sheet on macOS with Pillow')
     args = parser.parse_args()
     root = export(args.source.read_text())
     if args.atlas:

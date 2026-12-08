@@ -52,6 +52,8 @@ final class Dashboard {
     private static final Typeface TIRE_TEMPERATURE_FONT = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
             ? Typeface.create(Typeface.DEFAULT, 800, false) : Typeface.DEFAULT_BOLD;
     private final NavigationHUD navHUD=new NavigationHUD();
+    private String navigationTheme = "";
+    private RideNavigation.Frame lastNavigationFrame;
     private final SyncedDashboardThemes syncedThemes=new SyncedDashboardThemes();
     private final DashboardNOS nos=new DashboardNOS();
     private final NitroWarpEffect nitroWarp = new NitroWarpEffect();
@@ -67,6 +69,7 @@ final class Dashboard {
     private final Rect glyph=new Rect();
     private final Paint tireText = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fireflyChartPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final FireflyScene fireflyScene = new FireflyScene();
     private final Paint fireflyLight = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final RadialGradient FIREFLY_MINT = new RadialGradient(
         0, 0, 1, 0xff56ecbb, 0x0056ecbb, Shader.TileMode.CLAMP);
@@ -171,7 +174,11 @@ final class Dashboard {
 
     private boolean hasWallpaper(){return visibleWallpaper.canDraw(wallpaperFrame);}
 
-    void draw(Canvas canvas,Bitmap frame,Ride r,String theme,long now)throws Exception{
+    void draw(Canvas canvas, Bitmap frame, Ride ride, String theme, long now) throws Exception {
+        draw(canvas, frame, ride, theme, now, false);
+    }
+
+    void draw(Canvas canvas, Bitmap frame, Ride r, String theme, long now, boolean dashboardConnected) throws Exception {
         ThemeStore.Installed installed = null;
         if (theme.startsWith(ThemeStore.PREFIX)) {
             installed = ThemeStore.get(context).find(theme.substring(ThemeStore.PREFIX.length()));
@@ -208,11 +215,20 @@ final class Dashboard {
             prepare(theme,r.limit);
             canvas.drawBitmap(backdrop,0,0,null);
             drawWallpaper(canvas);
+            RideNavigation nav = RideNavigation.get(context);
+            boolean hasNav = nav.enabled() && (nav.car() || nav.frame.active);
+            double speedFraction = fireflyUnit(r.speed / r.limit);
+            fireflyScene.update(now, speedFraction, r.output());
             drawFireflyBackdrop(canvas, r);
+            fireflyScene.backdrop(canvas);
             drawFireflyParticles(canvas, r, now, false);
             nos.drawBackdrop(canvas, now, nosReleaseStart, r.nosGlowIntensity(now), redStrength, false, hasNOSWallpaper);
-            drawFireflyLayers(canvas,r,now);
+            drawFireflyLayers(canvas, r, now, hasNav);
+            fireflyScene.foreground(canvas, speedFraction);
             drawFireflyParticles(canvas, r, now, true);
+            if (hasNav) {
+                navHUD.drawMapPanel(canvas, r, nav, new com.zyfzsi.ninebotdash.renderer.DashRect(346, 49, 214, 212), false);
+            }
             drawFireflyChart(canvas, r);
             drawFireflyReadings(canvas, r, style, powerDisplay, adaptiveText, tires);
             nos.drawFireflyArc(canvas,r.nosPercent(now),r.nosReleasing(now));
@@ -228,11 +244,18 @@ final class Dashboard {
                 navigationActive = nav.enabled() && (storeTheme != null ? storeTheme.getHasNavigation()
                     : theme.equals("navHUD") || (!nav.car() && nav.frame.active));
             }
+            if (!navigationTheme.equals(theme)) {
+                navigationTheme = theme;
+                lastNavigationFrame = null;
+            }
+            if (navigationActive) lastNavigationFrame = nav.frame;
+            RideNavigation.Frame exitingFrame = navigationActive || fullMap ? null : lastNavigationFrame;
             int phoneBattery=navHUD.phonePercent(nav);
             String renderer = nativeRenderer == null ? theme : nativeRenderer;
-            syncedThemes.draw(canvas,r,renderer,style,now,navigationActive,phoneBattery,powerDisplay,nos,
+            syncedThemes.draw(canvas,r,renderer,style,now,dashboardConnected,navigationActive,phoneBattery,powerDisplay,nos,
                 redStrength,wallpaperVisible,hasNOSWallpaper,adaptiveText,()->drawWallpaper(canvas),
-                viewport->navHUD.drawMapPanel(canvas,r,nav,viewport,fullMap), storeTheme, fullMap && nav.streets());
+                viewport->navHUD.drawMapPanel(canvas,r,nav,viewport,fullMap,exitingFrame), storeTheme, fullMap && nav.streets(),
+                "chromaflux".equals(renderer) && !r.demo ? nav.weatherSnapshot() : null);
             if(wallpaperVisible && !reservesStatusRow){
                 // The OEM status row uses the wallpaper's own brightness.
                 canvas.save();
@@ -432,8 +455,16 @@ final class Dashboard {
         }
     }
 
-    private void drawFireflyLayers(Canvas canvas,Ride r,long now)throws Exception{
-        layer(canvas,"f"+((now/205)%20));
+    private void drawFireflyLayers(Canvas canvas, Ride r, long now, boolean compact) throws Exception {
+        canvas.save();
+        if (compact) {
+            canvas.clipRect(320, 263, 616, 413);
+            canvas.translate(141, 139);
+            canvas.scale(0.74f, 0.74f);
+        }
+        layer(canvas, "f" + ((now / 205) % 20));
+        fireflyScene.visor(canvas);
+        canvas.restore();
         layer(canvas,"s"+Math.min(40,Math.max(0,Math.round(r.speed/r.limit*40))));
         if(r.output()>0||r.recovery()>0)
             layer(canvas,"p"+(r.power<0?-Math.round(r.recovery()*8):Math.round(r.output()*20)));

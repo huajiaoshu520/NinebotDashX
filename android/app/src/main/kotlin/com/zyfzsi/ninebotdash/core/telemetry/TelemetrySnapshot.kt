@@ -84,7 +84,11 @@ data class TelemetrySnapshot(
     val nosReleasing: Boolean = false,
     val nosGlowIntensity: Double = 0.0,
     val powerScaleOverride: Double? = null,
-    val displayedOutputWatts: Double? = null
+    val displayedOutputWatts: Double? = null,
+    val weatherCondition: String = "",
+    val weatherTemperatureC: Double? = null,
+    val weatherAlertText: String = "",
+    val weatherAlertAge: Double? = null
 ) {
     val minimumReactiveSpeedScale: Double get() = 1.0
 

@@ -1,5 +1,8 @@
 """Vector recipes for reviewed Dash themes on the existing DashX V3 runtime."""
 
+# Papaya720 artwork algorithm: Copyright (c) 2026 @chang797, GPL-3.0-only.
+# Adapted for NinebotDashX on 2026-12-08 from NinebotDash 2de45ec.
+
 
 from __future__ import annotations
 from hashlib import sha256
@@ -14,6 +17,7 @@ SOURCES = {
     "puremap": ("PureMapTheme.swift", "4b830e38400e72e9f1883dd67b4ce4cdd94cb81e69bde38e865287a1ae38be02"),
     "chromaflux": ("Community/ChromaFluxTheme.swift", "7f554284b8f72b1ded023d8eec8891b00a22b4637a1e9e6dd1e37ad7aeadb35c"),
     "studio4580012345": ("Community/Studio4580012345Theme.swift", "c3e8f0da8060eb45a8f9d58b03e423e5c95c8b00f7256aa7d01a925cbebfd755"),
+    "papaya720": ("Community/Papaya720Theme.swift", "4807977ce46104a4a09bf534da4ab712e61205be4d9faa31d97a85e97d01af3a"),
 }
 
 
@@ -489,6 +493,104 @@ def ferrari_giallo(paths, source):
     return background, layers, [623, 189, 197, 72]
 
 
+def papaya_720(paths):
+    white = [248, 249, 252, 1]
+    soft = [202, 201, 214, 1]
+    muted = [163, 163, 183, 1]
+    bg = [12, 13, 20, 1]
+    outline = [91, 89, 106, 1]
+    orange = [255, 148, 36, 1]
+    papaya = [248, 104, 35, 1]
+    red = [251, 59, 66, 1]
+    green = [147, 235, 112, 1]
+    cx, cy = 427, 264
+    radius = 187
+    scale = radius / 100
+    start, span = 106, 263
+
+    def path(commands):
+        paths.append(commands)
+        return len(paths) - 1
+
+    def dial_point(r, degrees):
+        theta = radians(degrees)
+        return round(cx + r * scale * cos(theta), 3), round(cy + r * scale * sin(theta), 3)
+
+    def dial_arc(r, first, last, ink, width):
+        segments = max(2, round((last - first) / 2))
+        points = [dial_point(r, first + (last - first) * i / segments) for i in range(segments + 1)]
+        return ["stroke", path([["M", *points[0]], *[["L", *point] for point in points[1:]]]), ink, width * scale]
+
+    field = clipped_box(paths, 0, 0, 848, 480, 0)
+    disc = polygon(paths, [dial_point(100, angle) for angle in range(0, 360, 4)])
+    background = [linear(field, (424, 48), (424, 480), [35, 33, 49, 1], [28, 27, 39, 1], bg)]
+    layers = [
+        ["paintRadial", disc, cx, cy, radius, radius, [
+            [0, [[14, 15, 22, 1]] * 3],
+            [.70, [[26, 26, 37, 1]] * 3],
+            [.91, [[35, 33, 47, 1]] * 3],
+            [1, [[28, 27, 39, 0]] * 3],
+        ]],
+        dial_arc(95, start, start + span, [8, 8, 14, 1], 9.2),
+        dial_arc(97.7, start, start + span, [179, 176, 190, 1], 1.2),
+        dial_arc(93.5, start, start + span, [78, 75, 92, 1], 4.8),
+        dial_arc(95, 140, 260, [187, 185, 201, 1], 1.4),
+        dial_arc(91, start, start + span * .6, soft, 1.3),
+        dial_arc(92.2, start + span * .6, start + span * .8, orange, 2),
+        dial_arc(92.8, start + span * .8, start + span, red, 4),
+    ]
+    minor, major, numbers = [], [], []
+    for tick in range(51):
+        angle = start + span * tick / 50
+        minor.extend([["M", *dial_point(60, angle)], ["L", *dial_point(64, angle)]])
+        if tick % 5 == 0:
+            digit = tick // 5
+            major.extend([["M", *dial_point(86, angle)], ["L", *dial_point(100, angle)]])
+            numbers.append(["text", str(digit), *dial_point(75, angle), 13.2 * scale, red if digit >= 8 else white, "center", 0])
+    major_path = path(major)
+    layers += [
+        ["stroke", path(minor), [88, 87, 105, 1], .8 * scale],
+        ["stroke", major_path, bg, 4.1 * scale],
+        ["stroke", major_path, white, 1.65 * scale],
+        *numbers,
+        ["stroke", path([["M", 378.38, 436.04], ["L", 387.73, 413.6],
+                         ["Q", 389.6, 409.86, 395.21, 409.86], ["L", 443.83, 409.86],
+                         ["Q", 449.44, 409.86, 451.31, 415.47], ["L", 456.92, 434.17]]), outline, 2.4],
+        ["needle", cx, cy, 99 * scale, start, span, 1000, 5, papaya],
+        ["power", cx, round(cy - 35 * scale, 3), 10 * scale, soft, 0],
+        value("speedKph", cx, cy, 100, white, 213, "center"),
+        ["text", "km/h", cx, round(cy + 31 * scale, 3), 23.0, soft, "center", 0],
+        value("virtualPowerGear", 519, 363, 30 * scale, orange, 92, "center"),
+    ]
+    layers += [
+        value("vehicleGear", 419, 366, 23.5, white, 52, "center"),
+        ["stroke", path([["M", 13, 158], ["L", 192, 158], ["Q", 205, 158, 211, 163],
+                         ["L", 228, 172]]), papaya, 2.7],
+        caption("TRIP", 14, 184, 18, muted),
+        value("distance", 13, 224, 43, white, 126),
+        ["text", "km", 214, 229, 21, soft, "right", 0],
+        ["line", 12, 252, 214, 252, 1.25, outline],
+        caption("AVG SPEED", 14, 278, 18, muted),
+        value("averageKph", 13, 315, 41, white, 126),
+        ["text", "km/h", 214, 318, 21, soft, "right", 0],
+        ["line", 12, 340, 214, 340, 1.25, outline],
+        value("duration", 14, 367, 23, soft, 160),
+        ["text", "720", 806, 285, 25, white, "right", .16],
+        ["text", "S", 829, 285, 25, red, "right", .16],
+        ["stroke", path([["M", 624, 312], ["L", 647, 302], ["Q", 657, 297, 671, 297],
+                         ["L", 830, 297]]), papaya, 2.45],
+        ["tires", [624, 303, 209, 156], soft],
+        ["stroke", clipped_box(paths, 628, 453, 26, 13, 3), muted, 1.6],
+        ["line", 657, 457, 657, 463, 1.7, muted],
+        ["batteryBar", [632, 456, 19, 7], green, [43, 49, 55, 1]],
+        value("batteryPercent", 665, 460, 20.5, soft, 85),
+        value("voltage", 830, 460, 21, white, 83, "right"),
+        ["nosArc", cx, cy, radius + 11, start, start + span, 519, 444],
+    ]
+    # Keep the route cue above the static trip wing when navigation is active.
+    return background, layers, [6, 52, 224, 96]
+
+
 def export_v3_theme(theme: UpstreamTheme, revision: str, modified: str) -> dict | None:
     approved = SOURCES.get(theme.id)
     if approved is None:
@@ -501,8 +603,9 @@ def export_v3_theme(theme: UpstreamTheme, revision: str, modified: str) -> dict 
     draw = {
         "aurorachord": aurora, "puremap": pure_map,
         "chromaflux": chroma_flux, "studio4580012345": ferrari_giallo,
+        "papaya720": papaya_720,
     }[theme.id]
-    if theme.id == "aurorachord":
+    if theme.id in {"aurorachord", "papaya720"}:
         background, layers, navigation_frame = draw(paths)
     elif theme.id == "studio4580012345":
         background, layers, navigation_frame = draw(paths, theme.source)

@@ -136,6 +136,8 @@
 		09ED932AFA4582E76CF5359D /* ReactiveWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85721F1346AB497AB4869B68; };
 		D48A8F4A74851FC880078002 /* AuroraChordTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B972AFA8D35C4F0CF5A06A43; };
 		421591F17396603D2FA63C5A /* ChromaFluxTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 034BDBF95A69C19B3C39E63A; };
+		755B3D064EB64269BDF9BB1E /* Papaya720Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FADDDC7E1DE4E21A4A7A721; };
+		65E59DB19B0341E9863A28C2 /* StarportSentinelTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFCCE35C3B734B719BAFC1E6; };
 		8AD8F447DAEA8264B00A88BC /* ApexDialTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D59588690888C3A9B409C4E; };
 		5BDE3F38F492A64C42A85DFD /* CoinOpTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 380CDF314BAA4DD92A3E9B07; };
 		9E87C1EEBC7DA74085F991AC /* LightDotsTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C627A813C6B299025514279; };
@@ -278,6 +280,8 @@
 		85721F1346AB497AB4869B68 /* ReactiveWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NinebotThemes/ReactiveWidgets.swift; sourceTree = "<group>"; };
 		B972AFA8D35C4F0CF5A06A43 /* AuroraChordTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NinebotThemes/AuroraChordTheme.swift; sourceTree = "<group>"; };
 		034BDBF95A69C19B3C39E63A /* ChromaFluxTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NinebotThemes/ChromaFluxTheme.swift; sourceTree = "<group>"; };
+		1FADDDC7E1DE4E21A4A7A721 /* Papaya720Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NinebotThemes/Papaya720Theme.swift; sourceTree = "<group>"; };
+		EFCCE35C3B734B719BAFC1E6 /* StarportSentinelTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NinebotThemes/StarportSentinelTheme.swift; sourceTree = "<group>"; };
 		5D59588690888C3A9B409C4E /* ApexDialTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NinebotThemes/ApexDialTheme.swift; sourceTree = "<group>"; };
 		380CDF314BAA4DD92A3E9B07 /* CoinOpTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NinebotThemes/CoinOpTheme.swift; sourceTree = "<group>"; };
 		6C627A813C6B299025514279 /* LightDotsTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NinebotThemes/LightDotsTheme.swift; sourceTree = "<group>"; };
@@ -338,6 +342,8 @@
 				19BFDC65E7ED73AD9A212FD6 /* WarpTunnelTheme.swift */,
 				B972AFA8D35C4F0CF5A06A43 /* AuroraChordTheme.swift */,
 				034BDBF95A69C19B3C39E63A /* ChromaFluxTheme.swift */,
+				1FADDDC7E1DE4E21A4A7A721 /* Papaya720Theme.swift */,
+				EFCCE35C3B734B719BAFC1E6 /* StarportSentinelTheme.swift */,
 				5D59588690888C3A9B409C4E /* ApexDialTheme.swift */,
 				380CDF314BAA4DD92A3E9B07 /* CoinOpTheme.swift */,
 				6C627A813C6B299025514279 /* LightDotsTheme.swift */,
@@ -560,6 +566,8 @@
 				98B4C94CA809FA09D99161BC /* WarpTunnelTheme.swift in Sources */,
 				D48A8F4A74851FC880078002 /* AuroraChordTheme.swift in Sources */,
 				421591F17396603D2FA63C5A /* ChromaFluxTheme.swift in Sources */,
+				755B3D064EB64269BDF9BB1E /* Papaya720Theme.swift in Sources */,
+				65E59DB19B0341E9863A28C2 /* StarportSentinelTheme.swift in Sources */,
 				8AD8F447DAEA8264B00A88BC /* ApexDialTheme.swift in Sources */,
 				5BDE3F38F492A64C42A85DFD /* CoinOpTheme.swift in Sources */,
 				9E87C1EEBC7DA74085F991AC /* LightDotsTheme.swift in Sources */,
@@ -727,7 +735,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 136;
+				CURRENT_PROJECT_VERSION = 149;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_BITCODE = NO;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -754,7 +762,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 136;
+				CURRENT_PROJECT_VERSION = 149;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_BITCODE = NO;
 				GENERATE_INFOPLIST_FILE = NO;

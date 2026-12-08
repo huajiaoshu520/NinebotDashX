@@ -85,7 +85,13 @@ extension RidePanel {
             }
             if let pin = f.carPin {
                 let x = fit.minX + pin.x * fit.width, y = fit.minY + pin.y * fit.height
-                positionMarker(at:CGPoint(x:x,y:y), angle:f.travelHeading.map { ($0-f.mapCameraDegrees) * .pi/180 })
+                let point = CGPoint(x: x, y: y)
+                let headingAngle = f.travelHeading.map { CGFloat(($0 - f.mapCameraDegrees) * .pi / 180) }
+                if fullMap {
+                    drawFullMapPositionHalo(at: point, angle: headingAngle, scale: max(0.72, box.width / 848),
+                                            color: rgb(0x1677ff))
+                }
+                positionMarker(at: point, angle: headingAngle)
                 if f.simple && !fullMap {
                     rect(box.minX,box.minY,box.width,40,UIColor.black.withAlphaComponent(0.78))
                     type("自由巡航",box.minX+8,box.minY+7,110,23,.white)
@@ -151,6 +157,53 @@ extension RidePanel {
         }
     }
 
+    private func fullMapChevrons(_ points: [CGPoint]) -> CGPath {
+        let chevrons = CGMutablePath()
+        let step: CGFloat = 22
+        var offset = phase.truncatingRemainder(dividingBy: 1.6) / 1.6 * step
+        for (start, end) in zip(points, points.dropFirst()) {
+            let length = hypot(end.x - start.x, end.y - start.y)
+            guard length > 0.01 else { continue }
+            let dx = (end.x - start.x) / length
+            let dy = (end.y - start.y) / length
+            let visibleDistance = min(length, max(0, hypot(start.x, start.y) + 1000))
+            if abs(start.x) > 1000 || abs(start.y) > 1000 {
+                let approach = max(0, hypot(start.x, start.y) - 1500)
+                offset += max(0, floor((approach - offset) / step)) * step
+            }
+            while offset < visibleDistance {
+                let x = start.x + dx * offset
+                let y = start.y + dy * offset
+                if abs(x) <= 1000 && abs(y) <= 1000 {
+                    chevrons.move(to: CGPoint(x: x - dx * 2 - dy * 2, y: y - dy * 2 + dx * 2))
+                    chevrons.addLine(to: CGPoint(x: x + dx, y: y + dy))
+                    chevrons.addLine(to: CGPoint(x: x - dx * 2 + dy * 2, y: y - dy * 2 - dx * 2))
+                }
+                offset += step
+            }
+            offset = (offset - length).truncatingRemainder(dividingBy: step)
+            if offset < 0 { offset += step }
+        }
+        return chevrons
+    }
+
+    private func drawFullMapPositionHalo(at center: CGPoint, angle: CGFloat?, scale: CGFloat, color: UIColor) {
+        if let angle {
+            let context = c.ctx
+            context.saveGState()
+            context.translateBy(x: center.x, y: center.y)
+            context.rotate(by: angle)
+            let cone = path([(0, 0), (-30 * scale, -77 * scale), (30 * scale, -77 * scale)])
+            gradient(cone, .zero, CGPoint(x: 0, y: -77 * scale), [color.withAlphaComponent(0.25), color.withAlphaComponent(0)])
+            context.restoreGState()
+        }
+
+        let pulse = phase.truncatingRemainder(dividingBy: 2.8) / 2.8
+        dot(center.x, center.y, 32 * scale, color.withAlphaComponent(0.14))
+        arc(center.x, center.y, (25 + 19 * pulse) * scale, 0, 360,
+            color.withAlphaComponent(0.42 * (1 - pulse)), 1.5 * scale)
+    }
+
     private func navMap(_ f: GuidanceFrame, viewport: CGRect = GuidanceFrame.mapRect, fullMap: Bool = false) {
         let ctx = c.ctx
         ctx.saveGState(); ctx.clip(to:viewport); defer { ctx.restoreGState() }
@@ -160,8 +213,13 @@ extension RidePanel {
             let angle = f.mapAngle
             let scale = max(0.15,cos(f.center.lat * .pi/180)*(f.baiduMap ? 1 : 1.19432857)) * (fullMap ? 2 : 1)
             func xy(_ p:MapPoint)->CGPoint { let d = p.offset(from:f.center); return .init(x:d.east/scale,y:-d.north/scale) }
+            let points = f.line.map(xy)
             let route = CGMutablePath()
-            if let first = f.line.first { route.move(to:xy(first)); for point in f.line.dropFirst() { route.addLine(to:xy(point)) } }
+            if let first = points.first {
+                route.move(to: first)
+                for point in points.dropFirst() { route.addLine(to: point) }
+            }
+            let chevrons = fullMap && f.active ? fullMapChevrons(points) : nil
             drawGround(in: viewport, pitched: f.mapMode == .perspective, anchor: center, bearing: angle) {
                 if fullMap {
                     let coverScale = max(viewport.width / 848, CGFloat(c.size.height) / 480)
@@ -178,7 +236,11 @@ extension RidePanel {
                 }
                 c.strokePath(route,color:aqua.withAlphaComponent(0.40),width:8,cap:.round)
                 c.strokePath(route,color:aqua,width:4,cap:.round)
-                c.strokePath(route,color:.white,width:1,cap:.round)
+                if let chevrons {
+                    c.strokePath(chevrons, color: .white.withAlphaComponent(0.94), width: 1, cap: .round)
+                } else {
+                    c.strokePath(route, color: .white, width: 1, cap: .round)
+                }
             }
             if f.baiduMap, f.image != nil, let origin = f.imageCenter, origin.meters(to:f.center)<170 {
                 type("© 百度地图", fullMap ? viewport.maxX - 112 : 16, fullMap ? viewport.maxY - 20 : 222, 100, 10, muted)
@@ -186,8 +248,7 @@ extension RidePanel {
             if fullMap {
                 let scale = max(0.72, 1.48 * max(viewport.width / 848, CGFloat(c.size.height) / 480) * 0.82)
                 let x = center.x, y = center.y, blue = rgb(0x1677ff)
-                dot(x, y, 32 * scale, blue.withAlphaComponent(0.15))
-                arc(x, y, 32 * scale, 0, 360, blue.withAlphaComponent(0.28), 1.5 * scale)
+                drawFullMapPositionHalo(at: center, angle: f.travelAngle - angle, scale: scale, color: blue)
                 dot(x, y + 2 * scale, 16.5 * scale, rgb(0x0e1a2e).withAlphaComponent(0.20))
                 dot(x, y, 15.5 * scale, .white)
                 ctx.saveGState()

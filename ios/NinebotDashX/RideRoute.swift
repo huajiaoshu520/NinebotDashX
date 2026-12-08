@@ -100,6 +100,63 @@ struct RideNavigationError: LocalizedError {
     let errorDescription: String?
     init(_ text: String) { errorDescription = text }
 }
+
+/// AMap live weather and same-day forecast used by ChromaFlux.
+/// Rules adapted from shaun071212-cell, NinebotDash v1.6.8 (2de45ec), GPL-3.0-only.
+struct AMapWeatherReading {
+    let condition: String
+    let temperatureC: Double?
+    let alert: String
+
+    static func districtCode(from response: [String: Any]) -> String? {
+        let address = response["regeocode"] as? [String: Any]
+        let components = address?["addressComponent"] as? [String: Any]
+        let code = text(components?["adcode"])
+        guard code.utf8.count == 6, code.utf8.allSatisfy({ (48...57).contains($0) }) else { return nil }
+        return code
+    }
+
+    init?(live: [String: Any]?, forecast: [String: Any]?, at date: Date) {
+        let current = (live?["lives"] as? [[String: Any]])?.first
+        let condition = Self.text(current?["weather"])
+        let temperature = Double(Self.text(current?["temperature"])).flatMap {
+            $0.isFinite && (-80...70).contains($0) ? $0 : nil
+        }
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 8 * 3600)!
+        let local = calendar.dateComponents([.year, .month, .day, .hour], from: date)
+        let today = String(format: "%04d-%02d-%02d", local.year ?? 0, local.month ?? 0, local.day ?? 0)
+        let cityForecast = (forecast?["forecasts"] as? [[String: Any]])?.first
+        let casts = cityForecast?["casts"] as? [[String: Any]]
+        let day = casts?.first(where: { Self.text($0["date"]) == today })
+        guard !condition.isEmpty || temperature != nil || day != nil else { return nil }
+
+        self.condition = condition
+        temperatureC = temperature
+        let dayWeather = Self.text(day?["dayweather"])
+        let nightWeather = Self.text(day?["nightweather"])
+        if Self.wet(condition) {
+            alert = "当前\(condition) · 注意路滑"
+        } else if (local.hour ?? 0) < 18 && Self.wet(dayWeather) {
+            alert = "今天白天有\(dayWeather) · 记得带雨具"
+        } else if Self.wet(nightWeather) {
+            alert = "今晚有\(nightWeather) · 记得带雨具"
+        } else {
+            alert = ""
+        }
+    }
+
+    private static func wet(_ value: String) -> Bool {
+        value.contains("雨") || value.contains("雪") || value.contains("冰雹")
+    }
+
+    private static func text(_ value: Any?) -> String {
+        if let string = value as? String { return string.trimmingCharacters(in: .whitespacesAndNewlines) }
+        return (value as? NSNumber)?.stringValue ?? ""
+    }
+}
+
 func turnGlyph(_ text: String) -> String {
     if text.contains("掉头") || text.contains("调头") { return "↶" }
     if text.contains("左") { return text.contains("前") ? "↖" : text.contains("后") ? "↙" : "←" }

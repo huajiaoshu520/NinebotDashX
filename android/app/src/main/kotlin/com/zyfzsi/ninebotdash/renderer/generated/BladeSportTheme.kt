@@ -194,7 +194,9 @@ private fun drawBladeDynamicUpperCockpit(canvas: DashCanvas, stage: ResponsiveSt
     bladeText(canvas, "${v}", speedRightX, speedY, speedSz, DashFontWeight.HEAVY, BLADE_WHITE, DashTextAlign.RIGHT, 0.16)
     bladeText(canvas, "km/h", speedRightX + mWx(m, dLerp(28.0, 14.0, ease)), speedY - speedSz * 0.27, mSp(m, dLerp(18.0, 14.5, ease)), DashFontWeight.SEMIBOLD, BLADE_GREY, DashTextAlign.LEFT, 0.16)
 
-    // Power (W) <-> Longitudinal G Readout + Peak positioned cleanly on the right side of `hero`
+    // W/G transitions adapted from NinebotDash v1.6.8 (2de45ec), Fancy (zyfzsi), 2026-12-08.
+    val pm = dClamp(fx.powerMix, 0.0, 1.0)
+    val gm = 1.0 - pm
     val redHot = dClamp((fx.loadOutFrac - 0.80) / 0.08, 0.0, 1.0)
     val regenK = dClamp(fx.loadRegenFrac * 4.0, 0.0, 1.0)
     val valueColor = mixColor(mixColor(BLADE_WHITE, BLADE_RED_HI, redHot), BLADE_REGEN, regenK)
@@ -208,31 +210,30 @@ private fun drawBladeDynamicUpperCockpit(canvas: DashCanvas, stage: ResponsiveSt
     val valSz = mSp(m, dLerp(31.0, 25.0, ease))
     val pkSz = mSp(m, dLerp(22.0, 18.5, ease))
 
-    // The bar still eases, but its value and unit switch together.
-    val _opt1 = s.vehiclePowerWatts
-    if (_opt1 != null) {
-        val w = _opt1
+    if (pm > 0.01) {
+        val w = s.vehiclePowerWatts ?: fx.lastValidPowerWatts
         val parts = splitPowerValue(w, percentage = s.powerDisplay, compact = false)
         val peakW = dMax(s.peakPowerWatts, dMax(0.0, w))
         if (showInlineLabels) {
-            bladeText(canvas, "功率", pwrLblX, row1Y + mHy(m, 4.0), mSp(m, 14.0), DashFontWeight.BOLD, BLADE_GREY, DashTextAlign.LEFT, 0.0)
-            bladeText(canvas, "峰值", pwrLblX, row2Y + mHy(m, 2.0), mSp(m, 13.5), DashFontWeight.BOLD, BLADE_GREY, DashTextAlign.LEFT, 0.0)
+            bladeText(canvas, "功率", pwrLblX, row1Y + mHy(m, 4.0), mSp(m, 14.0), DashFontWeight.BOLD, withAlpha(BLADE_GREY, pm), DashTextAlign.LEFT, 0.0)
+            bladeText(canvas, "峰值", pwrLblX, row2Y + mHy(m, 2.0), mSp(m, 13.5), DashFontWeight.BOLD, withAlpha(BLADE_GREY, pm), DashTextAlign.LEFT, 0.0)
         }
-        bladeText(canvas, parts.value, pwrRightX, row1Y, valSz, DashFontWeight.HEAVY, valueColor, DashTextAlign.RIGHT, 0.12)
-        bladeText(canvas, parts.unit, pwrUnitX, row1Y + mHy(m, 5.0), mSp(m, 14.0), DashFontWeight.BOLD, BLADE_GREY, DashTextAlign.LEFT, 0.0)
-        bladeText(canvas, "${roundInt(peakW)}", pwrRightX, row2Y, pkSz, DashFontWeight.HEAVY, BLADE_ORANGE, DashTextAlign.RIGHT, 0.12)
-        bladeText(canvas, "W", pwrUnitX, row2Y + mHy(m, 2.0), mSp(m, 12.5), DashFontWeight.BOLD, BLADE_GREY, DashTextAlign.LEFT, 0.0)
-    } else {
+        bladeText(canvas, parts.value, pwrRightX, row1Y, valSz, DashFontWeight.HEAVY, withAlpha(valueColor, pm), DashTextAlign.RIGHT, 0.12)
+        bladeText(canvas, parts.unit, pwrUnitX, row1Y + mHy(m, 5.0), mSp(m, 14.0), DashFontWeight.BOLD, withAlpha(BLADE_GREY, pm), DashTextAlign.LEFT, 0.0)
+        bladeText(canvas, "${roundInt(peakW)}", pwrRightX, row2Y, pkSz, DashFontWeight.HEAVY, withAlpha(BLADE_ORANGE, pm), DashTextAlign.RIGHT, 0.12)
+        bladeText(canvas, "W", pwrUnitX, row2Y + mHy(m, 2.0), mSp(m, 12.5), DashFontWeight.BOLD, withAlpha(BLADE_GREY, pm), DashTextAlign.LEFT, 0.0)
+    }
+    if (gm > 0.01) {
         val g = s.longitudinalG
         val gText = if (dAbs(g) < 0.03) "0.00" else fmtSigned2(g)
         if (showInlineLabels) {
-            bladeText(canvas, "加速", pwrLblX, row1Y + mHy(m, 4.0), mSp(m, 14.0), DashFontWeight.BOLD, BLADE_GREY, DashTextAlign.LEFT, 0.0)
-            bladeText(canvas, "峰值", pwrLblX, row2Y + mHy(m, 2.0), mSp(m, 13.5), DashFontWeight.BOLD, BLADE_GREY, DashTextAlign.LEFT, 0.0)
+            bladeText(canvas, "加速", pwrLblX, row1Y + mHy(m, 4.0), mSp(m, 14.0), DashFontWeight.BOLD, withAlpha(BLADE_GREY, gm), DashTextAlign.LEFT, 0.0)
+            bladeText(canvas, "峰值", pwrLblX, row2Y + mHy(m, 2.0), mSp(m, 13.5), DashFontWeight.BOLD, withAlpha(BLADE_GREY, gm), DashTextAlign.LEFT, 0.0)
         }
-        bladeText(canvas, gText, pwrRightX, row1Y, valSz, DashFontWeight.HEAVY, valueColor, DashTextAlign.RIGHT, 0.12)
-        bladeText(canvas, "G", pwrUnitX, row1Y + mHy(m, 5.0), mSp(m, 14.0), DashFontWeight.BOLD, BLADE_GREY, DashTextAlign.LEFT, 0.0)
-        bladeText(canvas, fmt2(fx.gPeak), pwrRightX, row2Y, pkSz, DashFontWeight.HEAVY, BLADE_ORANGE, DashTextAlign.RIGHT, 0.12)
-        bladeText(canvas, "G", pwrUnitX, row2Y + mHy(m, 2.0), mSp(m, 12.5), DashFontWeight.BOLD, BLADE_GREY, DashTextAlign.LEFT, 0.0)
+        bladeText(canvas, gText, pwrRightX, row1Y, valSz, DashFontWeight.HEAVY, withAlpha(valueColor, gm), DashTextAlign.RIGHT, 0.12)
+        bladeText(canvas, "G", pwrUnitX, row1Y + mHy(m, 5.0), mSp(m, 14.0), DashFontWeight.BOLD, withAlpha(BLADE_GREY, gm), DashTextAlign.LEFT, 0.0)
+        bladeText(canvas, fmt2(fx.gPeak), pwrRightX, row2Y, pkSz, DashFontWeight.HEAVY, withAlpha(BLADE_ORANGE, gm), DashTextAlign.RIGHT, 0.12)
+        bladeText(canvas, "G", pwrUnitX, row2Y + mHy(m, 2.0), mSp(m, 12.5), DashFontWeight.BOLD, withAlpha(BLADE_GREY, gm), DashTextAlign.LEFT, 0.0)
     }
 }
 
@@ -241,7 +242,7 @@ private fun drawBladeRideStatsOrTires(canvas: DashCanvas, bandRect: DashRect, ct
     val s = ctx.s
     val x0 = bandRect.minX
     val stripW = dMin(bandRect.width * 0.31, mWx(m, 248.0))
-    val tm = tireVisibility(ctx)
+    val tm = ctx.fx.tireMix
     val sm = 1.0 - tm
 
     // Spec v3.2: Frameless sub-deck — Max Speed stays visible on top row while compact frameless TPMS replaces secondary orange strip!
@@ -256,7 +257,7 @@ private fun drawBladeRideStatsOrTires(canvas: DashCanvas, bandRect: DashRect, ct
         bladeText(canvas, "km/h", valRight + mWx(m, 5.0), topRowY + mHy(m, 2.0), mSp(m, 12.0), DashFontWeight.BOLD, withAlpha(BLADE_GREY, tm), DashTextAlign.LEFT, 0.0)
 
         val tpRect = DashRect( x = x0 + mWx(m, 2.0), y = stripTop + mHy(m, 1.0), width = dMax(stripW, mWx(m, 214.0)), height = mHy(m, 24.0) )
-        drawTirePressureWidget(canvas = canvas, rect = tpRect, ctx = ctx, pal = pal)
+        drawTirePressureWidget(canvas = canvas, rect = tpRect, ctx = ctx, pal = pal, animated = true)
     }
 
     if (sm > 0.02) {
@@ -295,7 +296,7 @@ private fun drawBladePowerBand(canvas: DashCanvas, bandRect: DashRect, ctx: Dash
     val fx = ctx.fx
     val st = bladeStationsForLayout(bandRect = bandRect, m = m)
     val pm = dClamp(fx.powerMix, 0.0, 1.0)
-    val powerMode = ctx.signals.hasPower
+    val gm = 1.0 - pm
     val fill = dClamp(fx.loadOutFrac, 0.0, 1.0)
     val back = dClamp(fx.loadRegenFrac, 0.0, 1.0)
     val black = rgba(0.0, 0.0, 0.0)
@@ -313,7 +314,7 @@ private fun drawBladePowerBand(canvas: DashCanvas, bandRect: DashRect, ctx: Dash
     }
 
     val cutW = mLine(m, 2.8)
-    if (powerMode) {
+    if (pm > 0.01) {
         val minorStep: Double
         if (fx.scaleKW <= 0.85) {
             minorStep = 0.1
@@ -331,12 +332,13 @@ private fun drawBladePowerBand(canvas: DashCanvas, bandRect: DashRect, ctx: Dash
         for (k in 1 until 40) {
             val u = toDouble(k) * minorStep / fx.scaleKW
             if (u < 0.995) {
-                bladeCutLine(canvas, st, u, withAlpha(black, 0.9), cutW)
+                bladeCutLine(canvas, st, u, withAlpha(black, 0.9 * pm), cutW)
             }
         }
-    } else {
+    }
+    if (gm > 0.01) {
         for (k in 1 until 5) {
-            bladeCutLine(canvas, st, toDouble(k) * 0.2, withAlpha(black, 0.9), cutW)
+            bladeCutLine(canvas, st, toDouble(k) * 0.2, withAlpha(black, 0.9 * gm), cutW)
         }
     }
 
@@ -398,7 +400,7 @@ private fun drawBladePowerBand(canvas: DashCanvas, bandRect: DashRect, ctx: Dash
 
     val pocketMidX = (pBotL + pBotR) * 0.5
     val pocketLblY = cZero.by + mHy(m, 16.0)
-    if (powerMode) {
+    if (pm > 0.01) {
         val majorStep: Double
         val decimalTick: Boolean
         if (fx.scaleKW <= 0.85) {
@@ -431,22 +433,23 @@ private fun drawBladePowerBand(canvas: DashCanvas, bandRect: DashRect, ctx: Dash
                 } else {
                     label = "${roundInt(value)}"
                 }
-                drawBladeTickLabel(canvas = canvas, st = st, m = m, u = dMin(u, 1.0), text = label, alpha = fade)
+                drawBladeTickLabel(canvas = canvas, st = st, m = m, u = dMin(u, 1.0), text = label, alpha = pm * fade)
             }
         }
-        bladeText(canvas, "回收", pocketMidX, pocketLblY, mSp(m, 12.5), DashFontWeight.BOLD, BLADE_GREY, DashTextAlign.CENTER, 0.0)
-    } else {
+        bladeText(canvas, "回收", pocketMidX, pocketLblY, mSp(m, 12.5), DashFontWeight.BOLD, withAlpha(BLADE_GREY, pm), DashTextAlign.CENTER, 0.0)
+    }
+    if (gm > 0.01) {
         for (k in 0 until 6) {
             val label = if (k == 0) "0" else fmt1(toDouble(k) * 0.1)
-            drawBladeTickLabel(canvas = canvas, st = st, m = m, u = toDouble(k) * 0.2, text = label, alpha = 1.0)
+            drawBladeTickLabel(canvas = canvas, st = st, m = m, u = toDouble(k) * 0.2, text = label, alpha = gm)
         }
-        bladeText(canvas, "制动", pocketMidX, pocketLblY, mSp(m, 12.5), DashFontWeight.BOLD, BLADE_GREY, DashTextAlign.CENTER, 0.0)
+        bladeText(canvas, "制动", pocketMidX, pocketLblY, mSp(m, 12.5), DashFontWeight.BOLD, withAlpha(BLADE_GREY, gm), DashTextAlign.CENTER, 0.0)
     }
 }
 
 private fun drawBladeBatteryOrHeadingBox(canvas: DashCanvas, bandRect: DashRect, stage: ResponsiveStage, ctx: DashThemeContext) {
     val m = ctx.metrics
-    val battery = ctx.battery
+    val battery = ctx.fx.lastBatteryWithPercent ?: ctx.battery
     val rightSlot = stage.lowerRightSlot.rect
     val boxW = mPx(m, 66.0)
     val boxH = mPx(m, 56.0)
@@ -455,17 +458,19 @@ private fun drawBladeBatteryOrHeadingBox(canvas: DashCanvas, bandRect: DashRect,
     // Spec v3.2: Frameless battery/heading readout — crisp top accent bar instead of 4-sided white rounded box!
     canvas.drawLine( x1 = box.minX + mWx(m, 6.0), y1 = box.minY + mHy(m, 2.0), x2 = box.maxX - mWx(m, 6.0), y2 = box.minY + mHy(m, 2.0), color = BLADE_ORANGE, width = mLine(m, 2.6), cap = DashLineCap.BUTT )
 
-    val _opt2 = battery.percent
-    if (_opt2 != null) {
-        val pct = _opt2
+    val bm = ctx.fx.batteryPercentMix
+    val hm = 1.0 - bm
+    val pct = battery.percent ?: -1
+    if (pct >= 0 && bm > 0.02) {
         val low = dClamp((20.0 - toDouble(pct)) / 10.0, 0.0, 1.0)
         val numColor = mixColor(BLADE_WHITE, BLADE_RED_HI, low)
-        bladeText(canvas, "${pct}", box.midX, box.y + box.height * 0.40, mSp(m, 28.0), DashFontWeight.HEAVY, numColor, DashTextAlign.CENTER, 0.0)
-        bladeText(canvas, "%", box.midX, box.y + box.height * 0.80, mSp(m, 12.5), DashFontWeight.BOLD, BLADE_GREY, DashTextAlign.CENTER, 0.0)
-        bladeText(canvas, battery.tag, box.minX - mWx(m, 8.0), box.y + box.height * 0.30, mSp(m, 14.0), DashFontWeight.BOLD, BLADE_GREY, DashTextAlign.RIGHT, 0.0)
-    } else {
-        bladeText(canvas, ctx.s.compassLabel, box.midX, box.midY, mSp(m, 25.0), DashFontWeight.HEAVY, BLADE_WHITE, DashTextAlign.CENTER, 0.0)
-        bladeText(canvas, "航向", box.minX - mWx(m, 8.0), box.y + box.height * 0.30, mSp(m, 14.0), DashFontWeight.BOLD, BLADE_GREY, DashTextAlign.RIGHT, 0.0)
+        bladeText(canvas, "${pct}", box.midX, box.y + box.height * 0.40, mSp(m, 28.0), DashFontWeight.HEAVY, withAlpha(numColor, bm), DashTextAlign.CENTER, 0.0)
+        bladeText(canvas, "%", box.midX, box.y + box.height * 0.80, mSp(m, 12.5), DashFontWeight.BOLD, withAlpha(BLADE_GREY, bm), DashTextAlign.CENTER, 0.0)
+        bladeText(canvas, battery.tag, box.minX - mWx(m, 8.0), box.y + box.height * 0.30, mSp(m, 14.0), DashFontWeight.BOLD, withAlpha(BLADE_GREY, bm), DashTextAlign.RIGHT, 0.0)
+    }
+    if (hm > 0.02) {
+        bladeText(canvas, ctx.s.compassLabel, box.midX, box.midY, mSp(m, 25.0), DashFontWeight.HEAVY, withAlpha(BLADE_WHITE, hm), DashTextAlign.CENTER, 0.0)
+        bladeText(canvas, "航向", box.minX - mWx(m, 8.0), box.y + box.height * 0.30, mSp(m, 14.0), DashFontWeight.BOLD, withAlpha(BLADE_GREY, hm), DashTextAlign.RIGHT, 0.0)
     }
 }
 
@@ -499,9 +504,9 @@ private fun drawBladeFooter(canvas: DashCanvas, stage: ResponsiveStage, ctx: Das
     bladeFooterMetric(canvas, m, rangeOrDeg.label, rangeOrDeg.value, rangeOrDeg.unit, midSlotX, midSlotX + mWx(m, 126.0), textY)
 
     // Mandatory live voltage readout when available (passes DashCanvasMathTest 73.9V check!)
-    val _opt3 = ctx.battery.voltageText
-    if (_opt3 != null) {
-        val voltText = _opt3
+    val _opt1 = ctx.battery.voltageText
+    if (_opt1 != null) {
+        val voltText = _opt1
         val voltRight = footerRight - mWx(m, 6.0)
         val voltSlotX = dMax(midSlotX + mWx(m, 160.0), voltRight - mWx(m, 106.0))
         bladeFooterMetric(canvas, m, "电压", voltText, "", voltSlotX, voltRight, textY)

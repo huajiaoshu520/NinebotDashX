@@ -1,6 +1,8 @@
 package app.ninebot.dash;
 
+import android.Manifest;
 import android.content.*;
+import android.content.pm.PackageManager;
 import android.graphics.*;
 import android.location.Location;
 import android.net.*;
@@ -47,8 +49,10 @@ final class RideNavigation {
     final Handler main=new Handler(Looper.getMainLooper());
     private final ExecutorService network=Executors.newFixedThreadPool(3);
     private final OwnerKeys secret;
+    private final AmapRideWeather weather = new AmapRideWeather();
     private String key="";
-    NavigationProvider provider;
+    private volatile String weatherKey = "";
+    volatile NavigationProvider provider;
     private int searchID,planID,tileID,themeBeforeCar=-1,misses;
     private boolean planning,loadingMap,routeBike;
     private long lastFix=-1,lastMap=-60000,lastPlan=-60000;
@@ -70,9 +74,15 @@ final class RideNavigation {
     }
     private void loadProfile() {
         key="";
+        weatherKey="";
+        String configuredKey = "";
+        if (!car() || provider == NavigationProvider.AMAP) {
+            try { byte[] data=secret.load(provider.keySlot);if(data!=null)configuredKey=new String(data,StandardCharsets.UTF_8); }
+            catch(Exception ignored) {}
+        }
+        if (provider == NavigationProvider.AMAP) weatherKey = configuredKey;
         if (car()) { recent=new JSONArray(); return; }
-        try { byte[] data=secret.load(provider.keySlot);if(data!=null)key=new String(data,StandardCharsets.UTF_8); }
-        catch(Exception ignored) {}
+        key=configuredKey;
         try { recent=new JSONArray(prefs.getString(provider.history,"[]")); } catch(JSONException e){recent=new JSONArray();}
     }
     void select(NavigationProvider value) {
@@ -179,7 +189,7 @@ final class RideNavigation {
     void clearRecent() { recent=new JSONArray();prefs.edit().remove(provider.history).apply();say(""); }
     void removeKey() {
         if(verifying)return;
-        try {secret.save(provider.keySlot,new byte[0]);key="";keyStatus="";search("");if(!car())stop();resetCruise();}
+        try {secret.save(provider.keySlot,new byte[0]);key="";weatherKey="";keyStatus="";search("");if(!car())stop();resetCruise();}
         catch(Exception e){keyStatus="移除 Key 失败";say("");}
     }
     void verify(String value,Runnable success) {
@@ -191,7 +201,7 @@ final class RideNavigation {
             try {
                 source.json(fetch(source,candidate,source.search("地铁站",null,"北京")));
                 secret.save(source.keySlot,candidate.getBytes(StandardCharsets.UTF_8));
-                main.post(()->{key=candidate;verifying=false;keyStatus="验证成功";resetCruise();success.run();say("");});
+                main.post(()->{key=candidate;if(source==NavigationProvider.AMAP)weatherKey=candidate;verifying=false;keyStatus="验证成功";resetCruise();success.run();say("");});
             }catch(Exception e){main.post(()->{verifying=false;keyStatus=error(e);say("");});}
         });
     }
@@ -303,6 +313,33 @@ final class RideNavigation {
             && Dashboard.builtInIndex(prefs) == THEME) prefs.edit().putInt("theme", themeBeforeCar).apply();
         themeBeforeCar=-1;say("");
     }
+    private boolean usesAmapWeather(String token) {
+        if (token.isEmpty() || !token.equals(weatherKey) || provider != NavigationProvider.AMAP || !enabled()
+                || !weatherRegion(rawFix) || context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            return false;
+        }
+        ThemeStore.Installed selected = Dashboard.selectedStoreTheme(context, prefs);
+        return selected == null ? "chromaflux".equals(Dashboard.IDS[Dashboard.builtInIndex(prefs)])
+                : "chromaflux".equals(selected.getNativeRendererId());
+    }
+
+    private static boolean weatherRegion(Location fix) {
+        return fix != null && fix.getLongitude() >= 72.004 && fix.getLongitude() <= 137.8347
+                && fix.getLatitude() >= 0.8293 && fix.getLatitude() <= 55.8271;
+    }
+
+    AmapRideWeather.Reading weatherSnapshot() {
+        String token = weatherKey;
+        return usesAmapWeather(token) ? weather.current(token, SystemClock.elapsedRealtime()) : null;
+    }
+
+    private void refreshWeather(RideRoute.Point location) {
+        String token = weatherKey;
+        weather.update(token, location, SystemClock::elapsedRealtime, network,
+                () -> usesAmapWeather(token),
+                request -> NavigationProvider.AMAP.json(fetch(NavigationProvider.AMAP, token, request)));
+    }
+
     void locate(Location fix) {
         if(!enabled())return;
         long stamp=fix.getElapsedRealtimeNanos()/1000000,age=SystemClock.elapsedRealtime()-stamp;
@@ -311,6 +348,7 @@ final class RideNavigation {
         compass.location(fix);
         if(reliableCourse(fix))lastCourse=fix.getBearing();
         latest=RideRoute.Point.gps(fix.getLongitude(),fix.getLatitude());lastFix=stamp;
+        if (weatherRegion(fix)) refreshWeather(latest);
         if(route==null){
             Frame f=new Frame();f.center=latest;f.bearing=fix.hasBearing()?Math.toRadians(fix.getBearing()):frame.bearing;
             frame=f;if(car())updateCruise();else if(Dashboard.selectedUsesMap(context, prefs))updateMap();

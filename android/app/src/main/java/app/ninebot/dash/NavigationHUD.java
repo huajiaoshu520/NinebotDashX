@@ -31,8 +31,12 @@ final class NavigationHUD {
         Path path=new Path();path.moveTo(points[0],points[1]);for(int i=2;i<points.length;i+=2)path.lineTo(points[i],points[i+1]);path.close();return path;
     }
     private void fill(Canvas c,Path shape,int color){p.setColor(color);p.setStyle(Paint.Style.FILL);c.drawPath(shape,p);}
-    void drawMapPanel(Canvas c,Ride r,RideNavigation nav,DashRect viewport,boolean fullMap){
-        if(!nav.enabled() || viewport.getWidth()<=0 || viewport.getHeight()<=0)return;
+    void drawMapPanel(Canvas c,Ride r,RideNavigation nav,DashRect viewport,boolean fullMap) {
+        drawMapPanel(c, r, nav, viewport, fullMap, null);
+    }
+
+    void drawMapPanel(Canvas c, Ride r, RideNavigation nav, DashRect viewport, boolean fullMap, RideNavigation.Frame exitingFrame) {
+        if ((!nav.enabled() && exitingFrame == null) || viewport.getWidth() <= 0 || viewport.getHeight() <= 0) return;
         float scale=(float)Math.min(viewport.getWidth()/MAP_WIDTH,viewport.getHeight()/MAP_HEIGHT);
         c.save();
         c.clipRect((float)viewport.getMinX(),(float)viewport.getMinY(),(float)viewport.getMaxX(),(float)viewport.getMaxY());
@@ -55,7 +59,7 @@ final class NavigationHUD {
         if (nav.car()) {
             drawCarMap(c, nav, r, mapRect, false);
         } else {
-            RideNavigation.Frame frame = nav.frame;
+            RideNavigation.Frame frame = exitingFrame != null ? exitingFrame : nav.frame;
             if (r.demo && !frame.active) frame = RideNavigation.demo();
             drawMap(c, frame, r, nav, mapRect, false);
         }
@@ -117,6 +121,8 @@ final class NavigationHUD {
                 }
                 c.drawBitmap(map.image,null,new RectF(-pin.x,-pin.y,map.image.getWidth()-pin.x,map.image.getHeight()-pin.y),p);
                 c.restore();p.setColorFilter(null);
+                if (fullMap) drawFullMapPositionHalo(c, cx, cy, (float)(heading - rotation),
+                    Math.max(0.72f, box.width() / 848f), SystemClock.elapsedRealtime());
                 positionMarker(c,cx,cy,heading-rotation);
                 if(nav.simple() && !fullMap){
                     p.setColor(0xcc000000);c.drawRect(box.left,box.top,box.right,box.top+40,p);
@@ -145,6 +151,49 @@ final class NavigationHUD {
             phoneBattery=bm==null?-1:bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);}
         return phoneBattery;
     }
+    private void drawFullMapChevrons(Canvas canvas, Path route, long now) {
+        PathMeasure measure = new PathMeasure(route, false);
+        float[] position = new float[2], tangent = new float[2];
+        Path chevrons = new Path();
+        float offset = (now % 1600) / 1600f * 22;
+        float end = Math.min(3500, measure.getLength());
+        for (float distance = offset; distance < end; distance += 22) {
+            if (!measure.getPosTan(distance, position, tangent)) continue;
+            float x = position[0], y = position[1], dx = tangent[0], dy = tangent[1];
+            if (Math.abs(x) > 1000 || Math.abs(y) > 1000) continue;
+            chevrons.moveTo(x - dx * 2 - dy * 2, y - dy * 2 + dx * 2);
+            chevrons.lineTo(x + dx, y + dy);
+            chevrons.lineTo(x - dx * 2 + dy * 2, y - dy * 2 - dx * 2);
+        }
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(1);
+        p.setColor(0xf0ffffff);
+        canvas.drawPath(chevrons, p);
+    }
+
+    private void drawFullMapPositionHalo(Canvas canvas, float x, float y, float angle, float scale, long now) {
+        if (Float.isFinite(angle)) {
+            canvas.save();
+            canvas.translate(x, y);
+            canvas.rotate(angle);
+            canvas.scale(scale, scale);
+            p.setShader(new LinearGradient(0, 0, 0, -77, 0x401677ff, 0x001677ff, Shader.TileMode.CLAMP));
+            p.setColor(WHITE);
+            p.setStyle(Paint.Style.FILL);
+            canvas.drawPath(polygon(0, 0, -30, -77, 30, -77), p);
+            p.setShader(null);
+            canvas.restore();
+        }
+        p.setStyle(Paint.Style.FILL);
+        float pulse = (now % 2800) / 2800f;
+        p.setColor(0x241677ff);
+        canvas.drawCircle(x, y, 32 * scale, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(1.5f * scale);
+        p.setColor((Math.round(107 * (1 - pulse)) << 24) | 0x1677ff);
+        canvas.drawCircle(x, y, (25 + 19 * pulse) * scale, p);
+    }
+
     private void drawMap(Canvas c, RideNavigation.Frame f, Ride r, RideNavigation nav, Rect bounds, boolean fullMap) {
         boolean simple=nav.simple();c.save();c.clipRect(bounds);
         float cx = fullMap ? bounds.left + bounds.width() * .58f : 117;
@@ -176,13 +225,18 @@ final class NavigationHUD {
                 if(first)route.moveTo(x,y);else route.lineTo(x,y);first=false;
             }
             p.setStyle(Paint.Style.STROKE);p.setStrokeJoin(Paint.Join.ROUND);
-            for(int width:new int[]{8,4,1}){p.setStrokeWidth(width);p.setColor(width==8?0x6622cfe8:width==4?CYAN:WHITE);c.drawPath(route,p);}
+            for (int width : (fullMap && f.active ? new int[]{8, 4} : new int[]{8, 4, 1})) {
+                p.setStrokeWidth(width);
+                p.setColor(width == 8 ? 0x6622cfe8 : width == 4 ? CYAN : WHITE);
+                c.drawPath(route, p);
+            }
+            long clock = android.os.SystemClock.elapsedRealtime();
+            if (fullMap && f.active) drawFullMapChevrons(c, route, clock);
             c.restore();
             if(tile!=null && tile.baidu && tile.center.meters(f.center)<170)text(c,"© 百度地图",fullMap ? bounds.right - 112 : 16,fullMap ? bounds.bottom - 20 : 222,100,10,DIM,0,false);
             if (fullMap) {
                 float scale = Math.max(.72f, 1.48f * Math.max(bounds.width() / 848f, bounds.bottom / 480f) * .82f);
-                p.setStyle(Paint.Style.FILL); p.setColor(0x261677ff); c.drawCircle(cx,cy,32*scale,p);
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f*scale); p.setColor(0x471677ff); c.drawCircle(cx,cy,32*scale,p);
+                drawFullMapPositionHalo(c, cx, cy, (float)(heading - rotation), scale, clock);
                 p.setStyle(Paint.Style.FILL); p.setColor(0x330e1a2e); c.drawCircle(cx,cy+2*scale,16.5f*scale,p);
                 p.setColor(WHITE); c.drawCircle(cx,cy,15.5f*scale,p);
                 c.save(); c.translate(cx,cy); c.rotate((float)(heading-rotation)); c.scale(scale,scale);

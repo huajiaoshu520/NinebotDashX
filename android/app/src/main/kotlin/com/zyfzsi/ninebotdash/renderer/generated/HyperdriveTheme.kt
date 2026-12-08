@@ -89,10 +89,13 @@ fun drawHyperdriveTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: R
     val maxScale = dMax(s.minimumReactiveSpeedScale, s.maxScaleKmh)
     val frac = dClamp(ctx.fx.speedFrac, 0.0, 1.0)
     val meters = dMax(0.0, s.tripDistanceKm) * 1000.0
+    // Red-zone pulse from NinebotDash v1.6.8 (2de45ec), Fancy (zyfzsi), 2026-12-08.
+    val inRed = frac >= 0.86
+    val pulse = if (inRed) (0.5 + 0.5 * dSin(ctx.now * 2.0 * DASH_PI * 1.8)) else 0.0
     val surge = dClamp(ctx.fx.loadOutFrac, 0.0, 1.0)
 
     val heat = hyperSpeedColor(frac, pal = hp)
-    canvas.drawRadialGlow( cx = cx, cy = cy, radius = outerR * 1.65, innerColor = withAlpha(heat, 0.12 + 0.14 * frac), outerColor = rgba(0.0, 0.0, 0.0, 0.0) )
+    canvas.drawRadialGlow( cx = cx, cy = cy, radius = outerR * 1.65, innerColor = withAlpha(heat, 0.12 + 0.14 * frac + 0.10 * pulse), outerColor = rgba(0.0, 0.0, 0.0, 0.0) )
     canvas.drawRadialGlow( cx = stage.lowerRightSlot.rect.midX, cy = stage.lowerRightSlot.rect.midY, radius = mPx(m, 220.0), innerColor = withAlpha(hp.magenta, 0.10), outerColor = rgba(0.0, 0.0, 0.0, 0.0) )
 
     if (surge > 0.25) {
@@ -273,9 +276,21 @@ private fun drawHyperReactor(canvas: DashCanvas, cx: Double, cy: Double, rs: Dou
     }
 
     // Drive status tag
-    val parked = s.speedKmh < 1.5
-    val mode = if (parked) "STANDBY" else "CRUISE"
-    val modeColor = if (parked) hp.green else hp.cyan
+    val mode: String
+    val modeColor: DashColor
+    if (s.speedKmh < 1.5) {
+        mode = "STANDBY"
+        modeColor = hp.green
+    } else if (frac < 0.50) {
+        mode = "CRUISE"
+        modeColor = hp.cyan
+    } else if (frac < 0.78) {
+        mode = "HYPER"
+        modeColor = lightenColor(hp.violet, 0.22)
+    } else {
+        mode = "WARP"
+        modeColor = hp.magenta
+    }
     canvas.drawText( text = mode, x = cx, y = cy - 64.0 * rs, size = dMax(9.5, 13.0 * rs), weight = DashFontWeight.HEAVY, color = modeColor, align = DashTextAlign.CENTER, glowColor = withAlpha(modeColor, 0.65), kern = 2.6 * rs )
 
     // Chrome gradient Hero Speed
@@ -429,15 +444,16 @@ private fun drawHyperRightTelemetryPanel(canvas: DashCanvas, stage: ResponsiveSt
 
     // Lower Zone: Compact frameless Priority Tire Pressure (`drawTirePressureWidget`) preempts optional speed trace!
     val lowerRect = DashRect( x = rect.minX + padX, y = rect.minY + mHy(m, 76.0), width = dMax(40.0, rect.width - padX * 2.0), height = dMax(20.0, rect.maxY - (rect.minY + mHy(m, 82.0))) )
-    val tm = tireVisibility(ctx)
+    val tm = ctx.fx.tireMix
     if (tm > 0.02) {
         canvas.drawLine( x1 = lowerRect.minX, y1 = lowerRect.minY - mHy(m, 6.0), x2 = lowerRect.maxX, y2 = lowerRect.minY - mHy(m, 6.0), color = rgba(255.0, 255.0, 255.0, 0.12 * tm), width = mLine(m, 1.4) )
         val tpH = mHy(m, 24.0)
         val tpCompact = DashRect(x = lowerRect.x, y = lowerRect.minY + mHy(m, 4.0), width = lowerRect.width, height = tpH)
-        drawTirePressureWidget(canvas = canvas, rect = tpCompact, ctx = ctx, pal = pal)
+        drawTirePressureWidget(canvas = canvas, rect = tpCompact, ctx = ctx, pal = pal, animated = true)
     }
 
     if (tm < 0.98 && lowerRect.height >= mHy(m, 28.0)) {
+        val historyAlpha = 1.0 - tm
         val samples: List<Double> = if (s.speedHistory.isEmpty()) listOf(0.0, s.speedKmh) else s.speedHistory
         val peak = dMax(maxScale, listMaxDouble(samples, 0.0) * 1.05)
         val n = iMax(2, samples.size)
@@ -455,7 +471,7 @@ private fun drawHyperRightTelemetryPanel(canvas: DashCanvas, stage: ResponsiveSt
             lastX = px
             lastY = py
         }
-        canvas.strokePath( path = line, color = withAlpha(hp.magenta, 0.82), lineWidth = mLine(m, 2.2), cap = DashLineCap.ROUND, join = DashLineJoin.ROUND, dash = null )
-        canvas.fillCircle(cx = lastX, cy = lastY, radius = mPx(m, 3.4), color = rgba(255.0, 255.0, 255.0))
+        canvas.strokePath( path = line, color = withAlpha(hp.magenta, 0.82 * historyAlpha), lineWidth = mLine(m, 2.2), cap = DashLineCap.ROUND, join = DashLineJoin.ROUND, dash = null )
+        canvas.fillCircle(cx = lastX, cy = lastY, radius = mPx(m, 3.4), color = rgba(255.0, 255.0, 255.0, historyAlpha))
     }
 }

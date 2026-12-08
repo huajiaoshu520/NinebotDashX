@@ -287,6 +287,75 @@ private fun drawChromaPowerIcon(canvas: DashCanvas, x: Double, y: Double, r: Dou
     }
 }
 
+// Weather icon adaptation: NinebotDash v1.6.8 (2de45ec), same upstream author and license.
+private fun drawChromaWeatherIcon(canvas: DashCanvas, cx: Double, cy: Double, unit: Double, condition: String, phase: Double, minLine: Double) {
+    val isStorm = condition.contains("雷")
+    val isRain = condition.contains("雨") || condition.contains("冰雹")
+    val isSnow = condition.contains("雪")
+    val isPartlyCloud = condition.contains("多云")
+    val isOvercast = condition.contains("阴") || condition.contains("雾") || condition.contains("霾") || condition.contains("沙") || condition.contains("尘")
+
+    if (!isStorm && !isRain && !isSnow && !isPartlyCloud && !isOvercast) {
+        // Sunny: glowing golden core + slowly rotating 8 rays
+        canvas.drawRadialGlow( cx = cx, cy = cy, radius = unit * 1.45, innerColor = rgba(255.0, 224.0, 90.0, 0.50), outerColor = rgba(255.0, 180.0, 30.0, 0.0) )
+        canvas.fillCircle(cx = cx, cy = cy, radius = unit * 0.54, color = rgba(255.0, 210.0, 63.0))
+        val rot = phase * DASH_PI * 0.5
+        val rayW = dMax(minLine, dMax(1.4, unit * 0.16))
+        for (i in 0 until 8) {
+            val ang = rot + toDouble(i) * (DASH_PI * 0.25)
+            val ca = dCos(ang)
+            val sa = dSin(ang)
+            canvas.drawLine( x1 = cx + ca * unit * 0.78, y1 = cy + sa * unit * 0.78, x2 = cx + ca * unit * 1.08, y2 = cy + sa * unit * 1.08, color = rgba(255.0, 190.0, 46.0), width = rayW, cap = DashLineCap.ROUND )
+        }
+        return
+    }
+
+    if (isPartlyCloud) {
+        // Sun peeking from top-right behind bright cloud
+        canvas.fillCircle(cx = cx + unit * 0.42, cy = cy - unit * 0.36, radius = unit * 0.44, color = rgba(255.0, 210.0, 63.0))
+        val cloudC = rgba(220.0, 236.0, 250.0)
+        canvas.fillCircle(cx = cx - unit * 0.35, cy = cy + unit * 0.18, radius = unit * 0.46, color = cloudC)
+        canvas.fillCircle(cx = cx + unit * 0.16, cy = cy + unit * 0.02, radius = unit * 0.54, color = cloudC)
+        canvas.fillCircle(cx = cx + unit * 0.66, cy = cy + unit * 0.26, radius = unit * 0.38, color = cloudC)
+        canvas.fillRect( rect = DashRect(x = cx - unit * 0.42, y = cy + unit * 0.22, width = unit * 1.12, height = unit * 0.42), color = cloudC )
+        return
+    }
+
+    // Cloud base for Overcast / Rain / Storm / Snow
+    val cloudY = if ((isRain || isStorm || isSnow)) (cy - unit * 0.18) else (cy + unit * 0.08)
+    val cloudColor = if ((isRain || isStorm)) rgba(155.0, 184.0, 212.0) else rgba(196.0, 214.0, 232.0)
+    canvas.fillCircle(cx = cx - unit * 0.36, cy = cloudY + unit * 0.06, radius = unit * 0.44, color = cloudColor)
+    canvas.fillCircle(cx = cx + unit * 0.14, cy = cloudY - unit * 0.12, radius = unit * 0.54, color = cloudColor)
+    canvas.fillCircle(cx = cx + unit * 0.64, cy = cloudY + unit * 0.12, radius = unit * 0.38, color = cloudColor)
+    canvas.fillRect( rect = DashRect(x = cx - unit * 0.40, y = cloudY + unit * 0.10, width = unit * 1.08, height = unit * 0.38), color = cloudColor )
+
+    if (isStorm) {
+        val bolt = DashPath()
+        bolt.moveTo(cx + unit * 0.16, cloudY + unit * 0.42)
+        bolt.lineTo(cx - unit * 0.18, cloudY + unit * 0.90)
+        bolt.lineTo(cx + unit * 0.08, cloudY + unit * 0.90)
+        bolt.lineTo(cx - unit * 0.14, cloudY + unit * 1.32)
+        canvas.strokePath( path = bolt, color = rgba(255.0, 214.0, 48.0), lineWidth = dMax(minLine, dMax(1.6, unit * 0.18)), cap = DashLineCap.ROUND, join = DashLineJoin.ROUND )
+    } else if (isRain) {
+        val dropW = dMax(minLine, dMax(1.5, unit * 0.15))
+        val dropShift = dRem(phase * 2.0, 1.0)
+        for (i in 0 until 3) {
+            val frac = dRem(dropShift + toDouble(i) * 0.33, 1.0)
+            val dx = cx - unit * 0.34 + toDouble(i) * unit * 0.42
+            val dy = cloudY + unit * 0.56 + frac * unit * 0.42
+            canvas.drawLine( x1 = dx, y1 = dy, x2 = dx - unit * 0.12, y2 = dy + unit * 0.30, color = rgba(56.0, 189.0, 248.0, 0.92), width = dropW, cap = DashLineCap.ROUND )
+        }
+    } else if (isSnow) {
+        val flakeShift = dRem(phase * 1.4, 1.0)
+        for (i in 0 until 3) {
+            val frac = dRem(flakeShift + toDouble(i) * 0.33, 1.0)
+            val dx = cx - unit * 0.34 + toDouble(i) * unit * 0.42
+            val dy = cloudY + unit * 0.62 + frac * unit * 0.42
+            canvas.fillCircle(cx = dx, cy = dy, radius = dMax(1.4, unit * 0.14), color = rgba(224.0, 242.0, 254.0, 0.92))
+        }
+    }
+}
+
 private fun drawChromaRouteIcon(canvas: DashCanvas, x: Double, y: Double, u: Double, color: DashColor, minLine: Double) {
     val path = DashPath()
     path.moveTo(x - u * 0.53, y + u * 0.44)
@@ -343,12 +412,13 @@ private data class ChromaLayout(
     val clock: DashRect,
     val tires: DashRect,
     val trip: DashRect,
-    val range: DashRect,
+    val weatherAlert: DashRect,
+    val weather: DashRect,
     val battery: DashRect,
     val deckY: Double
 )
 
-private fun chromaLayout(ctx: DashThemeContext, stage: ResponsiveStage): ChromaLayout {
+private fun chromaLayout(ctx: DashThemeContext, stage: ResponsiveStage, alertAlpha: Double): ChromaLayout {
     val screen = ctx.screen
     val scale = dMin(screen.width / 480.0, screen.height / 272.0)
     val full = DashRect(x = 0.0, y = 0.0, width = screen.width / scale, height = screen.height / scale)
@@ -379,7 +449,14 @@ private fun chromaLayout(ctx: DashThemeContext, stage: ResponsiveStage): ChromaL
     val tireW = dMin(sideWidth - 15.0, 95.0)
     val tires = DashRect(x = clock.midX - tireW * 0.5, y = tireY, width = tireW, height = 28.0)
 
-    val bladeY = work.minY + 20.0
+    val alertHeight = dClamp(screen.height * 0.096, 30.0, 52.0)
+    val alertGap = dMax(6.0, alertHeight * 0.18) / scale
+    val alertTop = work.minY + alertGap
+    val alertWidth = dMin(upper.width - 20.0 / scale, alertHeight * 11.0 / scale)
+    val showsAlert = alertAlpha > 0.01 && alertWidth >= alertHeight * 4.0 / scale
+    val alert = DashRect(x = upper.midX - alertWidth * 0.5, y = alertTop, width = alertWidth, height = if (showsAlert) alertHeight / scale else 0.0)
+    val alertRoom = if (showsAlert) alertGap + alert.height else 0.0
+    val bladeY = work.minY + alertRoom + 20.0
     var bodyLeft = upper.minX
     var bodyRight = if (upperCard) upper.maxX else sideX - 4.0
     var navBottom = deckY - 25.0
@@ -413,22 +490,22 @@ private fun chromaLayout(ctx: DashThemeContext, stage: ResponsiveStage): ChromaL
     val trip = DashRect(x = footerLeft, y = deckY, width = footerWidth * (if (compact || fiveInch) 0.525 else 0.55), height = 30.0)
     // The compact layout reserves footer space for the native TCS and headlight indicators.
     // The 5-inch cruise popup can cover the footer below its native right-hand window.
-    val rangeLeft = if (compact) footerLeft + footerWidth * 0.655 else trip.maxX + 3.0
+    val weatherLeft = if (compact) footerLeft + footerWidth * 0.655 else trip.maxX + 3.0
     var footerEnd = if (compact) footerLeft + footerWidth * 0.929 else footerRight
     if (fiveInch) {
         footerEnd = upper.maxX
     } else if (ae3) {
         footerEnd = sideX
     }
-    val batteryWidth = dMin(83.0, (footerEnd - rangeLeft) * (if (fiveInch) 0.50 else 0.54))
-    val rangeEnd = if (ae3) footerEnd else footerEnd - batteryWidth
-    val range = DashRect(x = rangeLeft, y = deckY + 1.0, width = rangeEnd - rangeLeft, height = 30.0)
-    var battery = DashRect(x = rangeEnd, y = range.y, width = batteryWidth, height = 30.0)
+    val batteryWidth = dMin(83.0, (footerEnd - weatherLeft) * (if (fiveInch) 0.50 else 0.54))
+    val weatherEnd = if (ae3) footerEnd else footerEnd - batteryWidth
+    val weather = DashRect(x = weatherLeft, y = deckY + 1.0, width = weatherEnd - weatherLeft, height = if (fiveInch) 15.0 else 30.0)
+    var battery = DashRect(x = weatherEnd, y = weather.y, width = batteryWidth, height = 30.0)
     if (ae3) {
         battery = DashRect(x = tires.x, y = tires.maxY + 4.0, width = tires.width, height = 30.0)
     }
     // All theme strokes use local coordinates inside canvas.scale; apply the physical pixel floor once.
-    return ChromaLayout(scale = scale, minLine = mLine(ctx.metrics, 0.0) / scale, full = full, hero = hero, blade = blade, nav = nav, clock = clock, tires = tires, trip = trip, range = range, battery = battery, deckY = deckY)
+    return ChromaLayout(scale = scale, minLine = mLine(ctx.metrics, 0.0) / scale, full = full, hero = hero, blade = blade, nav = nav, clock = clock, tires = tires, trip = trip, weatherAlert = alert, weather = weather, battery = battery, deckY = deckY)
 }
 
 private fun drawChromaBlade(c: DashCanvas, box: DashRect, speed: Double, limit: Double, lead: DashColor, minLine: Double) {
@@ -595,6 +672,73 @@ private fun drawChromaClock(c: DashCanvas, box: DashRect, ctx: DashThemeContext,
     c.drawText(text = ctx.s.formattedDuration, x = box.midX, y = box.midY, size = pt, weight = DashFontWeight.HEAVY, color = rgba(255.0, 255.0, 255.0), align = DashTextAlign.CENTER, monoDigits = true)
 }
 
+private fun chromaWeatherAlertAlpha(snapshot: TelemetrySnapshot): Double {
+    val age = snapshot.weatherAlertAge ?: -1.0
+    if (age < 0.0 || snapshot.weatherAlertText.isEmpty()) {
+        return 0.0
+    }
+    val cycle = dRem(age, 600.0)
+    return dMin(dClamp(cycle / 0.35, 0.0, 1.0), dClamp((12.0 - cycle) / 0.60, 0.0, 1.0))
+}
+
+private fun drawChromaWeatherDrop(c: DashCanvas, x: Double, y: Double, r: Double, color: DashColor) {
+    val path = DashPath()
+    path.moveTo(x, y - r * 2.1)
+    path.quadTo(x + r * 0.35, y - r * 0.9, x + r, y)
+    path.lineTo(x - r, y)
+    path.quadTo(x - r * 0.35, y - r * 0.9, x, y - r * 2.1)
+    path.close()
+    c.fillPath(path = path, color = color)
+    c.fillCircle(cx = x, cy = y, radius = r, color = color)
+}
+
+private fun drawChromaWeatherAlert(c: DashCanvas, box: DashRect, snapshot: TelemetrySnapshot, alpha: Double) {
+    if (box.height <= 0.0) {
+        return
+    }
+    val h = box.height
+    val accent = if (snapshot.weatherCondition.contains("雨")) rgba(255.0, 150.0, 40.0, alpha) else rgba(80.0, 170.0, 255.0, alpha)
+    c.fillRect(rect = box, color = rgba(8.0, 12.0, 22.0, 0.88 * alpha))
+    c.fillRect(rect = DashRect(x = box.x, y = box.y, width = h * 0.10, height = h), color = accent)
+    val dropRadius = h * 0.12
+    val iconX = box.x + h * 0.62
+    val iconY = box.y + h * 0.64
+    drawChromaWeatherDrop(c, iconX - dropRadius * 1.5, iconY - dropRadius * 0.6, dropRadius * 0.8, accent)
+    drawChromaWeatherDrop(c, iconX + dropRadius * 0.9, iconY, dropRadius, accent)
+
+    val text = snapshot.weatherAlertText
+    val textX = box.x + h * 1.12
+    val textWidth = box.maxX - textX - h * 0.42
+    val textSize = dMin(h * 0.46, textWidth / dMax(1.0, toDouble(strLen(text))))
+    c.save()
+    c.clipRect(rect = box)
+    c.drawText(text = text, x = textX, y = box.midY, size = textSize, weight = DashFontWeight.BOLD, color = rgba(255.0, 255.0, 255.0, alpha), align = DashTextAlign.LEFT)
+    c.restore()
+}
+
+private fun drawChromaWeather(c: DashCanvas, box: DashRect, ctx: DashThemeContext, color: DashColor, minLine: Double) {
+    val hasIcon = !ctx.s.weatherCondition.isEmpty()
+    var text = ""
+    val _opt2 = ctx.s.weatherTemperatureC
+    if (_opt2 != null) {
+        val temperature = _opt2
+        text = "${fmt0(temperature)}°"
+    }
+    if ((!hasIcon && text.isEmpty()) || box.width <= 3.0) {
+        return
+    }
+    val iconWidth = if (hasIcon) 17.0 else 0.0
+    val width = iconWidth + toDouble(strLen(text)) * 8.3
+    val fit = dMin(1.0, (box.width - 3.0) / dMax(1.0, width))
+    val x = box.midX - width * fit * 0.5
+    if (hasIcon) {
+        drawChromaWeatherIcon(canvas = c, cx = x + 7.5 * fit, cy = box.midY, unit = 6.0 * fit, condition = ctx.s.weatherCondition, phase = ctx.fx.ambientPhase, minLine = minLine)
+    }
+    if (!text.isEmpty()) {
+        c.drawText(text = text, x = x + iconWidth * fit, y = box.midY, size = 12.0 * fit, weight = DashFontWeight.HEAVY, color = color, align = DashTextAlign.LEFT, monoDigits = true)
+    }
+}
+
 private fun drawChromaFooter(c: DashCanvas, layout: ChromaLayout, ctx: DashThemeContext, pal: DashThemePalette, field: ChromaPair, cyan: DashColor) {
     val deck = layout.trip
     val y = deck.midY + 1.0
@@ -627,11 +771,15 @@ private fun drawChromaFooter(c: DashCanvas, layout: ChromaLayout, ctx: DashTheme
     var status = if (ctx.battery.percent != null) ctx.battery.percentText else ""
     val range = ctx.s.vehicleRangeKm ?: -1.0
     val hasRange = (ctx.signals.hasBLEMode || ctx.battery.hasData) && range >= 0.0 && range < 6553.5
+    val hasWeather = !ctx.s.weatherCondition.isEmpty() || ctx.s.weatherTemperatureC != null
+    val weatherBox = if (fiveInch && !hasRange) DashRect(x = layout.weather.x, y = layout.weather.y, width = layout.weather.width, height = box.height) else layout.weather
+    drawChromaWeather(c, weatherBox, ctx, pal.textPrimary, layout.minLine)
     if (hasRange) {
         val rangeText = fmt0(range) + "km"
         if (fiveInch) {
-            val rangePt = dMin(rowFont, (layout.range.width - 4.0) / (toDouble(strLen(rangeText)) * 0.65))
-            c.drawText(text = rangeText, x = layout.range.midX, y = box.midY, size = rangePt, weight = DashFontWeight.BOLD, color = pal.textSecondary, align = DashTextAlign.CENTER, monoDigits = true)
+            val rangeY = if (hasWeather) bottomRow else box.midY
+            val rangePt = dMin(rowFont, (layout.weather.width - 4.0) / (toDouble(strLen(rangeText)) * 0.65))
+            c.drawText(text = rangeText, x = layout.weather.midX, y = rangeY, size = rangePt, weight = DashFontWeight.BOLD, color = pal.textSecondary, align = DashTextAlign.CENTER, monoDigits = true)
         } else {
             val gap = if (status.isEmpty()) "" else " · "
             status += gap + rangeText
@@ -642,9 +790,9 @@ private fun drawChromaFooter(c: DashCanvas, layout: ChromaLayout, ctx: DashTheme
         val pt = if (fiveInch) dMin(rowFont, (box.width - 4.0) / (toDouble(strLen(status)) * 0.65)) else dMin(11.5, (box.width - 4.0) / (toDouble(strLen(status)) * 0.65))
         c.drawText(text = status, x = box.midX, y = y, size = pt, weight = DashFontWeight.BOLD, color = pal.textSecondary, align = DashTextAlign.CENTER, monoDigits = true)
     }
-    val _opt2 = ctx.battery.voltageText
-    if (_opt2 != null) {
-        val volts = _opt2
+    val _opt3 = ctx.battery.voltageText
+    if (_opt3 != null) {
+        val volts = _opt3
         val y = if (fiveInch) (if (status.isEmpty()) box.midY else bottomRow) else (if (status.isEmpty()) box.midY else box.midY + 6.0)
         val pt = dMin(14.0, (box.width - 4.0) / (toDouble(strLen(volts)) * 0.68))
         c.drawText(text = volts, x = box.midX, y = y, size = pt, weight = DashFontWeight.HEAVY, color = cyan, align = DashTextAlign.CENTER, monoDigits = true)
@@ -661,7 +809,8 @@ fun drawChromaFluxTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: R
         advanceChromaMotion(ctx, previousThrottle, previousFlow, previousStars)
     }
     val stage = resolveResponsiveStage(ctx = ctx, policy = UpperLayoutPolicy.EXPAND_HERO_WHEN_NO_NAV)
-    val layout = chromaLayout(ctx, stage)
+    val alertAlpha = chromaWeatherAlertAlpha(s)
+    val layout = chromaLayout(ctx, stage, alertAlpha)
     val limit = dMax(40.0, s.maxScaleKmh)
     val speed = dMax(0.0, s.speedKmh)
     // Keep the original saturated magenta sky throughout the highest speed band.
@@ -693,6 +842,7 @@ fun drawChromaFluxTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: R
     drawChromaReadout(canvas, layout.hero, ctx, pal, field, speed, layout.minLine)
     drawChromaClock(canvas, layout.clock, ctx, field, cyan, layout.minLine)
     drawChromaFooter(canvas, layout, ctx, pal, field, cyan)
+    drawChromaWeatherAlert(canvas, layout.weatherAlert, s, alertAlpha)
     canvas.restore()
 
     if (stage.navSlot.isVisible) {
