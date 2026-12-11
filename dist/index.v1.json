@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-11T01:59:17Z",
+  "generatedAt": "2026-12-11T04:52:18Z",
   "registryRepo": "huajiaoshu520/NinebotDashX",
   "themes": [
     {
@@ -372,6 +372,193 @@
       ]
     },
     {
+      "installId": "hot.zyfzsi.kuromi",
+      "id": "kuromi",
+      "name": "库洛米 · 甜酷日记",
+      "shortTag": "Live2D 甜心",
+      "subtitle": "多档位探头百变分镜 · 魔法换挡特效 · 暴走生气氮气冲刺",
+      "description": "专为女生打造的粉黑甜酷三丽鸥库洛米 Live2D 动态壁纸主题：每个档位拥有专属趣味镜头与萌系表情（左下大头探出偷瞄打盹、右下歪头乖巧甜笑、C位俏皮 Wink、左侧贴屏傲娇坏笑、左缘横向探头星眸雀跃、近景爱心眼心动全开），切档触发丝滑跳跃轨迹、缎带扫光与漫天爱心星屑特效；开启氮气瞬间爆发 3D 高速射线穿梭、音爆光环与握拳咬牙冒青筋的超萌暴走冲刺形态。",
+      "author": "@Fancy",
+      "authorUrl": "https://github.com/zyfzsi",
+      "license": "GPL-3.0-only",
+      "version": "1.1.0",
+      "minAppVersion": "1.6.8",
+      "appearance": "light",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "minimal",
+        "navigation"
+      ],
+      "repo": "https://github.com/zyfzsi/NinebotDash-Themes",
+      "subpath": "themes/kuromi",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "e19643f9067973ddeba6ebd1ec1d297fed5215aa",
+      "entryFile": "KuromiTheme.swift",
+      "entry": "drawKuromiTheme",
+      "nitroEntry": "drawKuromiNitro",
+      "previewPath": null,
+      "packageSizeBytes": 547429,
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": true,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": true
+      },
+      "files": [
+        {
+          "path": "theme.json",
+          "sha256": "b0f2813ded397ebc4a1485016779c3eafafcbc996a419d1b0627f29e9df5b71f",
+          "size": 2243
+        },
+        {
+          "path": "KuromiTheme.swift",
+          "sha256": "f5065d0733d7a49509ec604d12383e5aa74e94a0b03c0836d09f7f434f0d7838",
+          "size": 90749
+        },
+        {
+          "path": "assets/kuromi_tail.png",
+          "sha256": "c305a9eed0f6f85415c1f9012e509001a08c58703a27addf9f105dede39ce60d",
+          "size": 6191
+        },
+        {
+          "path": "assets/kuromi_body.png",
+          "sha256": "e1377bd3fdfcd9b3f36003a470eb72fe7e1a855bf1bc75d08b822dfdeb521e55",
+          "size": 14619
+        },
+        {
+          "path": "assets/kuromi_arm_l.png",
+          "sha256": "82b147816e1cc8d227b4f937a32322cfa8e51d6b42f795023742d25f5875d56d",
+          "size": 5899
+        },
+        {
+          "path": "assets/kuromi_arm_r.png",
+          "sha256": "88a101bb750ce8a4dbb33701125fb7b64c4ae14f2d3d0a765a619d97fc38f33b",
+          "size": 5955
+        },
+        {
+          "path": "assets/kuromi_fist_l.png",
+          "sha256": "33857118762e310707545d0884b34a0a66ff53e43100cb54b54f738dd3fca07a",
+          "size": 7762
+        },
+        {
+          "path": "assets/kuromi_fist_r.png",
+          "sha256": "cf955f3b8da98d983278ccd757904a6d6b9cef9fe7d430e98eb894f5c5358554",
+          "size": 7657
+        },
+        {
+          "path": "assets/kuromi_ear_l.png",
+          "sha256": "cee9968b288f0bf6f06cce3561031efe5ff24fcf59fedeee3c5f132fe74fdba8",
+          "size": 8627
+        },
+        {
+          "path": "assets/kuromi_ear_r.png",
+          "sha256": "5d3e0fb795f0aa6a307067cd285fed316d1db70f7622e11feaf730d7a43bf4ec",
+          "size": 9700
+        },
+        {
+          "path": "assets/kuromi_hood.png",
+          "sha256": "45b26aeaff9d770a38a5d22748dc4822a52b76a49108032db9f705e2c6988f08",
+          "size": 33125
+        },
+        {
+          "path": "assets/kuromi_bow.png",
+          "sha256": "5eded810a0d4a445cc078d267db6bdf9a6cf94118e43a6e3fd19927a4e401098",
+          "size": 16452
+        },
+        {
+          "path": "assets/kuromi_face_sleepy.png",
+          "sha256": "addc81a8ee29a2e94da9ccbabd860c413360f44521843bd225e05902dda4a533",
+          "size": 12913
+        },
+        {
+          "path": "assets/kuromi_face_sweet.png",
+          "sha256": "80f65541cda7d77a73a2e01db46e66c8a2b0ab2d0eaab70818c725844fd12aa8",
+          "size": 14712
+        },
+        {
+          "path": "assets/kuromi_face_wink.png",
+          "sha256": "0d00fec1cbaa1b44793ad89a6e97d080bba896aceafc9be8ce57454d90118d8d",
+          "size": 13890
+        },
+        {
+          "path": "assets/kuromi_face_smirk.png",
+          "sha256": "836400c5afda595cfe898722f82d5ed61aacddc6b14a86eeec047669e17f9ccf",
+          "size": 14841
+        },
+        {
+          "path": "assets/kuromi_face_star.png",
+          "sha256": "54c1b20333a5dfd4752738d95856fddf36b9e5b0d4f71a3b428aa0f34391331c",
+          "size": 16230
+        },
+        {
+          "path": "assets/kuromi_face_love.png",
+          "sha256": "b2c68a603b1e46080bb1a4c0d697758bf8a9bb72773e3934086f9c4e47a65609",
+          "size": 15886
+        },
+        {
+          "path": "assets/kuromi_face_half.png",
+          "sha256": "63a949e0b9c5a08247387510f7a108eceb1e821706c1b70338f759ba917955e6",
+          "size": 11339
+        },
+        {
+          "path": "assets/kuromi_face_closed.png",
+          "sha256": "8d2289349b8b7f3f487e9bee1492cfa3147eda50653da896c4ebbc27714f3506",
+          "size": 10518
+        },
+        {
+          "path": "assets/kuromi_face_shift.png",
+          "sha256": "e871c8a305884478a27bb4025048180ed8e1a04383c83f91dcde7d7c7e9fd852",
+          "size": 12860
+        },
+        {
+          "path": "assets/kuromi_face_angry.png",
+          "sha256": "0548c428c8fcbf4dac07902d7b692a980b05254ff137adc24207f23dafcbbd81",
+          "size": 19491
+        },
+        {
+          "path": "assets/kuromi_anger_mark.png",
+          "sha256": "90ef7d0bbaf0118a0c809e615cb4e24bd047e03cb3b130a7ef1a66d893666743",
+          "size": 10087
+        },
+        {
+          "path": "assets/kuromi_logo.png",
+          "sha256": "9afcf38809401d84ceff1700f1365d4496de7b691386ea4b6446d3dcb6082e97",
+          "size": 36692
+        },
+        {
+          "path": "assets/kuromi_baku.png",
+          "sha256": "538adaab4cb58c57cc16154a8946389f5d65fc7b0619c88061ac93a99583f57d",
+          "size": 22007
+        },
+        {
+          "path": "assets/kuromi_charm_wand.png",
+          "sha256": "96a204dc231826db887e98735eae5c42db1a12d3f4db96ef4b87b51e72db1c94",
+          "size": 11557
+        },
+        {
+          "path": "assets/kuromi_charm_cake.png",
+          "sha256": "109a502b0b736602e3a10cee3fec5492dcf8bb8548a96078b6336aff22bfbb94",
+          "size": 9859
+        },
+        {
+          "path": "preview.jpg",
+          "sha256": "140169828a266196bfef21cd87491e8ca117e993b1e43bf5c1035cb3a91ce348",
+          "size": 105568
+        }
+      ]
+    },
+    {
       "installId": "hot.zyfzsi.misport",
       "id": "misport",
       "name": "MiSport",
@@ -399,7 +586,7 @@
       "subpath": "themes/misport",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "8477b896a07f61d0bdac95af3f3388cf7e3f8388",
+      "commitSha": "e19643f9067973ddeba6ebd1ec1d297fed5215aa",
       "entryFile": "MiSportTheme.swift",
       "entry": "drawMiSportTheme",
       "nitroEntry": "drawMiSportNitro",
