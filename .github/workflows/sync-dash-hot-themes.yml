@@ -28,9 +28,22 @@ jobs:
           ref: main
           persist-credentials: ${{ !inputs.dry_run }}
       - name: Verify sync behavior
-        run: python3 -m unittest discover -s tools/tests -p test_sync_dash_hot_registry.py
-      - name: Verify packages and generate the storefront index
-        run: python3 tools/sync_dash_hot_registry.py
+        run: |
+          python3 -m unittest discover -s tools/tests -p 'test_sync_dash_hot_*.py'
+          python3 -m unittest discover -s tools/tests -p test_flux_ride_clock.py
+      - name: Verify packages and stage ride-clock adaptations
+        run: python3 tools/sync_dash_hot_registry.py --prepare "$RUNNER_TEMP/dash-theme-registry-plan.json"
+      - name: Pin adapted packages and verify the storefront index
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [ -d theme-store/flux-clock ]; then
+            git add -- theme-store/flux-clock
+            if ! git diff --cached --quiet; then
+              git commit -m 'Stage DashX ride-clock theme packages'
+            fi
+          fi
+          python3 tools/sync_dash_hot_registry.py --finish "$RUNNER_TEMP/dash-theme-registry-plan.json"
       - name: Publish changed registry
         if: ${{ !inputs.dry_run }}
         run: |
@@ -39,7 +52,5 @@ jobs:
             echo 'Dash hot-theme registry already up to date.'
             exit 0
           fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'Sync Dash hot-theme registry'
           git push origin HEAD:main

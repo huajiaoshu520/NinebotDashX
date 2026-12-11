@@ -21,11 +21,13 @@ iOS Build 157 和 Android 0.4.47 可在 `dist/index.v1.json` 下载 Flux 主题�
 
 ## Dash 热主题
 
-iOS Build 156 和 Android 0.4.47 起，商店从 `dist/index.v1.json` 获取 Dash 热主题目录。主题仍按清单从原作者的固定提交下载，保留作者、许可证、安装 ID 和文件 SHA-256。现有 DashX 主题继续由 `theme-store/hot/index.json` 提供。
+iOS Build 157 和 Android 0.4.47 的 Flux 商店统一读取 `dist/index.v1.json`。标准 Dash 热主题沿用原作者的固定提交、作者、许可证、安装 ID 和文件 SHA-256。
 
 「Sync Dash hot themes」每天北京时间 04:17 同步。也可在 Actions 手动运行，勾选 `dry_run` 只验证。工作流校验上游清单和每个文件的字节数、SHA-256 后，才发布变化的目录。
 
 热主题中的 `snapshotClockText(s)` 在 DashX 显示车辆本次运行时长。车辆暂未提供运行时长时使用 App 本次骑行计时。用于动画的 `snapshotClockSec(s)` 保留时间基准。
+
+工作流会把能确认用在画面时间文字上的系统时钟表达式改为 `snapshotClockText(s)`。支持仅格式化时间的 `Date().formatted(...)` 和本地 `HH:mm` 格式化器等写法。转换后的源码保留作者和许可，主题沿用原安装 ID，由商城读取 DashX 中固定提交的主题文件。带贴图的转换包根据清单的 `assetsLicense` 确认素材许可。无法确定用途或许可范围的写法会记入同步日志，有已上架版本时继续提供该版本。其他主题照常同步。
 
 ## 主题包 v1
 
