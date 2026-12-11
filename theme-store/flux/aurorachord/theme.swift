@@ -1,9 +1,10 @@
 // Copyright (c) 2026 Fancy (zyfzsi) <https://github.com/zyfzsi/NinebotDash>
 // SPDX-License-Identifier: GPL-3.0-only
 // Licensed under the GNU General Public License v3.0 with additional terms under Section 7 (see NOTICE).
+// Modified for NinebotDashX on 2026-12-11.
+// Upstream source: https://github.com/zyfzsi/NinebotDash/blob/e8b05309e01ca6d458b884eb2ce18e13ceb24b24/Sources/NinebotDashCore/Themes/AuroraChordTheme.swift
 
-// Adapted for NinebotDashX on 2026-12-06 from NinebotDash v1.6.7.
-
+import Foundation
 
 // @ninebot-theme
 // id: dashx_aurorachord
@@ -372,7 +373,7 @@ private func drawAuroraMinimalHero(
 
     let clockPt = dClamp(dMin(mSp(m, 20.5), hero.height * 0.135), m.isCompactScreen ? 10.5 : 17.5, mSp(m, 24.0))
     canvas.drawText(
-        text: s.formattedDuration,
+        text: snapshotClockText(s),
         x: hero.maxX,
         y: headerY,
         size: clockPt,
@@ -698,8 +699,8 @@ private func drawAuroraTideLoadInstrument(
 
     if pm > 0.02 {
         let liveW = ctx.s.vehiclePowerWatts ?? ctx.fx.lastValidPowerWatts
-        let power = splitPowerValue(liveW)
-        let wStr = power.value
+        let rw = roundInt(liveW)
+        let wStr = "\(rw)"
         let isWide = strLen(wStr) >= 4
         let numPt = dMin(mSp(m, isWide ? 38.0 : 44.0), midR.height * 0.50)
         let unitPt = dMin(mSp(m, 17.5), midR.height * 0.24)
@@ -723,7 +724,7 @@ private func drawAuroraTideLoadInstrument(
             kern: -0.8
         )
         canvas.drawText(
-            text: power.unit,
+            text: "W",
             x: midR.maxX,
             y: valY + numPt * 0.15,
             size: unitPt,
@@ -993,7 +994,7 @@ private func drawAuroraCleanLowerDeck(
         x: leftR.minX,
         y: row1Y,
         label: "里程",
-        value: fmt1(dMax(0.0, s.tripDistanceKm)),
+        value: fmt1(dMax(0.0, s.displayedTripDistanceKm)),
         unit: "km",
         valPt: valPt,
         subPt: subPt,
@@ -1036,9 +1037,9 @@ private func drawAuroraCleanLowerDeck(
     }
 
     // Left Wing Row 2: Priority Frameless TPMS (or spacious single Avg Speed when TPMS absent)
-    let tpAlpha = (hasPriorityTirePressure(ctx) ? 1.0 : 0.0)
+    let tpAlpha = dClamp(ctx.fx.tireMix, 0.0, 1.0)
     if tpAlpha > 0.02 {
-        let tp = ctx.s.tirePressure
+        let tp = ctx.effectiveTires
         let halfW = leftR.width * 0.5
         drawAuroraCleanWheelTire(
             canvas: canvas,
@@ -1215,7 +1216,7 @@ private func drawAuroraCleanLowerDeck(
 
         let hist = s.speedHistory
         let hCount = hist.count
-        let maxS = dMax(40.0, s.maxScaleKmh)
+        let maxS = dMax(25.0, s.maxScaleKmh)
         let waveTop = row2Y - dMin(mHy(m, 9.0), rightR.height * 0.16)
         let waveBot = row2Y + dMin(mHy(m, 5.0), rightR.height * 0.10)
         let waveH = dMax(6.0, waveBot - waveTop)
@@ -1258,14 +1259,14 @@ private func drawAuroraCleanLowerDeck(
     }
 }
 
-func drawAuroraChordTheme(
+public func drawAuroraChordTheme(
     canvas: DashCanvas,
     powerFX: PowerFXState,
     reactiveFX: ReactiveThemeState,
     s: TelemetrySnapshot
 ) {
     let ctx = beginReactiveThemeFrame(
-        themeKey: "dashx_aurorachord",
+        themeKey: "aurorachord",
         canvas: canvas,
         state: reactiveFX,
         powerFX: powerFX,
@@ -1286,7 +1287,11 @@ func drawAuroraChordTheme(
     drawNavViewportWidget(
         canvas: canvas,
         slot: stage.navSlot,
-        slideOffsetX: stage.navSlideOffsetX, ctx: ctx, pal: pal)
+        slideOffsetX: stage.navSlideOffsetX,
+        ctx: ctx,
+        pal: pal,
+        frameStyle: NavFrameStyle.seamlessVignette
+    )
 
     drawAuroraMinimalHero(canvas: canvas, ctx: ctx, stage: stage, pal: pal, motion: motion)
     drawAuroraTideLoadInstrument(canvas: canvas, ctx: ctx, stage: stage, pal: pal, motion: motion)
@@ -1299,8 +1304,8 @@ func drawAuroraChordTheme(
                  labelX: loadSlot.minX + mWx(ctx.metrics, 108.0), labelY: nosY, align: .left)
 
     canvas.restore()
+    drawWeatherAlertBanner(canvas: canvas, s: s)
 }
-
 
 private func drawNOSTrack(canvas: DashCanvas, ctx: DashThemeContext, x1: Double, y1: Double,
                           x2: Double, y2: Double, labelX: Double, labelY: Double,

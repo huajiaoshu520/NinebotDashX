@@ -1,5328 +1,1726 @@
+// DashX Flux adaptation, 2026-12-11. Original Swift pinned to e8b05309e01ca6d458b884eb2ce18e13ceb24b24.
+// Copyright (c) 2026 JZSTAR01 <https://github.com/JZSTAR01>
 // SPDX-License-Identifier: GPL-3.0-only
-// @JZSTAR01 · https://github.com/zyfzsi/NinebotDash/blob/b0044cc011259a944f7d490f93c77542aedfb5b4/Sources/NinebotDashCore/Themes/Community/HajimiaoTheme.swift
-// Adapted by NinebotDashX from the corresponding vector layout.
+// Licensed under the GNU General Public License v3.0 with additional terms under Section 7 (see NOTICE).
 
-// Runtime adapters for the DashX vector-to-Flux migration.
-func vfDrawText(_ canvas: DashCanvas, _ text: String, _ x: Double, _ y: Double,
-                _ size: Double, _ width: Double, _ scale: Double, _ padding: Double,
-                _ color: DashColor, _ align: DashTextAlign, _ skew: Double) {
-    if strLen(text) == 0 { return }
-    let fitted = width > 0.0 ? dMin(size, width / (toDouble(strLen(text)) * scale + padding)) : size
-    canvas.drawText(text: text, x: x, y: y, size: fitted, weight: .heavy, color: color,
-                    align: align, monoDigits: true, skew: skew)
+import Foundation
+
+// @ninebot-theme
+// id: hajimiao
+// swiftCase: hajimiao
+// kotlinCase: HAJIMIAO
+// tier: community
+// order: 1120
+// name: 哈吉喵
+// shortTag: 异色瞳猫娘
+// subtitle: 三挡变阻器神圣进化 · 眨眼Wink摇尾 · 导航同屏
+// description: 二次元星梦猫娘三挡滑动变阻器动态座舱：随车速（0-25 / 25-50 / 50+ km/h 或峰值满把）由双手托腮卖萌猫娘丝滑蜕变为自信微笑站姿与星穹捧星祈愿神女，联动色温升温、丁达尔圣光束与三挡变阻器游标条。
+// author: @JZSTAR01
+// authorUrl: https://github.com/JZSTAR01
+// appearance: dark
+// brands: all
+// screens: all
+// tags: scifi, racing
+// entry: drawHajimiaoTheme
+// reactive: true
+// navigation: true
+// mapBackdrop: true
+// continuousDynamic: true
+
+// MARK: - V3.0 HD Multi-Part Live2D Sprite Theme: 哈吉喵 (hajimiao) (Spec v3.3)
+// Auto-synced to Android Kotlin & assets via `Tools/sync_themes.py`.
+
+private struct HajimiaoPalette {
+    let primary: DashColor
+    let secondary: DashColor
+    let tertiary: DashColor
+    let gold: DashColor
+    let crimson: DashColor
+    let mint: DashColor
+    let pearl: DashColor
+    let mist: DashColor
+    let bgDeep: DashColor
+    let bgSkyA: DashColor
+    let bgSkyB: DashColor
+    let bgSkyC: DashColor
+    let dialCore: DashColor
 }
 
-func vfRange(_ value: Double?) -> String {
-    if let value = value { return fmt1(value) + " km" }
-    return "—"
+private func hmMakePalette(_ fx: ReactiveThemeState) -> HajimiaoPalette {
+    let w2 = fx.rheoW2
+    let w3 = fx.rheoW3
+    let basePrimary = mixColor(rgba(168.0, 98.0, 255.0), rgba(146.0, 134.0, 255.0), w2)
+    let baseSecondary = mixColor(rgba(255.0, 104.0, 188.0), rgba(214.0, 132.0, 255.0), w2)
+    let skyA = mixColor(mixColor(rgba(15.0, 9.0, 36.0), rgba(18.0, 14.0, 46.0), w2), rgba(28.0, 16.0, 58.0), w3)
+    let skyB = mixColor(mixColor(rgba(29.0, 14.0, 54.0), rgba(36.0, 22.0, 68.0), w2), rgba(56.0, 28.0, 92.0), w3)
+    return HajimiaoPalette(
+        primary: mixColor(basePrimary, rgba(214.0, 156.0, 255.0), w3 * 0.72),
+        secondary: mixColor(baseSecondary, rgba(255.0, 220.0, 132.0), w3 * 0.78),
+        tertiary: mixColor(rgba(98.0, 234.0, 255.0), rgba(186.0, 236.0, 255.0), w3 * 0.55),
+        gold: rgba(255.0, 214.0, 102.0),
+        crimson: rgba(255.0, 56.0, 110.0),
+        mint: rgba(68.0, 244.0, 192.0),
+        pearl: rgba(252.0, 249.0, 255.0),
+        mist: rgba(212.0, 194.0, 240.0),
+        bgDeep: mixColor(rgba(8.0, 5.0, 20.0), rgba(14.0, 8.0, 30.0), w3 * 0.65),
+        bgSkyA: skyA,
+        bgSkyB: skyB,
+        bgSkyC: rgba(7.0, 4.0, 18.0),
+        dialCore: rgba(11.0, 7.0, 26.0, 0.90)
+    )
 }
 
-func vfPeak(_ s: TelemetrySnapshot, _ unit: String) -> String {
-    let value = dMax(s.maxSpeedKmh, s.speedKmh)
-    return fmt1(value) + unit
+private func hmMakeThemePalette(_ p: HajimiaoPalette) -> DashThemePalette {
+    return DashThemePalette(
+        isDark: true,
+        bgPrimary: p.bgDeep,
+        surfaceFill: withAlpha(p.bgSkyA, 0.90),
+        surfaceStroke: withAlpha(p.primary, 0.44),
+        trackFill: withAlpha(p.mist, 0.15),
+        textPrimary: p.pearl,
+        textSecondary: lightenColor(p.mist, 0.35),
+        textMuted: p.mist,
+        accentPrimary: p.primary,
+        accentSecondary: p.secondary,
+        accentWarn: p.gold,
+        accentDanger: p.crimson,
+        accentRegen: p.mint
+    )
 }
 
-func vfGear(_ s: TelemetrySnapshot) -> String {
-    if s.vehicleGear.hasData { return s.vehicleGear.label }
-    return ""
-}
-
-func vfVirtualGear(_ ctx: DashThemeContext, _ mechanical: Bool) -> String {
-    if let watts = ctx.s.vehiclePowerWatts {
-        if watts < 0.0 { return "REG" }
-        if mechanical { return fmt0(toDouble(ctx.fx.virtualPowerGear)) }
-        return fmt0(toDouble(floorInt(watts / 1000.0)) + 1.0)
+private func hmReactiveAccent(_ fx: ReactiveThemeState, _ pal: HajimiaoPalette) -> DashColor {
+    if fx.loadRegenFrac > 0.05 {
+        return mixColor(pal.primary, pal.mint, dClamp(fx.loadRegenFrac * 1.3, 0.0, 1.0))
     }
-    return fmtSigned2(ctx.s.longitudinalG) + " G"
+    let surge = mixColor(pal.primary, pal.secondary, dClamp(fx.warpSurge, 0.0, 1.0))
+    return mixColor(surge, pal.crimson, dClamp(fx.redlineGlow * 0.72, 0.0, 1.0))
 }
 
-func vfPower(_ s: TelemetrySnapshot) -> String {
-    if let watts = s.vehiclePowerWatts {
-        let part = splitPowerValue(watts)
-        return part.value + " " + part.unit
-    }
-    return fmtSigned2(s.longitudinalG) + " G"
-}
-
-func vfPowerMagnitude(_ s: TelemetrySnapshot) -> String {
-    if let watts = s.vehiclePowerWatts { return fmt0(dAbs(watts)) }
-    return fmt2(dAbs(s.longitudinalG))
-}
-
-func vfPowerSign(_ s: TelemetrySnapshot) -> String {
-    if let watts = s.vehiclePowerWatts { return watts < 0.0 ? "−" : (watts > 0.0 ? "+" : "") }
-    if dAbs(s.longitudinalG) < 0.03 { return "" }
-    return s.longitudinalG < 0.0 ? "−" : "+"
-}
-
-func vfSignalInk(_ value: Double?, _ threshold: Double, _ scale: Double, _ offset: Double,
-                 _ base: DashColor, _ active: DashColor) -> DashColor {
-    if let value = value {
-        return value * scale + offset > threshold ? active : base
-    }
-    return base
-}
-
-func vfCharge(_ ctx: DashThemeContext) -> Double? {
-    if let percent = ctx.battery.percent { return toDouble(percent) }
-    return nil
-}
-
-func vfGearInk(_ ctx: DashThemeContext, _ threshold: Double, _ base: DashColor,
-               _ active: DashColor) -> DashColor {
-    if let gear = ctx.s.vehicleGear.rawValue {
-        return dAbs(toDouble(gear) / 15.0 - threshold) < 0.0001 ? active : base
-    }
-    return base
-}
-
-func vfPaint(_ ctx: DashThemeContext, _ normal: DashColor, _ regen: DashColor, _ nos: DashColor) -> DashColor {
-    let watts = ctx.s.vehiclePowerWatts ?? 0.0
-    let base = watts < 0.0 ? regen : normal
-    let activation = ctx.s.nitro.isActive ? dClamp(ctx.s.nitro.intensity, 0.0, 1.0) : 0.0
-    return mixColor(base, nos, activation)
-}
-
-func vfBar(_ canvas: DashCanvas, _ r: DashRect, _ percent: Double, _ ink: DashColor, _ track: DashColor) {
-    let radius = dMin(r.width, r.height) * 0.5
-    canvas.drawPill(rect: r, fill: track, stroke: track, radius: radius)
-    let progress = r.width * dClamp(percent * 0.01, 0.0, 1.0)
-    if progress > 0.0 {
-        canvas.drawPill(rect: DashRect(x: r.x, y: r.y, width: progress, height: r.height),
-                        fill: ink, stroke: ink, radius: dMin(radius, progress * 0.5))
-    }
-}
-
-func vfBatteryBar(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ r: DashRect,
-                  _ ink: DashColor, _ track: DashColor) {
-    if let charge = ctx.battery.percent { vfBar(canvas, r, toDouble(charge), ink, track) }
-}
-
-func vfNitroBar(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ r: DashRect, _ lx: Double, _ ly: Double,
-                _ label: Double, _ base: DashColor, _ active: DashColor) {
-    if !ctx.s.nitro.hasTank { return }
-    let fill = mixColor(base, active, ctx.s.nitro.isActive ? ctx.s.nitro.intensity : 0.0)
-    canvas.drawText(text: "NOS", x: lx, y: ly, size: label, weight: .heavy, color: rgba(247, 251, 255), align: .left)
-    vfBar(canvas, r, ctx.s.nitro.levelPercent, fill, rgba(22, 32, 44))
-}
-
-func vfNitroArc(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ cx: Double, _ cy: Double,
-                _ radius: Double, _ start: Double, _ end: Double, _ lx: Double, _ ly: Double) {
-    if !ctx.s.nitro.hasTank { return }
-    let filled = start + (end - start) * dClamp(ctx.s.nitro.levelPercent * 0.01, 0.0, 1.0)
-    canvas.drawArc(cx: cx, cy: cy, radius: radius, startDeg: start, endDeg: end,
-                   color: rgba(22, 32, 44), lineWidth: 4.0)
-    if filled > start {
-        canvas.drawArc(cx: cx, cy: cy, radius: radius, startDeg: start, endDeg: filled,
-                       color: rgba(156, 174, 233), lineWidth: 4.0)
-    }
-    canvas.drawText(text: "NOS", x: lx, y: ly, size: 10.0, weight: .heavy,
-                    color: rgba(247, 251, 255), align: .center)
-}
-
-func vfPalette(_ accent: DashColor, _ light: Bool) -> DashThemePalette {
-    let fg = light ? rgba(24, 41, 65) : rgba(247, 249, 253)
-    let detail = light ? rgba(36, 55, 82) : rgba(193, 208, 229)
-    return DashThemePalette(isDark: !light, bgPrimary: rgba(0, 0, 0),
-                            surfaceFill: rgba(0, 0, 0, 0), surfaceStroke: accent,
-                            trackFill: rgba(0, 0, 0, 0), textPrimary: fg,
-                            textSecondary: detail, textMuted: detail, accentPrimary: accent,
-                            accentSecondary: accent, accentWarn: rgba(255, 187, 64),
-                            accentDanger: rgba(255, 75, 70), accentRegen: accent)
-}
-
-func vfTires(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ r: DashRect,
-             _ accent: DashColor, _ light: Bool, _ metric: DashScaleMetrics) {
-    drawTirePressureWidget(canvas: canvas, rect: r, ctx: ctx, pal: vfPalette(accent, light))
-}
-
-func vfEllipse(_ canvas: DashCanvas, _ r: DashRect, _ ink: DashColor, _ start: Double,
-               _ sweep: Double, _ stroke: Double, _ fill: Bool) {
-    canvas.save()
-    canvas.translate(dx: r.x + r.width / 2.0, dy: r.y + r.height / 2.0)
-    canvas.scale(sx: 1.0, sy: r.height / r.width)
-    if fill {
-        canvas.fillCircle(cx: 0.0, cy: 0.0, radius: r.width / 2.0, color: ink)
-    } else if sweep > 0.0 {
-        canvas.drawArc(cx: 0.0, cy: 0.0, radius: dMax(0.1, (r.width - stroke) / 2.0),
-                       startDeg: start, endDeg: start + sweep, color: ink, lineWidth: stroke)
-    }
-    canvas.restore()
-}
-
-func vfSpeedPaths(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ box: DashRect,
-                  _ color: DashColor, _ digits: [DashPath], _ advance: Double, _ tail: Double, _ stretch: Double,
-                  _ from: Double, _ to: Double) {
-    if to <= from { return }
-    let number = iClamp(roundInt(ctx.s.speedKmh), 0, 999)
-    let count = number >= 100 ? 3 : (number >= 10 ? 2 : 1)
-    let w = advance * toDouble(count - 1) + tail
-    let sy = box.height / 100.0
-    let sx = dMin((to - from) / w, sy * stretch)
-    var x = (from + to - w * sx) / 2.0
-    var digit = number
-    var divisor = count == 3 ? 100 : (count == 2 ? 10 : 1)
-    for step in 0..<count {
-        let index = digit / divisor
-        canvas.save()
-        canvas.translate(dx: x, dy: box.y)
-        canvas.scale(sx: sx, sy: sy)
-        canvas.fillPath(path: digits[index], color: color)
-        canvas.restore()
-        digit = digit % divisor
-        divisor = divisor / 10
-        x += sx * advance
-    }
-}
-
-func vfNeedle(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ x: Double, _ y: Double,
-              _ r: Double, _ start: Double, _ sweep: Double, _ span: Double, _ width: Double,
-              _ ink: DashColor, _ mechanical: Bool, _ ferrari: Bool) {
-    var fraction = dClamp(dAbs(ctx.s.longitudinalG), 0.0, 1.0)
-    if mechanical {
-        fraction = ctx.fx.powerDialNeedleFrac
-    } else if let watts = ctx.s.vehiclePowerWatts {
-        fraction = dRem(dMax(0.0, watts), span) / span
-    }
-    let rad = (start + sweep * fraction) * DASH_PI / 180.0
-    let dx = dCos(rad)
-    let dy = dSin(rad)
-    if ferrari {
-        let blade = DashPath()
-        let heel = r * 62.0 / 99.0
-        let shoulder = r * 67.0 / 99.0
-        let half = width * 0.5
-        blade.moveTo(x + dx * r, y + dy * r)
-        blade.lineTo(x + dx * shoulder - dy * half, y + dy * shoulder + dx * half)
-        blade.lineTo(x + dx * heel, y + dy * heel)
-        blade.lineTo(x + dx * shoulder + dy * half, y + dy * shoulder - dx * half)
-        blade.close()
-        canvas.fillPath(path: blade, color: ink)
+private func hmHeatColor(_ frac: Double, _ pal: HajimiaoPalette, _ alpha: Double) -> DashColor {
+    let u = dClamp(frac, 0.0, 1.0)
+    var c = pal.primary
+    if u < 0.48 {
+        c = mixColor(pal.tertiary, pal.primary, u / 0.48)
+    } else if u < 0.82 {
+        c = mixColor(pal.primary, pal.secondary, (u - 0.48) / 0.34)
     } else {
-        canvas.drawLine(x1: x, y1: y, x2: x + r * dx, y2: y + r * dy, color: ink, width: width)
+        c = mixColor(pal.gold, pal.crimson, (u - 0.82) / 0.18)
     }
+    return withAlpha(c, alpha)
 }
 
-// Motion and speed-history layers adapted from the DashX character drawing path.
-var vfCharacterTier = 1
-var vfCharacterPeakHold = 0.0
-var vfCharacterW1 = 1.0
-var vfCharacterW2 = 0.0
-var vfCharacterW3 = 0.0
-var vfCharacterSlider = 0.0
+// Exact 2D Forward Kinematics on shared 480x680 HD sprite sheet so rotated/scaled joints NEVER detach!
+private func hmChildJoint(
+    _ pCx: Double,
+    _ pCy: Double,
+    _ pAx: Double,
+    _ pAy: Double,
+    _ pRotDeg: Double,
+    _ pSx: Double,
+    _ pSy: Double,
+    _ cAx: Double,
+    _ cAy: Double,
+    _ spriteW: Double,
+    _ spriteH: Double
+) -> DashPoint {
+    let dxL = (cAx - pAx) * spriteW * pSx
+    let dyL = (cAy - pAy) * spriteH * pSy
+    let rad = pRotDeg * DASH_PI / 180.0
+    let ca = dCos(rad)
+    let sa = dSin(rad)
+    return DashPoint(
+        x: pCx + dxL * ca - dyL * sa,
+        y: pCy + dxL * sa + dyL * ca
+    )
+}
 
-func vfStepCharacter(_ ctx: DashThemeContext) {
-    let f = ctx.fx
-    let speed = ctx.s.speedKmh
-    let peak = (ctx.s.vehiclePowerWatts ?? 0.0) >= 2200.0 ||
-        (ctx.s.vehiclePowerWatts != nil ? f.loadOutFrac >= 0.84 : ctx.s.longitudinalG >= 0.6)
-    if f.didSnap {
-        vfCharacterPeakHold = peak ? 0.65 : 0.0
-        vfCharacterTier = speed >= 50.0 || peak ? 3 : (speed >= 25.0 ? 2 : 1)
-    } else {
-        vfCharacterPeakHold = peak ? dMin(1.6, vfCharacterPeakHold + f.dt)
-            : dMax(0.0, vfCharacterPeakHold - f.dt * 1.15)
-        if vfCharacterPeakHold >= 0.55 || speed >= 50.0 {
-            vfCharacterTier = 3
-        } else if vfCharacterTier == 3 {
-            if speed < 47.8 && vfCharacterPeakHold <= 0.10 {
-                vfCharacterTier = speed >= 23.2 ? 2 : 1
-            }
-        } else if vfCharacterTier == 2 {
-            if speed < 23.2 { vfCharacterTier = 1 }
-        } else if speed >= 25.0 {
-            vfCharacterTier = 2
+private func hmDrawStar4(
+    _ canvas: DashCanvas,
+    _ cx: Double,
+    _ cy: Double,
+    _ rx: Double,
+    _ ry: Double,
+    _ color: DashColor
+) {
+    let p = DashPath()
+    let irx = rx * 0.22
+    let iry = ry * 0.22
+    p.moveTo(cx, cy - ry)
+    p.lineTo(cx + irx, cy - iry)
+    p.lineTo(cx + rx, cy)
+    p.lineTo(cx + irx, cy + iry)
+    p.lineTo(cx, cy + ry)
+    p.lineTo(cx - irx, cy + iry)
+    p.lineTo(cx - rx, cy)
+    p.lineTo(cx - irx, cy - iry)
+    p.close()
+    canvas.fillPath(path: p, color: color)
+}
+
+private func hmDrawDiamond(
+    _ canvas: DashCanvas,
+    _ cx: Double,
+    _ cy: Double,
+    _ rx: Double,
+    _ ry: Double,
+    _ color: DashColor
+) {
+    let p = DashPath()
+    p.moveTo(cx, cy - ry)
+    p.lineTo(cx + rx, cy)
+    p.lineTo(cx, cy + ry)
+    p.lineTo(cx - rx, cy)
+    p.close()
+    canvas.fillPath(path: p, color: color)
+}
+
+private func hmDrawMiniHeart(
+    _ canvas: DashCanvas,
+    _ cx: Double,
+    _ cy: Double,
+    _ r: Double,
+    _ color: DashColor,
+    _ lw: Double
+) {
+    let p = DashPath()
+    p.moveTo(cx, cy + r * 0.84)
+    p.quadTo(cx - r * 1.24, cy + r * 0.08, cx - r * 0.90, cy - r * 0.56)
+    p.quadTo(cx - r * 0.54, cy - r * 1.04, cx, cy - r * 0.34)
+    p.quadTo(cx + r * 0.54, cy - r * 1.04, cx + r * 0.90, cy - r * 0.56)
+    p.quadTo(cx + r * 1.24, cy + r * 0.08, cx, cy + r * 0.84)
+    p.close()
+    canvas.strokePath(path: p, color: color, lineWidth: lw, cap: DashLineCap.round, join: DashLineJoin.round, dash: nil)
+}
+
+private func hmDrawPetalLeaf(
+    _ canvas: DashCanvas,
+    _ cx: Double,
+    _ cy: Double,
+    _ r: Double,
+    _ ang: Double,
+    _ color: DashColor
+) {
+    let ca = dCos(ang)
+    let sa = dSin(ang)
+    let tx = cx + ca * r
+    let ty = cy + sa * r
+    let bx = cx - ca * r
+    let by = cy - sa * r
+    let nx = -sa * (r * 0.52)
+    let ny = ca * (r * 0.52)
+    let p = DashPath()
+    p.moveTo(bx, by)
+    p.quadTo(cx + nx, cy + ny, tx, ty)
+    p.quadTo(cx - nx, cy - ny, bx, by)
+    p.close()
+    canvas.fillPath(path: p, color: color)
+}
+
+private func hmSelectHeadSprite(_ t: Double, _ warpSurge: Double, _ accelSmooth: Double) -> String {
+    let period = 5.2
+    let cycle = floorInt(t / period)
+    let phase = t - toDouble(cycle) * period
+    let blinkOffset = 1.35 + hashUnit(cycle, 71) * 1.55
+    let dt = phase - blinkOffset
+    if dt >= 0.0 && dt < 0.060 {
+        return "hajimiao_head_half"
+    } else if dt >= 0.060 && dt < 0.165 {
+        return "hajimiao_head_closed"
+    } else if dt >= 0.165 && dt < 0.225 {
+        return "hajimiao_head_half"
+    }
+    if hashUnit(cycle, 97) > 0.80 {
+        let dt2 = dt - 0.34
+        if dt2 >= 0.0 && dt2 < 0.050 {
+            return "hajimiao_head_half"
+        } else if dt2 >= 0.050 && dt2 < 0.130 {
+            return "hajimiao_head_closed"
+        } else if dt2 >= 0.130 && dt2 < 0.180 {
+            return "hajimiao_head_half"
         }
     }
-    let target1 = vfCharacterTier == 1 ? 1.0 : 0.0
-    let target2 = vfCharacterTier == 2 ? 1.0 : 0.0
-    let target3 = vfCharacterTier == 3 ? 1.0 : 0.0
-    vfCharacterW1 = f.didSnap ? target1 : reactiveExpEase(vfCharacterW1, target1, f.dt, 0.28)
-    vfCharacterW2 = f.didSnap ? target2 : reactiveExpEase(vfCharacterW2, target2, f.dt, 0.28)
-    vfCharacterW3 = f.didSnap ? target3 : reactiveExpEase(vfCharacterW3, target3, f.dt, 0.28)
-    let position = dClamp(speed / 75.0, 0.0, 1.0)
-    let target = vfCharacterTier == 3 && speed < 50.0 ? dMax(position, 0.70 + 0.30 * f.loadOutFrac) : position
-    vfCharacterSlider = f.didSnap ? target : reactiveExpEase(vfCharacterSlider, target, f.dt, 0.14)
+    // Gentle playful heterochromatic WINK (>w●) every 3rd cycle (~15.6s) for 0.65s!
+    let winkWindow = phase - 3.60
+    if cycle % 3 == 1 && winkWindow >= 0.0 && winkWindow < 0.65 {
+        return "hajimiao_head_wink"
+    }
+    return "hajimiao_head_open"
 }
 
-func vfCharacterColor(_ kind: Int, _ index: Int) -> DashColor {
-    if kind == 1 {
-        let a = [rgba(201, 144, 247), rgba(252, 249, 255), rgba(255, 214, 102)]
-        return a[index]
+private func hmEarTwitchDeg(_ t: Double) -> Double {
+    let period = 5.8
+    let cycle = floorInt(t / period)
+    let u = t - toDouble(cycle) * period - (1.1 + hashUnit(cycle, 43) * 1.8)
+    // Cute natural kitten-ear double flick every ~5.8s!
+    if u >= 0.0 && u < 0.14 {
+        return -6.8 * dSin((u / 0.14) * DASH_PI)
+    } else if u >= 0.20 && u < 0.33 {
+        return -4.5 * dSin(((u - 0.20) / 0.13) * DASH_PI)
     }
-    if kind == 2 {
-        let a = [rgba(255, 157, 62), rgba(255, 250, 242), rgba(255, 225, 167)]
-        return a[index]
-    }
-    let a = [rgba(91, 180, 245), rgba(247, 251, 255), rgba(255, 224, 132)]
-    return a[index]
+    return dSin(t * 1.15) * 0.75
 }
 
-func vfCharacterScenery(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ kind: Int) {
-    let clock = dRem(ctx.now, 3600.0)
-    let glow = vfCharacterColor(kind, 0)
-    let warmth = vfCharacterColor(kind, 2)
-    let rotation = dRem(clock * (kind == 1 ? -18.3 : 15.5), 360.0)
-    let halo = kind == 2 ? 125.0 : 122.0
-    let pulse = 0.5 + 0.5 * dSin(clock * 2.4)
-    let intensity = 0.4 + 0.6 * vfCharacterW3
-    for i in 0..<2 {
-        let begin = rotation + toDouble(i) * 180.0
-        canvas.drawArc(cx: 479.0, cy: 182.0, radius: halo, startDeg: begin, endDeg: begin+52.0,
-                       color: withAlpha(glow, (0.16 + 0.23 * pulse) * intensity), lineWidth: 2.0)
-    }
-    for i in 0..<8 {
-        let phi = (rotation + toDouble(i) * 45.0) * DASH_PI / 180.0
-        canvas.fillCircle(cx: 479.0 + halo * dCos(phi), cy: 182.0 + halo * dSin(phi), radius: i % 2 == 0 ? 2.7 : 1.7,
-                          color: withAlpha(warmth, (0.21 + 0.36 * pulse) * intensity))
-    }
-    let amount = kind == 0 ? 18 : 14
-    for i in 0..<amount {
-        let seed = hashUnit(i, 389)
-        let rate = 0.25 + 0.50 * hashUnit(i, 461)
-        let age = dRem(hashUnit(i, 271) + clock * 0.05 * rate, 1.0)
-        let x = hashUnit(i, 131) * 848.0 + dSin(clock * 1.8 + toDouble(i) * 1.3) * 8.0
-        let y = (kind == 2 ? age : 1.0 - age) * 500.0 - 10.0
-        let r = 3.0 + 6.0 * seed
-        let dim = y > 420.0 ? 0.18 : 1.0
-        let ink = withAlpha(i % 2 == 0 ? glow : warmth, (0.22 + 0.30 * seed) * dim)
-        if kind == 0 {
-            canvas.drawArc(cx: x, cy: y, radius: r, startDeg: 0.0, endDeg: 360.0, color: ink, lineWidth: 1.2)
-            canvas.fillCircle(cx: x - r * 0.34, cy: y - r * 0.34, radius: r * 0.18, color: ink)
-        } else if kind == 1 {
-            let heart = DashPath()
-            heart.moveTo(x, y + 0.84 * r)
-            heart.quadTo(x - 1.24 * r, y + 0.08 * r, x - 0.90 * r, y - 0.56 * r)
-            heart.quadTo(x - 0.54 * r, y - 1.04 * r, x, y - 0.34 * r)
-            heart.quadTo(x + 0.54 * r, y - 1.04 * r, x + 0.90 * r, y - 0.56 * r)
-            heart.quadTo(x + 1.24 * r, y + 0.08 * r, x, y + 0.84 * r)
-            canvas.strokePath(path: heart, color: ink, lineWidth: 1.2, join: .round)
-        } else {
-            let angle = clock * (0.8 + seed) + toDouble(i)
-            let dx = r * dCos(angle)
-            let dy = r * dSin(angle)
-            let flake = DashPath()
-            flake.moveTo(x - dx, y - dy)
-            flake.quadTo(x - 0.52 * dy, y + 0.52 * dx, x + dx, y + dy)
-            flake.quadTo(x + 0.52 * dy, y - 0.52 * dx, x - dx, y - dy)
-            flake.close()
-            canvas.fillPath(path: flake, color: ink)
-        }
-    }
-}
-
-func vfCharacterHistory(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ kind: Int) {
-    let data = ctx.s.speedHistory
-    let count = iMin(data.count, 60)
-    if count < 2 { return }
-    let chart = DashRect(x: 622.0, y: 350.0, width: 209.0, height: 59.0)
-    let maxSpeed = dMax(40.0, ctx.s.maxScaleKmh)
-    let history = DashPath()
-    let area = DashPath()
-    let warm = vfCharacterColor(kind, 2)
-    let trace = mixColor(vfCharacterColor(kind, 0), warm, dClamp((ctx.fx.speedFrac - 0.32) / 0.45, 0.0, 1.0))
-    area.moveTo(chart.minX, chart.maxY)
-    var lastY = chart.maxY
-    for i in 0..<count {
-        let x = chart.minX + chart.width * toDouble(i) / toDouble(count - 1)
-        let value = data[data.count - count + i]
-        let y = chart.maxY - (chart.height - 5.0) * dClamp(value / maxSpeed, 0.0, 1.0)
-        if i == 0 { history.moveTo(x, y) } else { history.lineTo(x, y) }
-        area.lineTo(x, y)
-        lastY = y
-    }
-    area.lineTo(chart.maxX, chart.maxY)
-    area.close()
-    canvas.save()
-    canvas.clipRect(rect: chart)
-    canvas.save()
-    canvas.clipPath(path: area)
-    canvas.fillLinearGradient(rect: chart, x1: 726.0, y1: chart.minY, x2: 726.0, y2: chart.maxY,
-                              colors: [withAlpha(trace, 0.32), withAlpha(trace, 0.0)], locations: [0.0, 1.0])
-    canvas.restore()
-    canvas.strokePath(path: history, color: trace, lineWidth: 2.2, cap: .round, join: .round)
-    canvas.drawRadialGlow(cx: chart.maxX, cy: lastY, radius: 8.0,
-                          innerColor: withAlpha(warm, 0.8), outerColor: withAlpha(warm, 0.0))
-    canvas.fillCircle(cx: chart.maxX - 1.5, cy: lastY, radius: 2.8, color: rgba(246, 252, 255))
-    canvas.restore()
-}
-
-func vfCharacterIndicators(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ kind: Int) {
-    let glow = vfCharacterColor(kind, 0)
-    let top = vfCharacterColor(kind, 1)
-    let warmth = vfCharacterColor(kind, 2)
-    let s = ctx.s
+private func hmDrawLive2DRig(
+    canvas: DashCanvas,
+    drawCx: Double,
+    drawTopY: Double,
+    drawW: Double,
+    drawH: Double,
+    alpha: Double,
+    ctx: DashThemeContext,
+    pal: HajimiaoPalette
+) {
+    // Subtract fixed epoch so floating-point sine phase has sub-microsecond precision,
+    // and use STRICTLY CONSTANT angular frequencies so speed changes NEVER cause phase-jumping jitter!
+    let t = dMax(0.0, ctx.now - 1700000000.0)
     let fx = ctx.fx
-    let source = sourceIndicator(s: s, darkStyle: true)
-    canvas.fillCircle(cx: 470.0, cy: 69.0, radius: 3.0, color: source.color)
-    canvas.drawText(text: truncateLabel(source.label, 6), x: 480.0, y: 69.0, size: 11.0,
-                    weight: .bold, color: withAlpha(top, 0.75), align: .left)
-    if s.speedKmh > 0.3 {
-        let theta = (132.0 + 276.0 * dClamp(fx.speedFrac, 0.0, 1.0)) * DASH_PI / 180.0
-        let x = 185.0 + 125.0 * dCos(theta)
-        let y = 233.0 + 125.0 * dSin(theta)
-        canvas.drawRadialGlow(cx: x, cy: y, radius: 23.0, innerColor: withAlpha(warmth, 0.82), outerColor: withAlpha(warmth, 0.0))
-        let tip = DashPath()
-        tip.moveTo(x, y - 8.0)
-        tip.quadTo(x + 1.1, y - 1.1, x + 8.0, y)
-        tip.quadTo(x + 1.1, y + 1.1, x, y + 8.0)
-        tip.quadTo(x - 1.1, y + 1.1, x - 8.0, y)
-        tip.quadTo(x - 1.1, y - 1.1, x, y - 8.0)
-        tip.close()
-        canvas.fillPath(path: tip, color: top)
-    }
-    let regen = fx.loadRegenFrac > 0.02
-    let load = regen ? fx.loadRegenFrac * 0.78 : fx.loadOutFrac
-    canvas.drawArc(cx: 185.0, cy: 233.0, radius: 88.0, startDeg: 148.0, endDeg: 392.0, color: withAlpha(glow, 0.16), lineWidth: 3.2)
-    if load > 0.02 {
-        let color = regen ? rgba(99, 242, 196) : mixColor(warmth, rgba(255, 119, 128), fx.redlineGlow)
-        canvas.drawArc(cx: 185.0, cy: 233.0, radius: 88.0, startDeg: 148.0, endDeg: 148.0 + 244.0 * load,
-                       color: withAlpha(color, 0.90), lineWidth: 4.2)
-    }
-    let rotation = dRem(ctx.now * 34.0, 360.0)
-    canvas.drawArc(cx: 185.0, cy: 233.0, radius: 77.44, startDeg: rotation, endDeg: rotation + 54.0,
-                   color: withAlpha(warmth, 0.34), lineWidth: 1.4)
-    canvas.drawArc(cx: 185.0, cy: 233.0, radius: 77.44, startDeg: rotation + 180.0, endDeg: rotation + 234.0,
-                   color: withAlpha(glow, 0.34), lineWidth: 1.4)
-    let zones = kind == 2 ? [rgba(251,146,60),rgba(251,191,36),rgba(254,240,138)] :
-        (kind == 1 ? [rgba(168,98,255),rgba(98,214,255),rgba(255,214,102)] : [rgba(56,165,255),rgba(129,140,248),rgba(255,214,102)])
-    let active = iClamp(vfCharacterTier - 1, 0, 2)
-    let segmentWidth = 200.0 / 3.0
-    for i in 0..<3 {
-        let x = 83.0 + toDouble(i) * (segmentWidth + 4.0)
-        let ink = zones[i]
-        let fill = i == active ? mixColor(ink, top, 0.18) : withAlpha(ink, i < active ? 0.54 : 0.16)
-        if i == active {
-            canvas.drawRadialGlow(cx: x + segmentWidth / 2.0, cy: 408.5, radius: 29.0,
-                                  innerColor: withAlpha(ink, 0.34), outerColor: withAlpha(ink, 0.0))
-        }
-        let segment = DashPath()
-        segment.moveTo(x+2.2,405.0)
-        segment.lineTo(x+segmentWidth+2.2,405.0)
-        segment.lineTo(x+segmentWidth,412.0)
-        segment.lineTo(x,412.0)
-        segment.close()
-        canvas.fillPath(path: segment,color:fill)
-    }
-    let x = 83.0 + vfCharacterSlider * 208.0
-    let ink = zones[active]
-    canvas.drawRadialGlow(cx: x, cy: 408.5, radius: 17.0, innerColor: withAlpha(ink, 0.88), outerColor: withAlpha(ink, 0.0))
-    let wiper = DashPath()
-    wiper.moveTo(x,402.5)
-    wiper.lineTo(x+5.0,408.5)
-    wiper.lineTo(x,414.5)
-    wiper.lineTo(x-5.0,408.5)
-    wiper.close()
-    canvas.fillPath(path:wiper,color:top)
+    let wind = dClamp(fx.speedFrac * 0.80 + fx.warpSurge * 0.25, 0.0, 1.0)
+    let gLean = dClamp((fx.loadOutFrac - fx.loadRegenFrac) * 1.35, -1.5, 1.5)
+    let flutter = dSin(fx.ambientPhase * DASH_PI * 2.0)
+
+    // Calm, silky Live2D breathing (4.76s period) & gentle posture drift (8.05s period)
+    let breath = dSin(t * 1.32)
+    let sway = dSin(t * 0.78)
+    let swayDelayed = dSin(t * 0.78 - 0.65)
+    let pawCuddle = dSin(t * 1.32 - 0.40)
+
+    let axWaist = 238.0 / 480.0
+    let ayWaist = 468.0 / 680.0
+    let bodyCx = drawCx + sway * (drawW * 0.0065) + gLean * 1.4
+    let bodyCy = drawTopY + ayWaist * drawH - breath * (drawH * 0.0035)
+    let bodySx = 1.0 - 0.0035 * breath
+    let bodySy = 1.0 + 0.0075 * breath
+    let bodyRot = sway * 0.72 - gLean * 0.65
+
+    // Child Joint 1: Neck / Head (238, 206) — graceful delayed tilt
+    let axNeck = 238.0 / 480.0
+    let ayNeck = 206.0 / 680.0
+    let headPos = hmChildJoint(bodyCx, bodyCy, axWaist, ayWaist, bodyRot, bodySx, bodySy, axNeck, ayNeck, drawW, drawH)
+    let headRot = bodyRot + swayDelayed * 1.55 + breath * 0.45
+
+    // Child Joint 2: Center-anchored Silky Back Hair (240, 320) — breathes gently in volume without swinging a cropped edge!
+    let axHair = 240.0 / 480.0
+    let ayHair = 320.0 / 680.0
+    let hairPos = hmChildJoint(bodyCx, bodyCy, axWaist, ayWaist, bodyRot, bodySx, bodySy, axHair, ayHair, drawW, drawH)
+    let hairWave = dSin(t * 1.48) * (0.45 + 0.45 * wind) + flutter * (0.20 * wind)
+    let hairRot = bodyRot + hairWave
+    let hairSx = 1.0 + 0.015 * wind + 0.008 * dSin(t * 1.48 + 0.8)
+
+    // Child Joint 3: Fluffy Cat Tail (342, 645) — relaxed, rhythmic feline sway (3.8s period)
+    let axTail = 342.0 / 480.0
+    let ayTail = 645.0 / 680.0
+    let tailPos = hmChildJoint(bodyCx, bodyCy, axWaist, ayWaist, bodyRot, bodySx, bodySy, axTail, ayTail, drawW, drawH)
+    let tailRot = bodyRot + dSin(t * 1.65) * (3.4 + 2.8 * wind) + flutter * (0.85 * wind)
+
+    // Child Joint 4: Soft Cuddling Cat-Paws under Chin (242, 355)
+    let axPaws = 242.0 / 480.0
+    let ayPaws = 355.0 / 680.0
+    let pawsPos = hmChildJoint(bodyCx, bodyCy, axWaist, ayWaist, bodyRot, bodySx, bodySy, axPaws, ayPaws, drawW, drawH)
+    let pawsRot = bodyRot + swayDelayed * 1.05 + pawCuddle * 1.15
+    let pawsDy = -0.5 * (1.0 + pawCuddle) * (drawH * 0.0038)
+
+    // Child Joint 5: Twitching Left Cat Ear (118, 102)
+    let axEar = 118.0 / 480.0
+    let ayEar = 102.0 / 680.0
+    let earPos = hmChildJoint(headPos.x, headPos.y, axNeck, ayNeck, headRot, 1.0, 1.0, axEar, ayEar, drawW, drawH)
+    let earRot = headRot + hmEarTwitchDeg(t)
+
+    // Child Joint 6: Dreamy Floating >w< Cat Speech Bubble (408, 112)
+    let axBub = 408.0 / 480.0
+    let ayBub = 112.0 / 680.0
+    let bubCx = drawCx + (axBub - 0.5) * drawW + dSin(t * 1.10) * (drawW * 0.008)
+    let bubCy = drawTopY + ayBub * drawH + dCos(t * 1.35) * (drawH * 0.007)
+    let bubScale = 1.0 + 0.032 * dSin(t * 1.65) + 0.02 * fx.warpSurge
+    let bubRot = dSin(t * 1.15) * 2.4
+
+    let a = dClamp(alpha, 0.0, 1.0)
+    canvas.drawImage(
+        name: "hajimiao_hair_back",
+        cx: hairPos.x, cy: hairPos.y, width: drawW, height: drawH,
+        anchorX: axHair, anchorY: ayHair, rotationDeg: hairRot,
+        scaleX: hairSx, scaleY: 1.0, alpha: a, additive: false
+    )
+    canvas.drawImage(
+        name: "hajimiao_body",
+        cx: bodyCx, cy: bodyCy, width: drawW, height: drawH,
+        anchorX: axWaist, anchorY: ayWaist, rotationDeg: bodyRot,
+        scaleX: bodySx, scaleY: bodySy, alpha: a, additive: false
+    )
+    canvas.drawImage(
+        name: "hajimiao_tail",
+        cx: tailPos.x, cy: tailPos.y, width: drawW, height: drawH,
+        anchorX: axTail, anchorY: ayTail, rotationDeg: tailRot,
+        scaleX: 1.0, scaleY: 1.0, alpha: a, additive: false
+    )
+    canvas.drawImage(
+        name: "hajimiao_paws",
+        cx: pawsPos.x, cy: pawsPos.y + pawsDy, width: drawW, height: drawH,
+        anchorX: axPaws, anchorY: ayPaws, rotationDeg: pawsRot,
+        scaleX: 1.0 + 0.006 * (0.5 + 0.5 * pawCuddle), scaleY: 1.0, alpha: a, additive: false
+    )
+    let headSprite = hmSelectHeadSprite(t, fx.warpSurge, fx.loadOutFrac)
+    canvas.drawImage(
+        name: headSprite,
+        cx: headPos.x, cy: headPos.y, width: drawW, height: drawH,
+        anchorX: axNeck, anchorY: ayNeck, rotationDeg: headRot,
+        scaleX: 1.0, scaleY: 1.0, alpha: a, additive: false
+    )
+    canvas.drawImage(
+        name: "hajimiao_ear_l",
+        cx: earPos.x, cy: earPos.y, width: drawW, height: drawH,
+        anchorX: axEar, anchorY: ayEar, rotationDeg: earRot,
+        scaleX: 1.0, scaleY: 1.0, alpha: a, additive: false
+    )
+    canvas.drawImage(
+        name: "hajimiao_bubble",
+        cx: bubCx, cy: bubCy, width: drawW, height: drawH,
+        anchorX: axBub, anchorY: ayBub, rotationDeg: bubRot,
+        scaleX: bubScale, scaleY: bubScale, alpha: 0.96 * a, additive: false
+    )
+
+    let pinPos = hmChildJoint(headPos.x, headPos.y, axNeck, ayNeck, headRot, 1.0, 1.0, 268.0 / 480.0, 76.0 / 680.0, drawW, drawH)
+    let glint = 0.5 + 0.5 * dSin(t * 2.1)
+    let starR = drawW * (0.024 + 0.014 * glint + 0.012 * fx.warpSurge)
+    canvas.drawRadialGlow(cx: pinPos.x, cy: pinPos.y, radius: starR * 2.1, innerColor: withAlpha(pal.tertiary, (0.38 + 0.26 * glint) * a), outerColor: withAlpha(pal.primary, 0.0))
+    hmDrawStar4(canvas, pinPos.x, pinPos.y, starR, starR * 1.15, withAlpha(pal.pearl, (0.68 + 0.25 * glint) * a))
 }
 
-func vfPath000Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(0, 0)
-    path.lineTo(848, 0)
-    path.lineTo(848, 480)
-    path.lineTo(0, 480)
-    path.close()
-    return path
-}
-let vfPath000 = vfPath000Init()
-func vfPath001Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(432.18, 0)
-    path.lineTo(454.18, 0)
-    path.lineTo(334.06, 420)
-    path.lineTo(252.06, 420)
-    path.close()
-    return path
-}
-let vfPath001 = vfPath001Init()
-func vfPath002Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(459.09, 0)
-    path.lineTo(481.09, 0)
-    path.lineTo(412.03, 420)
-    path.lineTo(330.03, 420)
-    path.close()
-    return path
-}
-let vfPath002 = vfPath002Init()
-func vfPath003Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(486, 0)
-    path.lineTo(508, 0)
-    path.lineTo(490, 420)
-    path.lineTo(408, 420)
-    path.close()
-    return path
-}
-let vfPath003 = vfPath003Init()
-func vfPath004Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(512.91, 0)
-    path.lineTo(534.91, 0)
-    path.lineTo(567.97, 420)
-    path.lineTo(485.97, 420)
-    path.close()
-    return path
-}
-let vfPath004 = vfPath004Init()
-func vfPath005Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(539.82, 0)
-    path.lineTo(561.82, 0)
-    path.lineTo(645.94, 420)
-    path.lineTo(563.94, 420)
-    path.close()
-    return path
-}
-let vfPath005 = vfPath005Init()
-func vfPath006Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(376, 417)
-    path.quadTo(419, 242, 593, 119)
-    path.moveTo(395, 415)
-    path.quadTo(438, 217, 595, 109)
-    return path
-}
-let vfPath006 = vfPath006Init()
-func vfPath007Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(388, 407)
-    path.quadTo(437, 205, 559, 113)
-    path.moveTo(401, 338)
-    path.quadTo(428, 169, 534, 125)
-    return path
-}
-let vfPath007 = vfPath007Init()
-func vfPath008Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(500.21250558468, 110.71412975208)
-    path.lineTo(537.34950403622, 96.376779992676)
-    path.lineTo(573.46135376217, 79.624151497925)
-    path.lineTo(536.32435531063, 93.961501257324)
-    path.close()
-    return path
-}
-let vfPath008 = vfPath008Init()
-func vfPath009Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(285.9565807849, 293.93471368982)
-    path.lineTo(316.7208506903, 282.1304177124)
-    path.lineTo(346.58355363768, 268.20200506018)
-    path.lineTo(315.81928373229, 280.0063010376)
-    path.close()
-    return path
-}
-let vfPath009 = vfPath009Init()
-func vfPath010Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(438.32411555992, 151.78973553186)
-    path.lineTo(508.40884856957, 124.35620836182)
-    path.lineTo(576.82950099816, 93.00206134314)
-    path.lineTo(506.74476798851, 120.43558851318)
-    path.close()
-    return path
-}
-let vfPath010 = vfPath010Init()
-func vfPath011Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(804.19915014938, 141.63740912952)
-    path.lineTo(858.19761313949, 120.59790718994)
-    path.lineTo(910.8439450798, 96.372747120483)
-    path.lineTo(856.84548208969, 117.41224906006)
-    path.close()
-    return path
-}
-let vfPath011 = vfPath011Init()
-func vfPath012Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(718.08962575198, 168.23565159595)
-    path.lineTo(758.08441618044, 152.76237697754)
-    path.lineTo(796.99863876711, 134.74325465405)
-    path.lineTo(757.00384833865, 150.21652927246)
-    path.close()
-    return path
-}
-let vfPath012 = vfPath012Init()
-func vfPath013Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(388.32794108508, 146.70408040356)
-    path.lineTo(421.7985055614, 133.82407727051)
-    path.lineTo(454.31502184436, 118.69631022144)
-    path.lineTo(420.84445736804, 131.57631335449)
-    path.close()
-    return path
-}
-let vfPath013 = vfPath013Init()
-func vfPath014Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(649.51577636719, 22.330834455823)
-    path.lineTo(649.98991902427, 24.280853892781)
-    path.lineTo(651.67097026303, 24.830859375)
-    path.lineTo(649.98991902427, 25.380864857219)
-    path.lineTo(649.51577636719, 27.330884294177)
-    path.lineTo(649.0416337101, 25.380864857219)
-    path.lineTo(647.36058247135, 24.830859375)
-    path.lineTo(649.0416337101, 24.280853892781)
-    path.close()
-    return path
-}
-let vfPath014 = vfPath014Init()
-func vfPath015Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(293.30764160156, 303.20863220204)
-    path.lineTo(294.77488747434, 309.24301431882)
-    path.lineTo(299.97694102329, 310.94501953125)
-    path.lineTo(294.77488747434, 312.64702474368)
-    path.lineTo(293.30764160156, 318.68140686046)
-    path.lineTo(291.84039572878, 312.64702474368)
-    path.lineTo(286.63834217983, 310.94501953125)
-    path.lineTo(291.84039572878, 309.24301431882)
-    path.close()
-    return path
-}
-let vfPath015 = vfPath015Init()
-func vfPath016Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(563.47410644531, 91.844310088412)
-    path.lineTo(564.6035782793, 96.489519703826)
-    path.lineTo(568.60806932707, 97.79970703125)
-    path.lineTo(564.6035782793, 99.109894358674)
-    path.lineTo(563.47410644531, 103.75510397409)
-    path.lineTo(562.34463461133, 99.109894358674)
-    path.lineTo(558.34014356356, 97.79970703125)
-    path.lineTo(562.34463461133, 96.489519703826)
-    path.close()
-    return path
-}
-let vfPath016 = vfPath016Init()
-func vfPath017Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(725.87562988281, 107.47445280034)
-    path.lineTo(727.41327407154, 113.79836399108)
-    path.lineTo(732.86492164976, 115.58203125)
-    path.lineTo(727.41327407154, 117.36569850892)
-    path.lineTo(725.87562988281, 123.68960969966)
-    path.lineTo(724.33798569408, 117.36569850892)
-    path.lineTo(718.88633811587, 115.58203125)
-    path.lineTo(724.33798569408, 113.79836399108)
-    path.close()
-    return path
-}
-let vfPath017 = vfPath017Init()
-func vfPath018Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(148.57908203125, 263.90390011143)
-    path.lineTo(149.43169802574, 267.41047716514)
-    path.lineTo(152.45460927894, 268.39951171875)
-    path.lineTo(149.43169802574, 269.38854627236)
-    path.lineTo(148.57908203125, 272.89512332607)
-    path.lineTo(147.72646603676, 269.38854627236)
-    path.lineTo(144.70355478356, 268.39951171875)
-    path.lineTo(147.72646603676, 267.41047716514)
-    path.close()
-    return path
-}
-let vfPath018 = vfPath018Init()
-func vfPath019Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(794.59706542969, 137.58143041032)
-    path.lineTo(795.86244238042, 142.78558070589)
-    path.lineTo(800.34877884213, 144.25341796875)
-    path.lineTo(795.86244238042, 145.72125523161)
-    path.lineTo(794.59706542969, 150.92540552718)
-    path.lineTo(793.33168847895, 145.72125523161)
-    path.lineTo(788.84535201725, 144.25341796875)
-    path.lineTo(793.33168847895, 142.78558070589)
-    path.close()
-    return path
-}
-let vfPath019 = vfPath019Init()
-func vfPath020Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(368.40253417969, 432.3765008711)
-    path.lineTo(369.27264453441, 435.95502745727)
-    path.lineTo(372.35758124662, 436.96435546875)
-    path.lineTo(369.27264453441, 437.97368348023)
-    path.lineTo(368.40253417969, 441.5522100664)
-    path.lineTo(367.53242382496, 437.97368348023)
-    path.lineTo(364.44748711275, 436.96435546875)
-    path.lineTo(367.53242382496, 435.95502745727)
-    path.close()
-    return path
-}
-let vfPath020 = vfPath020Init()
-func vfPath021Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(640.1137109375, 302.97260778498)
-    path.lineTo(641.38546548205, 308.20298738457)
-    path.lineTo(645.89441341274, 309.67822265625)
-    path.lineTo(641.38546548205, 311.15345792793)
-    path.lineTo(640.1137109375, 316.38383752752)
-    path.lineTo(638.84195639295, 311.15345792793)
-    path.lineTo(634.33300846226, 309.67822265625)
-    path.lineTo(638.84195639295, 308.20298738457)
-    path.close()
-    return path
-}
-let vfPath021 = vfPath021Init()
-func vfPath022Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(369.59451660156, 110.75379260223)
-    path.lineTo(370.27124040491, 113.53697304436)
-    path.lineTo(372.67053388951, 114.32197265625)
-    path.lineTo(370.27124040491, 115.10697226814)
-    path.lineTo(369.59451660156, 117.89015271027)
-    path.lineTo(368.91779279821, 115.10697226814)
-    path.lineTo(366.51849931361, 114.32197265625)
-    path.lineTo(368.91779279821, 113.53697304436)
-    path.close()
-    return path
-}
-let vfPath022 = vfPath022Init()
-func vfPath023Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(789.06286132812, 209.93557017341)
-    path.lineTo(790.14961438522, 214.40508911002)
-    path.lineTo(794.00264795127, 215.66572265625)
-    path.lineTo(790.14961438522, 216.92635620248)
-    path.lineTo(789.06286132812, 221.39587513909)
-    path.lineTo(787.97610827103, 216.92635620248)
-    path.lineTo(784.12307470498, 215.66572265625)
-    path.lineTo(787.97610827103, 214.40508911002)
-    path.close()
-    return path
-}
-let vfPath023 = vfPath023Init()
-func vfPath024Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(798.35545898437, 169.93418282188)
-    path.lineTo(798.992933134, 172.55594014269)
-    path.lineTo(801.25306875539, 173.29541015625)
-    path.lineTo(798.992933134, 174.03488016981)
-    path.lineTo(798.35545898437, 176.65663749062)
-    path.lineTo(797.71798483475, 174.03488016981)
-    path.lineTo(795.45784921336, 173.29541015625)
-    path.lineTo(797.71798483475, 172.55594014269)
-    path.close()
-    return path
-}
-let vfPath024 = vfPath024Init()
-func vfPath025Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(297.63770019531, 372.20841020672)
-    path.lineTo(298.4225629282, 375.4363365736)
-    path.lineTo(301.20525807207, 376.34677734375)
-    path.lineTo(298.4225629282, 377.2572181139)
-    path.lineTo(297.63770019531, 380.48514448078)
-    path.lineTo(296.85283746243, 377.2572181139)
-    path.lineTo(294.07014231856, 376.34677734375)
-    path.lineTo(296.85283746243, 375.4363365736)
-    path.close()
-    return path
-}
-let vfPath025 = vfPath025Init()
-func vfPath026Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(188.25506835938, 34.820264708387)
-    path.lineTo(189.21674397772, 38.77537425147)
-    path.lineTo(192.62632117003, 39.89091796875)
-    path.lineTo(189.21674397772, 41.00646168603)
-    path.lineTo(188.25506835938, 44.961571229113)
-    path.lineTo(187.29339274103, 41.00646168603)
-    path.lineTo(183.88381554872, 39.89091796875)
-    path.lineTo(187.29339274103, 38.77537425147)
-    path.close()
-    return path
-}
-let vfPath026 = vfPath026Init()
-func vfPath027Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(377.54917480469, 241.67326216884)
-    path.lineTo(378.96045367946, 247.47746728652)
-    path.lineTo(383.96407878091, 249.11455078125)
-    path.lineTo(378.96045367946, 250.75163427598)
-    path.lineTo(377.54917480469, 256.55583939366)
-    path.lineTo(376.13789592992, 250.75163427598)
-    path.lineTo(371.13427082847, 249.11455078125)
-    path.lineTo(376.13789592992, 247.47746728652)
-    path.close()
-    return path
-}
-let vfPath027 = vfPath027Init()
-func vfPath028Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(39.3545703125, 156.00963263249)
-    path.lineTo(40.875726327243, 162.2657324604)
-    path.lineTo(46.268915834058, 164.0302734375)
-    path.lineTo(40.875726327243, 165.7948144146)
-    path.lineTo(39.3545703125, 172.05091424251)
-    path.lineTo(37.833414297757, 165.7948144146)
-    path.lineTo(32.440224790942, 164.0302734375)
-    path.lineTo(37.833414297757, 162.2657324604)
-    path.close()
-    return path
-}
-let vfPath028 = vfPath028Init()
-func vfPath029Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(314.3376171875, 151.01173605563)
-    path.lineTo(315.3127267152, 155.02209560411)
-    path.lineTo(318.76993322252, 156.15322265625)
-    path.lineTo(315.3127267152, 157.28434970839)
-    path.lineTo(314.3376171875, 161.29470925687)
-    path.lineTo(313.3625076598, 157.28434970839)
-    path.lineTo(309.90530115248, 156.15322265625)
-    path.lineTo(313.3625076598, 155.02209560411)
-    path.close()
-    return path
-}
-let vfPath029 = vfPath029Init()
-func vfPath030Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(592.31278320313, 383.62280982207)
-    path.lineTo(593.24082351435, 387.43958652023)
-    path.lineTo(596.53114825415, 388.51611328125)
-    path.lineTo(593.24082351435, 389.59264004227)
-    path.lineTo(592.31278320313, 393.40941674043)
-    path.lineTo(591.3847428919, 389.59264004227)
-    path.lineTo(588.09441815211, 388.51611328125)
-    path.lineTo(591.3847428919, 387.43958652023)
-    path.close()
-    return path
-}
-let vfPath030 = vfPath030Init()
-func vfPath031Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(384.93216796875, 382.95004524684)
-    path.lineTo(385.53412934974, 385.42574823556)
-    path.lineTo(387.66835606415, 386.1240234375)
-    path.lineTo(385.53412934974, 386.82229863944)
-    path.lineTo(384.93216796875, 389.29800162816)
-    path.lineTo(384.33020658776, 386.82229863944)
-    path.lineTo(382.19597987335, 386.1240234375)
-    path.lineTo(384.33020658776, 385.42574823556)
-    path.close()
-    return path
-}
-let vfPath031 = vfPath031Init()
-func vfPath032Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(756.22252929687, 365.34369374502)
-    path.lineTo(757.39558684092, 370.1681594989)
-    path.lineTo(761.55460904255, 371.52890625)
-    path.lineTo(757.39558684092, 372.8896530011)
-    path.lineTo(756.22252929687, 377.71411875498)
-    path.lineTo(755.04947175283, 372.8896530011)
-    path.lineTo(750.8904495512, 371.52890625)
-    path.lineTo(755.04947175283, 370.1681594989)
-    path.close()
-    return path
-}
-let vfPath032 = vfPath032Init()
-func vfPath033Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(615.93349609375, 89.912887187514)
-    path.lineTo(616.44780675377, 92.028106665628)
-    path.lineTo(618.27127182111, 92.62470703125)
-    path.lineTo(616.44780675377, 93.221307396872)
-    path.lineTo(615.93349609375, 95.336526874986)
-    path.lineTo(615.41918543373, 93.221307396872)
-    path.lineTo(613.59572036639, 92.62470703125)
-    path.lineTo(615.41918543373, 92.028106665628)
-    path.close()
-    return path
-}
-let vfPath033 = vfPath033Init()
-func vfPath034Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(606.25375, 73.57115371875)
-    path.lineTo(608.414651875, 84.83788809375)
-    path.lineTo(616.07603125, 88.01568496875)
-    path.lineTo(608.414651875, 91.19348184375)
-    path.lineTo(606.25375, 102.46021621875)
-    path.lineTo(604.092848125, 91.19348184375)
-    path.lineTo(596.43146875, 88.01568496875)
-    path.lineTo(604.092848125, 84.83788809375)
-    path.close()
-    return path
-}
-let vfPath034 = vfPath034Init()
-func vfPath035Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(116.24586455815, 428.64691462207)
-    path.lineTo(117.48968346196, 435.13206666064)
-    path.lineTo(121.89958684819, 436.96121210742)
-    path.lineTo(117.48968346196, 438.7903575542)
-    path.lineTo(116.24586455815, 445.27550959277)
-    path.lineTo(115.00204565434, 438.7903575542)
-    path.lineTo(110.59214226811, 436.96121210742)
-    path.lineTo(115.00204565434, 435.13206666064)
-    path.close()
-    return path
-}
-let vfPath035 = vfPath035Init()
-func vfPath036Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(266.71507277398, 224.08266740039)
-    path.lineTo(268.2356868316, 232.01100272754)
-    path.lineTo(273.62695485406, 234.24719987109)
-    path.lineTo(268.2356868316, 236.48339701465)
-    path.lineTo(266.71507277398, 244.4117323418)
-    path.lineTo(265.19445871636, 236.48339701465)
-    path.lineTo(259.8031906939, 234.24719987109)
-    path.lineTo(265.19445871636, 232.01100272754)
-    path.close()
-    return path
-}
-let vfPath036 = vfPath036Init()
-func vfPath037Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(432.90790049417, 195.29362790332)
-    path.lineTo(434.74668619485, 204.88087955127)
-    path.lineTo(441.26601731546, 207.58497616992)
-    path.lineTo(434.74668619485, 210.28907278857)
-    path.lineTo(432.90790049417, 219.87632443652)
-    path.lineTo(431.06911479348, 210.28907278857)
-    path.lineTo(424.54978367288, 207.58497616992)
-    path.lineTo(431.06911479348, 204.88087955127)
-    path.close()
-    return path
-}
-let vfPath037 = vfPath037Init()
-func vfPath038Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(775.03023335785, 44.06241047168)
-    path.lineTo(777.51390882904, 57.012055308105)
-    path.lineTo(786.31966731781, 60.664519236328)
-    path.lineTo(777.51390882904, 64.316983164551)
-    path.lineTo(775.03023335785, 77.266628000977)
-    path.lineTo(772.54655788666, 64.316983164551)
-    path.lineTo(763.74079939789, 60.664519236328)
-    path.lineTo(772.54655788666, 57.012055308105)
-    path.close()
-    return path
-}
-let vfPath038 = vfPath038Init()
-func vfPath039Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(77.806374357382, 195.32481266895)
-    path.lineTo(79.005817284628, 201.57859263721)
-    path.lineTo(83.258387663046, 203.34247929492)
-    path.lineTo(79.005817284628, 205.10636595264)
-    path.lineTo(77.806374357382, 211.3601459209)
-    path.lineTo(76.606931430136, 205.10636595264)
-    path.lineTo(72.354361051718, 203.34247929492)
-    path.lineTo(76.606931430136, 201.57859263721)
-    path.close()
-    return path
-}
-let vfPath039 = vfPath039Init()
-func vfPath040Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(306.3351789441, 254.29145399707)
-    path.lineTo(307.94649667603, 262.69270955127)
-    path.lineTo(313.65935045289, 265.06229445117)
-    path.lineTo(307.94649667603, 267.43187935107)
-    path.lineTo(306.3351789441, 275.83313490527)
-    path.lineTo(304.72386121216, 267.43187935107)
-    path.lineTo(299.01100743531, 265.06229445117)
-    path.lineTo(304.72386121216, 262.69270955127)
-    path.close()
-    return path
-}
-let vfPath040 = vfPath040Init()
-func vfPath041Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(111.64304122725, 406.73909922656)
-    path.lineTo(112.88108714522, 413.19415147266)
-    path.lineTo(117.27052267256, 415.01480723438)
-    path.lineTo(112.88108714522, 416.83546299609)
-    path.lineTo(111.64304122725, 423.29051524219)
-    path.lineTo(110.40499530928, 416.83546299609)
-    path.lineTo(106.01555978194, 415.01480723438)
-    path.lineTo(110.40499530928, 413.19415147266)
-    path.close()
-    return path
-}
-let vfPath041 = vfPath041Init()
-func vfPath042Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(426.70751245736, 366.42525997852)
-    path.lineTo(428.52232280404, 375.88750643848)
-    path.lineTo(434.95665039682, 378.55634518359)
-    path.lineTo(428.52232280404, 381.22518392871)
-    path.lineTo(426.70751245736, 390.68743038867)
-    path.lineTo(424.89270211068, 381.22518392871)
-    path.lineTo(418.45837451791, 378.55634518359)
-    path.lineTo(424.89270211068, 375.88750643848)
-    path.close()
-    return path
-}
-let vfPath042 = vfPath042Init()
-func vfPath043Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(144.169550421, 232.74078158496)
-    path.lineTo(145.47126353867, 239.52778848193)
-    path.lineTo(150.08642822861, 241.44207247852)
-    path.lineTo(145.47126353867, 243.3563564751)
-    path.lineTo(144.169550421, 250.14336337207)
-    path.lineTo(142.86783730332, 243.3563564751)
-    path.lineTo(138.25267261338, 241.44207247852)
-    path.lineTo(142.86783730332, 239.52778848193)
-    path.close()
-    return path
-}
-let vfPath043 = vfPath043Init()
-func vfPath044Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(443, 84)
-    path.lineTo(577, 84)
-    path.lineTo(515, 417)
-    path.lineTo(381, 417)
-    path.close()
-    return path
-}
-let vfPath044 = vfPath044Init()
-func vfPath045Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(437, 90)
-    path.lineTo(441, 90)
-    path.lineTo(379, 417)
-    path.lineTo(375, 417)
-    path.close()
-    return path
-}
-let vfPath045 = vfPath045Init()
-func vfPath046Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(585, 182)
-    path.lineTo(584.6, 191.24)
-    path.lineTo(583.39, 200.41)
-    path.lineTo(581.39, 209.43)
-    path.lineTo(578.61, 218.25)
-    path.lineTo(575.07, 226.8)
-    path.lineTo(570.8, 235)
-    path.lineTo(565.83, 242.8)
-    path.lineTo(560.2, 250.14)
-    path.lineTo(553.95, 256.95)
-    path.lineTo(547.14, 263.2)
-    path.lineTo(539.8, 268.83)
-    path.lineTo(532, 273.8)
-    path.lineTo(523.8, 278.07)
-    path.lineTo(515.25, 281.61)
-    path.lineTo(506.43, 284.39)
-    path.lineTo(497.41, 286.39)
-    path.lineTo(488.24, 287.6)
-    path.lineTo(479, 288)
-    path.lineTo(469.76, 287.6)
-    path.lineTo(460.59, 286.39)
-    path.lineTo(451.57, 284.39)
-    path.lineTo(442.75, 281.61)
-    path.lineTo(434.2, 278.07)
-    path.lineTo(426, 273.8)
-    path.lineTo(418.2, 268.83)
-    path.lineTo(410.86, 263.2)
-    path.lineTo(404.05, 256.95)
-    path.lineTo(397.8, 250.14)
-    path.lineTo(392.17, 242.8)
-    path.lineTo(387.2, 235)
-    path.lineTo(382.93, 226.8)
-    path.lineTo(379.39, 218.25)
-    path.lineTo(376.61, 209.43)
-    path.lineTo(374.61, 200.41)
-    path.lineTo(373.4, 191.24)
-    path.lineTo(373, 182)
-    path.lineTo(373.4, 172.76)
-    path.lineTo(374.61, 163.59)
-    path.lineTo(376.61, 154.57)
-    path.lineTo(379.39, 145.75)
-    path.lineTo(382.93, 137.2)
-    path.lineTo(387.2, 129)
-    path.lineTo(392.17, 121.2)
-    path.lineTo(397.8, 113.86)
-    path.lineTo(404.05, 107.05)
-    path.lineTo(410.86, 100.8)
-    path.lineTo(418.2, 95.17)
-    path.lineTo(426, 90.2)
-    path.lineTo(434.2, 85.93)
-    path.lineTo(442.75, 82.39)
-    path.lineTo(451.57, 79.61)
-    path.lineTo(460.59, 77.61)
-    path.lineTo(469.76, 76.4)
-    path.lineTo(479, 76)
-    path.lineTo(488.24, 76.4)
-    path.lineTo(497.41, 77.61)
-    path.lineTo(506.43, 79.61)
-    path.lineTo(515.25, 82.39)
-    path.lineTo(523.8, 85.93)
-    path.lineTo(532, 90.2)
-    path.lineTo(539.8, 95.17)
-    path.lineTo(547.14, 100.8)
-    path.lineTo(553.95, 107.05)
-    path.lineTo(560.2, 113.86)
-    path.lineTo(565.83, 121.2)
-    path.lineTo(570.8, 129)
-    path.lineTo(575.07, 137.2)
-    path.lineTo(578.61, 145.75)
-    path.lineTo(581.39, 154.57)
-    path.lineTo(583.39, 163.59)
-    path.lineTo(584.6, 172.76)
-    path.lineTo(585, 182)
-    return path
-}
-let vfPath046 = vfPath046Init()
-func vfPath047Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(565.92, 182)
-    path.lineTo(565.59, 189.58)
-    path.lineTo(564.6, 197.09)
-    path.lineTo(562.96, 204.5)
-    path.lineTo(560.68, 211.73)
-    path.lineTo(557.78, 218.73)
-    path.lineTo(554.27, 225.46)
-    path.lineTo(550.2, 231.86)
-    path.lineTo(545.58, 237.87)
-    path.lineTo(540.46, 243.46)
-    path.lineTo(534.87, 248.58)
-    path.lineTo(528.86, 253.2)
-    path.lineTo(522.46, 257.27)
-    path.lineTo(515.73, 260.78)
-    path.lineTo(508.73, 263.68)
-    path.lineTo(501.5, 265.96)
-    path.lineTo(494.09, 267.6)
-    path.lineTo(486.58, 268.59)
-    path.lineTo(479, 268.92)
-    path.lineTo(471.42, 268.59)
-    path.lineTo(463.91, 267.6)
-    path.lineTo(456.5, 265.96)
-    path.lineTo(449.27, 263.68)
-    path.lineTo(442.27, 260.78)
-    path.lineTo(435.54, 257.27)
-    path.lineTo(429.14, 253.2)
-    path.lineTo(423.13, 248.58)
-    path.lineTo(417.54, 243.46)
-    path.lineTo(412.42, 237.87)
-    path.lineTo(407.8, 231.86)
-    path.lineTo(403.73, 225.46)
-    path.lineTo(400.22, 218.73)
-    path.lineTo(397.32, 211.73)
-    path.lineTo(395.04, 204.5)
-    path.lineTo(393.4, 197.09)
-    path.lineTo(392.41, 189.58)
-    path.lineTo(392.08, 182)
-    path.lineTo(392.41, 174.42)
-    path.lineTo(393.4, 166.91)
-    path.lineTo(395.04, 159.5)
-    path.lineTo(397.32, 152.27)
-    path.lineTo(400.22, 145.27)
-    path.lineTo(403.73, 138.54)
-    path.lineTo(407.8, 132.14)
-    path.lineTo(412.42, 126.13)
-    path.lineTo(417.54, 120.54)
-    path.lineTo(423.13, 115.42)
-    path.lineTo(429.14, 110.8)
-    path.lineTo(435.54, 106.73)
-    path.lineTo(442.27, 103.22)
-    path.lineTo(449.27, 100.32)
-    path.lineTo(456.5, 98.04)
-    path.lineTo(463.91, 96.4)
-    path.lineTo(471.42, 95.41)
-    path.lineTo(479, 95.08)
-    path.lineTo(486.58, 95.41)
-    path.lineTo(494.09, 96.4)
-    path.lineTo(501.5, 98.04)
-    path.lineTo(508.73, 100.32)
-    path.lineTo(515.73, 103.22)
-    path.lineTo(522.46, 106.73)
-    path.lineTo(528.86, 110.8)
-    path.lineTo(534.87, 115.42)
-    path.lineTo(540.46, 120.54)
-    path.lineTo(545.58, 126.13)
-    path.lineTo(550.2, 132.14)
-    path.lineTo(554.27, 138.54)
-    path.lineTo(557.78, 145.27)
-    path.lineTo(560.68, 152.27)
-    path.lineTo(562.96, 159.5)
-    path.lineTo(564.6, 166.91)
-    path.lineTo(565.59, 174.42)
-    path.lineTo(565.92, 182)
-    return path
-}
-let vfPath047 = vfPath047Init()
-func vfPath048Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(601.96, 182)
-    path.lineTo(601.49, 192.72)
-    path.lineTo(600.09, 203.35)
-    path.lineTo(597.77, 213.82)
-    path.lineTo(594.54, 224.05)
-    path.lineTo(590.44, 233.97)
-    path.lineTo(585.49, 243.48)
-    path.lineTo(579.72, 252.53)
-    path.lineTo(573.19, 261.04)
-    path.lineTo(565.95, 268.95)
-    path.lineTo(558.04, 276.19)
-    path.lineTo(549.53, 282.72)
-    path.lineTo(540.48, 288.49)
-    path.lineTo(530.97, 293.44)
-    path.lineTo(521.05, 297.54)
-    path.lineTo(510.82, 300.77)
-    path.lineTo(500.35, 303.09)
-    path.lineTo(489.72, 304.49)
-    path.lineTo(479, 304.96)
-    path.lineTo(468.28, 304.49)
-    path.lineTo(457.65, 303.09)
-    path.lineTo(447.18, 300.77)
-    path.lineTo(436.95, 297.54)
-    path.lineTo(427.03, 293.44)
-    path.lineTo(417.52, 288.49)
-    path.lineTo(408.47, 282.72)
-    path.lineTo(399.96, 276.19)
-    path.lineTo(392.05, 268.95)
-    path.lineTo(384.81, 261.04)
-    path.lineTo(378.28, 252.53)
-    path.lineTo(372.51, 243.48)
-    path.lineTo(367.56, 233.97)
-    path.lineTo(363.46, 224.05)
-    path.lineTo(360.23, 213.82)
-    path.lineTo(357.91, 203.35)
-    path.lineTo(356.51, 192.72)
-    path.lineTo(356.04, 182)
-    path.lineTo(356.51, 171.28)
-    path.lineTo(357.91, 160.65)
-    path.lineTo(360.23, 150.18)
-    path.lineTo(363.46, 139.95)
-    path.lineTo(367.56, 130.03)
-    path.lineTo(372.51, 120.52)
-    path.lineTo(378.28, 111.47)
-    path.lineTo(384.81, 102.96)
-    path.lineTo(392.05, 95.05)
-    path.lineTo(399.96, 87.81)
-    path.lineTo(408.47, 81.28)
-    path.lineTo(417.52, 75.51)
-    path.lineTo(427.03, 70.56)
-    path.lineTo(436.95, 66.46)
-    path.lineTo(447.18, 63.23)
-    path.lineTo(457.65, 60.91)
-    path.lineTo(468.28, 59.51)
-    path.lineTo(479, 59.04)
-    path.lineTo(489.72, 59.51)
-    path.lineTo(500.35, 60.91)
-    path.lineTo(510.82, 63.23)
-    path.lineTo(521.05, 66.46)
-    path.lineTo(530.97, 70.56)
-    path.lineTo(540.48, 75.51)
-    path.lineTo(549.53, 81.28)
-    path.lineTo(558.04, 87.81)
-    path.lineTo(565.95, 95.05)
-    path.lineTo(573.19, 102.96)
-    path.lineTo(579.72, 111.47)
-    path.lineTo(585.49, 120.52)
-    path.lineTo(590.44, 130.03)
-    path.lineTo(594.54, 139.95)
-    path.lineTo(597.77, 150.18)
-    path.lineTo(600.09, 160.65)
-    path.lineTo(601.49, 171.28)
-    path.lineTo(601.96, 182)
-    return path
-}
-let vfPath048 = vfPath048Init()
-func vfPath049Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(401.21057383494, 104.99440871078)
-    path.lineTo(405.71057383494, 109.99440871078)
-    path.lineTo(401.21057383494, 114.99440871078)
-    path.lineTo(396.71057383494, 109.99440871078)
-    path.close()
-    path.moveTo(474.91021029631, 71.078927402619)
-    path.lineTo(479.41021029631, 76.078927402619)
-    path.lineTo(474.91021029631, 81.078927402619)
-    path.lineTo(470.41021029631, 76.078927402619)
-    path.close()
-    path.moveTo(551.0055923712, 99.210574836468)
-    path.lineTo(555.5055923712, 104.21057483647)
-    path.lineTo(551.0055923712, 109.21057483647)
-    path.lineTo(546.5055923712, 104.21057483647)
-    path.close()
-    path.moveTo(584.92107265427, 172.91021176958)
-    path.lineTo(589.42107265427, 177.91021176958)
-    path.lineTo(584.92107265427, 182.91021176958)
-    path.lineTo(580.42107265427, 177.91021176958)
-    path.close()
-    path.moveTo(556.78942630794, 249.00559113487)
-    path.lineTo(561.28942630794, 254.00559113487)
-    path.lineTo(556.78942630794, 259.00559113487)
-    path.lineTo(552.28942630794, 254.00559113487)
-    path.close()
-    path.moveTo(483.08978991385, 282.92107258927)
-    path.lineTo(487.58978991385, 287.92107258927)
-    path.lineTo(483.08978991385, 292.92107258927)
-    path.lineTo(478.58978991385, 287.92107258927)
-    path.close()
-    path.moveTo(406.99440778315, 254.7894253064)
-    path.lineTo(411.49440778315, 259.7894253064)
-    path.lineTo(406.99440778315, 264.7894253064)
-    path.lineTo(402.49440778315, 259.7894253064)
-    path.close()
-    path.moveTo(373.07892735385, 181.08978844059)
-    path.lineTo(377.57892735385, 186.08978844059)
-    path.lineTo(373.07892735385, 191.08978844059)
-    path.lineTo(368.57892735385, 186.08978844059)
-    path.close()
-    return path
-}
-let vfPath049 = vfPath049Init()
-func vfPath050Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(453.45440073049, 293.46293207072)
-    path.lineTo(448.23540733134, 316.23492894538)
-    path.moveTo(401.14539482197, 265.75692998441)
-    path.lineTo(391.93678560736, 275.66366363848)
-    path.moveTo(369.69746963393, 215.60832818536)
-    path.lineTo(356.76921335407, 219.58350678793)
-    path.moveTo(367.5370682846, 156.45439918014)
-    path.lineTo(344.76507148253, 151.23540546426)
-    path.moveTo(395.24306877823, 104.14539615314)
-    path.lineTo(385.3363349778, 94.936787095984)
-    path.moveTo(445.39167333494, 72.697469166471)
-    path.lineTo(441.41649491219, 59.769212831322)
-    path.moveTo(504.54559904835, 70.537067878595)
-    path.lineTo(509.76459240231, 47.765070993576)
-    path.moveTo(556.85460501184, 98.243069861114)
-    path.lineTo(566.06321420679, 88.336336188773)
-    path.moveTo(588.30253029938, 148.39167159777)
-    path.lineTo(601.23078657135, 144.41649296954)
-    path.moveTo(590.46293176609, 207.54560059869)
-    path.lineTo(613.23492857852, 212.76459426939)
-    path.moveTo(562.75693137625, 259.85460368067)
-    path.lineTo(572.66366519495, 269.06321271817)
-    path.moveTo(512.60832688194, 291.30253076684)
-    path.lineTo(516.58350533034, 304.2307870941)
-    return path
-}
-let vfPath050 = vfPath050Init()
-func vfPath051Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(0, 408)
-    path.lineTo(848, 408)
-    path.lineTo(848, 480)
-    path.lineTo(0, 480)
-    path.close()
-    return path
-}
-let vfPath051 = vfPath051Init()
-func vfPath052Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(772.1, 77)
-    path.quadTo(762.9, 71.4, 765.4, 66.6)
-    path.quadTo(768.1, 63.1, 772.1, 68.3)
-    path.quadTo(776.1, 63.1, 778.7, 66.6)
-    path.quadTo(781.3, 71.4, 772.1, 77)
-    path.close()
-    path.moveTo(772.1, 75.5)
-    path.quadTo(779.1, 71.2, 777.1, 67.6)
-    path.quadTo(775.1, 64.9, 772.1, 68.9)
-    path.quadTo(769.1, 64.9, 767, 67.6)
-    path.quadTo(765.1, 71.2, 772.1, 75.5)
-    path.close()
-    path.moveTo(384.8, 98.4)
-    path.quadTo(379.3, 95, 380.8, 92.1)
-    path.quadTo(382.4, 90, 384.8, 93.1)
-    path.quadTo(387.3, 90, 388.9, 92.1)
-    path.quadTo(390.4, 95, 384.8, 98.4)
-    path.close()
-    path.moveTo(384.8, 97.5)
-    path.quadTo(389.1, 94.9, 387.9, 92.7)
-    path.quadTo(386.7, 91.1, 384.8, 93.5)
-    path.quadTo(383, 91.1, 381.8, 92.7)
-    path.quadTo(380.6, 94.9, 384.8, 97.5)
-    path.close()
-    path.moveTo(525.2, 184.9)
-    path.quadTo(515.3, 178.9, 518, 173.8)
-    path.quadTo(520.9, 170, 525.2, 175.6)
-    path.quadTo(529.5, 170, 532.3, 173.8)
-    path.quadTo(535, 178.9, 525.2, 184.9)
-    path.close()
-    path.moveTo(525.2, 183.3)
-    path.quadTo(532.6, 178.8, 530.6, 174.9)
-    path.quadTo(528.4, 172, 525.2, 176.2)
-    path.quadTo(521.9, 172, 519.7, 174.9)
-    path.quadTo(517.7, 178.8, 525.2, 183.3)
-    path.close()
-    path.moveTo(94.6, 400)
-    path.quadTo(85.1, 394.2, 87.7, 389.3)
-    path.quadTo(90.5, 385.6, 94.6, 391)
-    path.quadTo(98.8, 385.6, 101.5, 389.3)
-    path.quadTo(104.1, 394.2, 94.6, 400)
-    path.close()
-    path.moveTo(94.6, 398.5)
-    path.quadTo(101.9, 394, 99.9, 390.3)
-    path.quadTo(97.8, 387.5, 94.6, 391.6)
-    path.quadTo(91.5, 387.5, 89.4, 390.3)
-    path.quadTo(87.4, 394, 94.6, 398.5)
-    path.close()
-    path.moveTo(38.3, 428.2)
-    path.quadTo(33.7, 425.4, 34.9, 423)
-    path.quadTo(36.3, 421.2, 38.3, 423.8)
-    path.quadTo(40.4, 421.2, 41.7, 423)
-    path.quadTo(43, 425.4, 38.3, 428.2)
-    path.close()
-    path.moveTo(38.3, 427.5)
-    path.quadTo(41.9, 425.3, 40.9, 423.5)
-    path.quadTo(39.9, 422.1, 38.3, 424.1)
-    path.quadTo(36.8, 422.1, 35.8, 423.5)
-    path.quadTo(34.8, 425.3, 38.3, 427.5)
-    path.close()
-    path.moveTo(485.4, 196.9)
-    path.quadTo(480.6, 194, 481.9, 191.5)
-    path.quadTo(483.3, 189.6, 485.4, 192.3)
-    path.quadTo(487.5, 189.6, 488.9, 191.5)
-    path.quadTo(490.2, 194, 485.4, 196.9)
-    path.close()
-    path.moveTo(485.4, 196.1)
-    path.quadTo(489, 193.9, 488, 192)
-    path.quadTo(487, 190.6, 485.4, 192.6)
-    path.quadTo(483.8, 190.6, 482.8, 192)
-    path.quadTo(481.8, 193.9, 485.4, 196.1)
-    path.close()
-    path.moveTo(227.6, 36.5)
-    path.quadTo(219.3, 31.4, 221.6, 27.1)
-    path.quadTo(224, 23.8, 227.6, 28.5)
-    path.quadTo(231.2, 23.8, 233.6, 27.1)
-    path.quadTo(235.9, 31.4, 227.6, 36.5)
-    path.close()
-    path.moveTo(227.6, 35.1)
-    path.quadTo(233.9, 31.2, 232.2, 28)
-    path.quadTo(230.4, 25.5, 227.6, 29.1)
-    path.quadTo(224.9, 25.5, 223, 28)
-    path.quadTo(221.3, 31.2, 227.6, 35.1)
-    path.close()
-    path.moveTo(275.4, 293)
-    path.quadTo(268.1, 288.5, 270.1, 284.7)
-    path.quadTo(272.2, 281.9, 275.4, 286)
-    path.quadTo(278.6, 281.9, 280.7, 284.7)
-    path.quadTo(282.7, 288.5, 275.4, 293)
-    path.close()
-    path.moveTo(275.4, 291.8)
-    path.quadTo(281, 288.4, 279.4, 285.5)
-    path.quadTo(277.8, 283.4, 275.4, 286.5)
-    path.quadTo(273, 283.4, 271.4, 285.5)
-    path.quadTo(269.9, 288.4, 275.4, 291.8)
-    path.close()
-    path.moveTo(702.3, 29.1)
-    path.quadTo(694.4, 24.3, 696.6, 20.3)
-    path.quadTo(698.9, 17.2, 702.3, 21.7)
-    path.quadTo(705.7, 17.2, 708, 20.3)
-    path.quadTo(710.1, 24.3, 702.3, 29.1)
-    path.close()
-    path.moveTo(702.3, 27.8)
-    path.quadTo(708.2, 24.2, 706.6, 21.1)
-    path.quadTo(704.9, 18.8, 702.3, 22.2)
-    path.quadTo(699.7, 18.8, 698, 21.1)
-    path.quadTo(696.3, 24.2, 702.3, 27.8)
-    path.close()
-    path.moveTo(290.4, 76.9)
-    path.quadTo(283.4, 72.6, 285.3, 69)
-    path.quadTo(287.3, 66.3, 290.4, 70.2)
-    path.quadTo(293.4, 66.3, 295.5, 69)
-    path.quadTo(297.4, 72.6, 290.4, 76.9)
-    path.close()
-    path.moveTo(290.4, 75.7)
-    path.quadTo(295.7, 72.5, 294.2, 69.7)
-    path.quadTo(292.7, 67.7, 290.4, 70.7)
-    path.quadTo(288.1, 67.7, 286.5, 69.7)
-    path.quadTo(285.1, 72.5, 290.4, 75.7)
-    path.close()
-    return path
-}
-let vfPath052 = vfPath052Init()
-func vfPath053Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(772.1, 76.4)
-    path.quadTo(762.9, 70.8, 765.4, 66.1)
-    path.quadTo(768.1, 62.5, 772.1, 67.7)
-    path.quadTo(776.1, 62.5, 778.8, 66.1)
-    path.quadTo(781.3, 70.8, 772.1, 76.4)
-    path.close()
-    path.moveTo(772.1, 74.9)
-    path.quadTo(779.1, 70.7, 777.2, 67.1)
-    path.quadTo(775.1, 64.4, 772.1, 68.3)
-    path.quadTo(769.1, 64.4, 767, 67.1)
-    path.quadTo(765.1, 70.7, 772.1, 74.9)
-    path.close()
-    path.moveTo(385.4, 99.3)
-    path.quadTo(379.9, 95.9, 381.4, 93.1)
-    path.quadTo(383, 90.9, 385.4, 94.1)
-    path.quadTo(387.9, 90.9, 389.5, 93.1)
-    path.quadTo(391, 95.9, 385.4, 99.3)
-    path.close()
-    path.moveTo(385.4, 98.4)
-    path.quadTo(389.7, 95.9, 388.5, 93.7)
-    path.quadTo(387.3, 92.1, 385.4, 94.4)
-    path.quadTo(383.6, 92.1, 382.4, 93.7)
-    path.quadTo(381.2, 95.9, 385.4, 98.4)
-    path.close()
-    path.moveTo(524.7, 186)
-    path.quadTo(514.9, 179.9, 517.6, 174.9)
-    path.quadTo(520.5, 171, 524.7, 176.6)
-    path.quadTo(529, 171, 531.9, 174.9)
-    path.quadTo(534.6, 179.9, 524.7, 186)
-    path.close()
-    path.moveTo(524.7, 184.4)
-    path.quadTo(532.2, 179.8, 530.2, 175.9)
-    path.quadTo(528, 173, 524.7, 177.3)
-    path.quadTo(521.5, 173, 519.3, 175.9)
-    path.quadTo(517.3, 179.8, 524.7, 184.4)
-    path.close()
-    path.moveTo(95.4, 399.4)
-    path.quadTo(85.9, 393.6, 88.5, 388.6)
-    path.quadTo(91.3, 385, 95.4, 390.3)
-    path.quadTo(99.5, 385, 102.3, 388.6)
-    path.quadTo(104.9, 393.6, 95.4, 399.4)
-    path.close()
-    path.moveTo(95.4, 397.8)
-    path.quadTo(102.6, 393.4, 100.6, 389.7)
-    path.quadTo(98.5, 386.9, 95.4, 391)
-    path.quadTo(92.2, 386.9, 90.1, 389.7)
-    path.quadTo(88.2, 393.4, 95.4, 397.8)
-    path.close()
-    path.moveTo(38.9, 428.4)
-    path.quadTo(34.4, 425.6, 35.6, 423.2)
-    path.quadTo(36.9, 421.4, 38.9, 424)
-    path.quadTo(40.9, 421.4, 42.2, 423.2)
-    path.quadTo(43.5, 425.6, 38.9, 428.4)
-    path.close()
-    path.moveTo(38.9, 427.6)
-    path.quadTo(42.4, 425.5, 41.4, 423.7)
-    path.quadTo(40.4, 422.4, 38.9, 424.3)
-    path.quadTo(37.4, 422.4, 36.4, 423.7)
-    path.quadTo(35.4, 425.5, 38.9, 427.6)
-    path.close()
-    path.moveTo(484.7, 198.1)
-    path.quadTo(480, 195.1, 481.3, 192.7)
-    path.quadTo(482.7, 190.8, 484.7, 193.5)
-    path.quadTo(486.8, 190.8, 488.2, 192.7)
-    path.quadTo(489.5, 195.1, 484.7, 198.1)
-    path.close()
-    path.moveTo(484.7, 197.3)
-    path.quadTo(488.4, 195.1, 487.4, 193.2)
-    path.quadTo(486.3, 191.8, 484.7, 193.8)
-    path.quadTo(483.2, 191.8, 482.1, 193.2)
-    path.quadTo(481.1, 195.1, 484.7, 197.3)
-    path.close()
-    path.moveTo(226.5, 35.9)
-    path.quadTo(218.2, 30.8, 220.5, 26.5)
-    path.quadTo(222.9, 23.3, 226.5, 28)
-    path.quadTo(230.2, 23.3, 232.6, 26.5)
-    path.quadTo(234.9, 30.8, 226.5, 35.9)
-    path.close()
-    path.moveTo(226.5, 34.6)
-    path.quadTo(232.9, 30.7, 231.1, 27.4)
-    path.quadTo(229.3, 25, 226.5, 28.5)
-    path.quadTo(223.8, 25, 222, 27.4)
-    path.quadTo(220.2, 30.7, 226.5, 34.6)
-    path.close()
-    path.moveTo(274.9, 293)
-    path.quadTo(267.6, 288.5, 269.6, 284.8)
-    path.quadTo(271.7, 282, 274.9, 286.1)
-    path.quadTo(278.1, 282, 280.2, 284.8)
-    path.quadTo(282.2, 288.5, 274.9, 293)
-    path.close()
-    path.moveTo(274.9, 291.8)
-    path.quadTo(280.4, 288.4, 278.9, 285.6)
-    path.quadTo(277.3, 283.4, 274.9, 286.6)
-    path.quadTo(272.5, 283.4, 270.9, 285.6)
-    path.quadTo(269.3, 288.4, 274.9, 291.8)
-    path.close()
-    path.moveTo(701.8, 29.4)
-    path.quadTo(693.9, 24.6, 696.1, 20.5)
-    path.quadTo(698.4, 17.5, 701.8, 21.9)
-    path.quadTo(705.2, 17.5, 707.5, 20.5)
-    path.quadTo(709.6, 24.6, 701.8, 29.4)
-    path.close()
-    path.moveTo(701.8, 28.1)
-    path.quadTo(707.7, 24.5, 706.1, 21.4)
-    path.quadTo(704.4, 19.1, 701.8, 22.4)
-    path.quadTo(699.2, 19.1, 697.5, 21.4)
-    path.quadTo(695.8, 24.5, 701.8, 28.1)
-    path.close()
-    path.moveTo(290.8, 77.4)
-    path.quadTo(283.8, 73.1, 285.7, 69.5)
-    path.quadTo(287.8, 66.8, 290.8, 70.8)
-    path.quadTo(293.8, 66.8, 295.9, 69.5)
-    path.quadTo(297.8, 73.1, 290.8, 77.4)
-    path.close()
-    path.moveTo(290.8, 76.3)
-    path.quadTo(296.1, 73, 294.7, 70.3)
-    path.quadTo(293.1, 68.2, 290.8, 71.2)
-    path.quadTo(288.5, 68.2, 286.9, 70.3)
-    path.quadTo(285.5, 73, 290.8, 76.3)
-    path.close()
-    return path
-}
-let vfPath053 = vfPath053Init()
-func vfPath054Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(772, 75.9)
-    path.quadTo(762.8, 70.2, 765.3, 65.5)
-    path.quadTo(768, 62, 772, 67.1)
-    path.quadTo(776, 62, 778.7, 65.5)
-    path.quadTo(781.2, 70.2, 772, 75.9)
-    path.close()
-    path.moveTo(772, 74.4)
-    path.quadTo(779, 70.1, 777.1, 66.5)
-    path.quadTo(775, 63.8, 772, 67.7)
-    path.quadTo(769, 63.8, 766.9, 66.5)
-    path.quadTo(765, 70.1, 772, 74.4)
-    path.close()
-    path.moveTo(386.2, 100.1)
-    path.quadTo(380.7, 96.7, 382.2, 93.8)
-    path.quadTo(383.8, 91.7, 386.2, 94.8)
-    path.quadTo(388.6, 91.7, 390.2, 93.8)
-    path.quadTo(391.8, 96.7, 386.2, 100.1)
-    path.close()
-    path.moveTo(386.2, 99.2)
-    path.quadTo(390.4, 96.6, 389.3, 94.4)
-    path.quadTo(388, 92.8, 386.2, 95.2)
-    path.quadTo(384.4, 92.8, 383.2, 94.4)
-    path.quadTo(382, 96.6, 386.2, 99.2)
-    path.close()
-    path.moveTo(524.5, 187.1)
-    path.quadTo(514.7, 181.1, 517.4, 176)
-    path.quadTo(520.2, 172.2, 524.5, 177.7)
-    path.quadTo(528.8, 172.2, 531.7, 176)
-    path.quadTo(534.4, 181.1, 524.5, 187.1)
-    path.close()
-    path.moveTo(524.5, 185.5)
-    path.quadTo(532, 180.9, 530, 177.1)
-    path.quadTo(527.8, 174.2, 524.5, 178.4)
-    path.quadTo(521.3, 174.2, 519.1, 177.1)
-    path.quadTo(517.1, 180.9, 524.5, 185.5)
-    path.close()
-    path.moveTo(96, 398.5)
-    path.quadTo(86.5, 392.7, 89.1, 387.8)
-    path.quadTo(91.9, 384.1, 96, 389.5)
-    path.quadTo(100.1, 384.1, 102.9, 387.8)
-    path.quadTo(105.5, 392.7, 96, 398.5)
-    path.close()
-    path.moveTo(96, 397)
-    path.quadTo(103.2, 392.5, 101.2, 388.8)
-    path.quadTo(99.1, 386, 96, 390.1)
-    path.quadTo(92.8, 386, 90.7, 388.8)
-    path.quadTo(88.8, 392.5, 96, 397)
-    path.close()
-    path.moveTo(39.5, 428.3)
-    path.quadTo(34.9, 425.5, 36.2, 423.2)
-    path.quadTo(37.5, 421.4, 39.5, 424)
-    path.quadTo(41.5, 421.4, 42.8, 423.2)
-    path.quadTo(44.1, 425.5, 39.5, 428.3)
-    path.close()
-    path.moveTo(39.5, 427.6)
-    path.quadTo(43, 425.5, 42, 423.7)
-    path.quadTo(41, 422.3, 39.5, 424.3)
-    path.quadTo(38, 422.3, 37, 423.7)
-    path.quadTo(36, 425.5, 39.5, 427.6)
-    path.close()
-    path.moveTo(484.3, 199.4)
-    path.quadTo(479.6, 196.5, 480.9, 194)
-    path.quadTo(482.3, 192.2, 484.3, 194.9)
-    path.quadTo(486.4, 192.2, 487.8, 194)
-    path.quadTo(489.1, 196.5, 484.3, 199.4)
-    path.close()
-    path.moveTo(484.3, 198.6)
-    path.quadTo(488, 196.4, 487, 194.5)
-    path.quadTo(485.9, 193.1, 484.3, 195.2)
-    path.quadTo(482.8, 193.1, 481.7, 194.5)
-    path.quadTo(480.7, 196.4, 484.3, 198.6)
-    path.close()
-    path.moveTo(225.4, 35.7)
-    path.quadTo(217.1, 30.6, 219.4, 26.3)
-    path.quadTo(221.8, 23.1, 225.4, 27.8)
-    path.quadTo(229, 23.1, 231.5, 26.3)
-    path.quadTo(233.7, 30.6, 225.4, 35.7)
-    path.close()
-    path.moveTo(225.4, 34.4)
-    path.quadTo(231.7, 30.5, 230, 27.3)
-    path.quadTo(228.2, 24.8, 225.4, 28.4)
-    path.quadTo(222.7, 24.8, 220.8, 27.3)
-    path.quadTo(219.1, 30.5, 225.4, 34.4)
-    path.close()
-    path.moveTo(274.4, 293.2)
-    path.quadTo(267.1, 288.8, 269.1, 285)
-    path.quadTo(271.2, 282.2, 274.4, 286.3)
-    path.quadTo(277.6, 282.2, 279.7, 285)
-    path.quadTo(281.7, 288.8, 274.4, 293.2)
-    path.close()
-    path.moveTo(274.4, 292)
-    path.quadTo(279.9, 288.6, 278.4, 285.8)
-    path.quadTo(276.8, 283.6, 274.4, 286.8)
-    path.quadTo(272, 283.6, 270.4, 285.8)
-    path.quadTo(268.8, 288.6, 274.4, 292)
-    path.close()
-    path.moveTo(701.3, 29.8)
-    path.quadTo(693.5, 25, 695.7, 21)
-    path.quadTo(697.9, 17.9, 701.3, 22.3)
-    path.quadTo(704.8, 17.9, 707, 21)
-    path.quadTo(709.2, 25, 701.3, 29.8)
-    path.close()
-    path.moveTo(701.3, 28.5)
-    path.quadTo(707.3, 24.9, 705.7, 21.8)
-    path.quadTo(703.9, 19.5, 701.3, 22.9)
-    path.quadTo(698.7, 19.5, 697, 21.8)
-    path.quadTo(695.4, 24.9, 701.3, 28.5)
-    path.close()
-    path.moveTo(291.3, 77.8)
-    path.quadTo(284.3, 73.5, 286.2, 69.9)
-    path.quadTo(288.3, 67.2, 291.3, 71.1)
-    path.quadTo(294.3, 67.2, 296.4, 69.9)
-    path.quadTo(298.3, 73.5, 291.3, 77.8)
-    path.close()
-    path.moveTo(291.3, 76.7)
-    path.quadTo(296.6, 73.4, 295.2, 70.7)
-    path.quadTo(293.6, 68.6, 291.3, 71.6)
-    path.quadTo(289, 68.6, 287.4, 70.7)
-    path.quadTo(286, 73.4, 291.3, 76.7)
-    path.close()
-    return path
-}
-let vfPath054 = vfPath054Init()
-func vfPath055Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(771.8, 75.4)
-    path.quadTo(762.6, 69.7, 765.1, 65)
-    path.quadTo(767.8, 61.5, 771.8, 66.6)
-    path.quadTo(775.8, 61.5, 778.4, 65)
-    path.quadTo(781, 69.7, 771.8, 75.4)
-    path.close()
-    path.moveTo(771.8, 73.9)
-    path.quadTo(778.8, 69.6, 776.8, 66)
-    path.quadTo(774.8, 63.3, 771.8, 67.2)
-    path.quadTo(768.8, 63.3, 766.7, 66)
-    path.quadTo(764.8, 69.6, 771.8, 73.9)
-    path.close()
-    path.moveTo(387.1, 100.5)
-    path.quadTo(381.6, 97.1, 383.1, 94.3)
-    path.quadTo(384.7, 92.1, 387.1, 95.2)
-    path.quadTo(389.5, 92.1, 391.1, 94.3)
-    path.quadTo(392.6, 97.1, 387.1, 100.5)
-    path.close()
-    path.moveTo(387.1, 99.6)
-    path.quadTo(391.3, 97, 390.2, 94.9)
-    path.quadTo(388.9, 93.2, 387.1, 95.6)
-    path.quadTo(385.3, 93.2, 384.1, 94.9)
-    path.quadTo(382.9, 97, 387.1, 99.6)
-    path.close()
-    path.moveTo(524.6, 188.3)
-    path.quadTo(514.7, 182.3, 517.4, 177.2)
-    path.quadTo(520.3, 173.4, 524.6, 178.9)
-    path.quadTo(528.9, 173.4, 531.7, 177.2)
-    path.quadTo(534.4, 182.3, 524.6, 188.3)
-    path.close()
-    path.moveTo(524.6, 186.7)
-    path.quadTo(532.1, 182.1, 530, 178.2)
-    path.quadTo(527.8, 175.3, 524.6, 179.6)
-    path.quadTo(521.3, 175.3, 519.1, 178.2)
-    path.quadTo(517.1, 182.1, 524.6, 186.7)
-    path.close()
-    path.moveTo(96.4, 397.5)
-    path.quadTo(86.9, 391.6, 89.5, 386.7)
-    path.quadTo(92.3, 383.1, 96.4, 388.4)
-    path.quadTo(100.5, 383.1, 103.3, 386.7)
-    path.quadTo(105.9, 391.6, 96.4, 397.5)
-    path.close()
-    path.moveTo(96.4, 395.9)
-    path.quadTo(103.6, 391.5, 101.6, 387.8)
-    path.quadTo(99.5, 385, 96.4, 389.1)
-    path.quadTo(93.3, 385, 91.2, 387.8)
-    path.quadTo(89.2, 391.5, 96.4, 395.9)
-    path.close()
-    path.moveTo(40.1, 428.2)
-    path.quadTo(35.4, 425.3, 36.7, 422.9)
-    path.quadTo(38, 421.1, 40.1, 423.7)
-    path.quadTo(42.1, 421.1, 43.5, 422.9)
-    path.quadTo(44.8, 425.3, 40.1, 428.2)
-    path.close()
-    path.moveTo(40.1, 427.4)
-    path.quadTo(43.6, 425.3, 42.7, 423.4)
-    path.quadTo(41.6, 422, 40.1, 424)
-    path.quadTo(38.5, 422, 37.5, 423.4)
-    path.quadTo(36.5, 425.3, 40.1, 427.4)
-    path.close()
-    path.moveTo(484.2, 200.9)
-    path.quadTo(479.4, 197.9, 480.8, 195.5)
-    path.quadTo(482.1, 193.6, 484.2, 196.3)
-    path.quadTo(486.3, 193.6, 487.7, 195.5)
-    path.quadTo(489, 197.9, 484.2, 200.9)
-    path.close()
-    path.moveTo(484.2, 200.1)
-    path.quadTo(487.9, 197.9, 486.9, 196)
-    path.quadTo(485.8, 194.6, 484.2, 196.6)
-    path.quadTo(482.6, 194.6, 481.6, 196)
-    path.quadTo(480.6, 197.9, 484.2, 200.1)
-    path.close()
-    path.moveTo(224.3, 36)
-    path.quadTo(216, 30.9, 218.3, 26.6)
-    path.quadTo(220.7, 23.4, 224.3, 28.1)
-    path.quadTo(227.9, 23.4, 230.3, 26.6)
-    path.quadTo(232.6, 30.9, 224.3, 36)
-    path.close()
-    path.moveTo(224.3, 34.6)
-    path.quadTo(230.6, 30.7, 228.9, 27.5)
-    path.quadTo(227.1, 25, 224.3, 28.6)
-    path.quadTo(221.5, 25, 219.7, 27.5)
-    path.quadTo(218, 30.7, 224.3, 34.6)
-    path.close()
-    path.moveTo(273.9, 293.6)
-    path.quadTo(266.6, 289.1, 268.6, 285.4)
-    path.quadTo(270.8, 282.6, 273.9, 286.7)
-    path.quadTo(277.1, 282.6, 279.2, 285.4)
-    path.quadTo(281.2, 289.1, 273.9, 293.6)
-    path.close()
-    path.moveTo(273.9, 292.4)
-    path.quadTo(279.5, 289, 278, 286.2)
-    path.quadTo(276.4, 284, 273.9, 287.2)
-    path.quadTo(271.5, 284, 269.9, 286.2)
-    path.quadTo(268.4, 289, 273.9, 292.4)
-    path.close()
-    path.moveTo(701, 30.4)
-    path.quadTo(693.2, 25.6, 695.3, 21.5)
-    path.quadTo(697.6, 18.5, 701, 22.9)
-    path.quadTo(704.4, 18.5, 706.7, 21.5)
-    path.quadTo(708.9, 25.6, 701, 30.4)
-    path.close()
-    path.moveTo(701, 29.1)
-    path.quadTo(707, 25.4, 705.3, 22.4)
-    path.quadTo(703.6, 20.1, 701, 23.4)
-    path.quadTo(698.4, 20.1, 696.7, 22.4)
-    path.quadTo(695, 25.4, 701, 29.1)
-    path.close()
-    path.moveTo(291.9, 78)
-    path.quadTo(284.9, 73.7, 286.8, 70.1)
-    path.quadTo(288.8, 67.4, 291.9, 71.3)
-    path.quadTo(294.9, 67.4, 296.9, 70.1)
-    path.quadTo(298.9, 73.7, 291.9, 78)
-    path.close()
-    path.moveTo(291.9, 76.9)
-    path.quadTo(297.2, 73.6, 295.7, 70.9)
-    path.quadTo(294.2, 68.8, 291.9, 71.8)
-    path.quadTo(289.5, 68.8, 288, 70.9)
-    path.quadTo(286.5, 73.6, 291.9, 76.9)
-    path.close()
-    return path
-}
-let vfPath055 = vfPath055Init()
-func vfPath056Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(771.5, 74.9)
-    path.quadTo(762.3, 69.3, 764.8, 64.6)
-    path.quadTo(767.5, 61, 771.5, 66.2)
-    path.quadTo(775.5, 61, 778.1, 64.6)
-    path.quadTo(780.7, 69.3, 771.5, 74.9)
-    path.close()
-    path.moveTo(771.5, 73.5)
-    path.quadTo(778.5, 69.2, 776.6, 65.6)
-    path.quadTo(774.5, 62.9, 771.5, 66.8)
-    path.quadTo(768.5, 62.9, 766.4, 65.6)
-    path.quadTo(764.5, 69.2, 771.5, 73.5)
-    path.close()
-    path.moveTo(388, 100.6)
-    path.quadTo(382.5, 97.2, 384, 94.4)
-    path.quadTo(385.6, 92.2, 388, 95.4)
-    path.quadTo(390.5, 92.2, 392.1, 94.4)
-    path.quadTo(393.6, 97.2, 388, 100.6)
-    path.close()
-    path.moveTo(388, 99.7)
-    path.quadTo(392.3, 97.2, 391.1, 95)
-    path.quadTo(389.9, 93.4, 388, 95.7)
-    path.quadTo(386.2, 93.4, 385, 95)
-    path.quadTo(383.8, 97.2, 388, 99.7)
-    path.close()
-    path.moveTo(524.8, 189.4)
-    path.quadTo(515, 183.4, 517.7, 178.3)
-    path.quadTo(520.5, 174.5, 524.8, 180)
-    path.quadTo(529.1, 174.5, 532, 178.3)
-    path.quadTo(534.7, 183.4, 524.8, 189.4)
-    path.close()
-    path.moveTo(524.8, 187.8)
-    path.quadTo(532.3, 183.2, 530.3, 179.4)
-    path.quadTo(528.1, 176.5, 524.8, 180.7)
-    path.quadTo(521.6, 176.5, 519.4, 179.4)
-    path.quadTo(517.3, 183.2, 524.8, 187.8)
-    path.close()
-    path.moveTo(96.6, 396.3)
-    path.quadTo(87.1, 390.5, 89.7, 385.6)
-    path.quadTo(92.5, 381.9, 96.6, 387.3)
-    path.quadTo(100.7, 381.9, 103.5, 385.6)
-    path.quadTo(106.1, 390.5, 96.6, 396.3)
-    path.close()
-    path.moveTo(96.6, 394.8)
-    path.quadTo(103.8, 390.4, 101.8, 386.6)
-    path.quadTo(99.7, 383.8, 96.6, 387.9)
-    path.quadTo(93.5, 383.8, 91.4, 386.6)
-    path.quadTo(89.4, 390.4, 96.6, 394.8)
-    path.close()
-    path.moveTo(40.6, 427.9)
-    path.quadTo(35.7, 424.9, 37, 422.4)
-    path.quadTo(38.5, 420.5, 40.6, 423.3)
-    path.quadTo(42.7, 420.5, 44.2, 422.4)
-    path.quadTo(45.5, 424.9, 40.6, 427.9)
-    path.close()
-    path.moveTo(40.6, 427.1)
-    path.quadTo(44.3, 424.8, 43.3, 422.9)
-    path.quadTo(42.2, 421.5, 40.6, 423.6)
-    path.quadTo(39, 421.5, 37.9, 422.9)
-    path.quadTo(36.9, 424.8, 40.6, 427.1)
-    path.close()
-    path.moveTo(484.4, 202.3)
-    path.quadTo(479.6, 199.4, 480.9, 196.9)
-    path.quadTo(482.3, 195.1, 484.4, 197.8)
-    path.quadTo(486.5, 195.1, 487.9, 196.9)
-    path.quadTo(489.2, 199.4, 484.4, 202.3)
-    path.close()
-    path.moveTo(484.4, 201.5)
-    path.quadTo(488, 199.3, 487, 197.4)
-    path.quadTo(486, 196, 484.4, 198.1)
-    path.quadTo(482.8, 196, 481.8, 197.4)
-    path.quadTo(480.8, 199.3, 484.4, 201.5)
-    path.close()
-    path.moveTo(223.3, 36.6)
-    path.quadTo(214.9, 31.5, 217.2, 27.2)
-    path.quadTo(219.6, 24, 223.3, 28.7)
-    path.quadTo(226.9, 24, 229.3, 27.2)
-    path.quadTo(231.6, 31.5, 223.3, 36.6)
-    path.close()
-    path.moveTo(223.3, 35.2)
-    path.quadTo(229.6, 31.4, 227.8, 28.1)
-    path.quadTo(226, 25.6, 223.3, 29.2)
-    path.quadTo(220.5, 25.6, 218.7, 28.1)
-    path.quadTo(216.9, 31.4, 223.3, 35.2)
-    path.close()
-    path.moveTo(273.6, 294.1)
-    path.quadTo(266.3, 289.7, 268.3, 285.9)
-    path.quadTo(270.4, 283.1, 273.6, 287.2)
-    path.quadTo(276.8, 283.1, 278.9, 285.9)
-    path.quadTo(280.9, 289.7, 273.6, 294.1)
-    path.close()
-    path.moveTo(273.6, 293)
-    path.quadTo(279.1, 289.6, 277.6, 286.7)
-    path.quadTo(276, 284.5, 273.6, 287.7)
-    path.quadTo(271.2, 284.5, 269.6, 286.7)
-    path.quadTo(268, 289.6, 273.6, 293)
-    path.close()
-    path.moveTo(700.8, 31)
-    path.quadTo(692.9, 26.2, 695.1, 22.2)
-    path.quadTo(697.4, 19.1, 700.8, 23.6)
-    path.quadTo(704.2, 19.1, 706.5, 22.2)
-    path.quadTo(708.6, 26.2, 700.8, 31)
-    path.close()
-    path.moveTo(700.8, 29.8)
-    path.quadTo(706.8, 26.1, 705.1, 23)
-    path.quadTo(703.4, 20.7, 700.8, 24.1)
-    path.quadTo(698.2, 20.7, 696.5, 23)
-    path.quadTo(694.8, 26.1, 700.8, 29.8)
-    path.close()
-    path.moveTo(292.4, 78)
-    path.quadTo(285.5, 73.7, 287.4, 70.1)
-    path.quadTo(289.4, 67.4, 292.4, 71.3)
-    path.quadTo(295.5, 67.4, 297.5, 70.1)
-    path.quadTo(299.4, 73.7, 292.4, 78)
-    path.close()
-    path.moveTo(292.4, 76.8)
-    path.quadTo(297.8, 73.6, 296.3, 70.8)
-    path.quadTo(294.8, 68.8, 292.4, 71.8)
-    path.quadTo(290.1, 68.8, 288.6, 70.8)
-    path.quadTo(287.1, 73.6, 292.4, 76.8)
-    path.close()
-    return path
-}
-let vfPath056 = vfPath056Init()
-func vfPath057Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(771.1, 74.6)
-    path.quadTo(762, 69, 764.5, 64.3)
-    path.quadTo(767.1, 60.7, 771.1, 65.9)
-    path.quadTo(775.1, 60.7, 777.8, 64.3)
-    path.quadTo(780.3, 69, 771.1, 74.6)
-    path.close()
-    path.moveTo(771.1, 73.2)
-    path.quadTo(778.1, 68.9, 776.2, 65.3)
-    path.quadTo(774.2, 62.6, 771.1, 66.5)
-    path.quadTo(768.1, 62.6, 766.1, 65.3)
-    path.quadTo(764.2, 68.9, 771.1, 73.2)
-    path.close()
-    path.moveTo(389, 100.4)
-    path.quadTo(383.4, 97, 385, 94.2)
-    path.quadTo(386.6, 92, 389, 95.2)
-    path.quadTo(391.4, 92, 393, 94.2)
-    path.quadTo(394.5, 97, 389, 100.4)
-    path.close()
-    path.moveTo(389, 99.5)
-    path.quadTo(393.2, 96.9, 392, 94.8)
-    path.quadTo(390.8, 93.1, 389, 95.5)
-    path.quadTo(387.1, 93.1, 385.9, 94.8)
-    path.quadTo(384.8, 96.9, 389, 99.5)
-    path.close()
-    path.moveTo(525.3, 190.4)
-    path.quadTo(515.4, 184.4, 518.1, 179.3)
-    path.quadTo(521, 175.5, 525.3, 181)
-    path.quadTo(529.6, 175.5, 532.4, 179.3)
-    path.quadTo(535.1, 184.4, 525.3, 190.4)
-    path.close()
-    path.moveTo(525.3, 188.8)
-    path.quadTo(532.8, 184.2, 530.7, 180.4)
-    path.quadTo(528.5, 177.5, 525.3, 181.7)
-    path.quadTo(522, 177.5, 519.8, 180.4)
-    path.quadTo(517.8, 184.2, 525.3, 188.8)
-    path.close()
-    path.moveTo(96.6, 395.1)
-    path.quadTo(87.1, 389.3, 89.7, 384.4)
-    path.quadTo(92.4, 380.7, 96.6, 386.1)
-    path.quadTo(100.7, 380.7, 103.5, 384.4)
-    path.quadTo(106.1, 389.3, 96.6, 395.1)
-    path.close()
-    path.moveTo(96.6, 393.6)
-    path.quadTo(103.8, 389.2, 101.8, 385.4)
-    path.quadTo(99.7, 382.6, 96.6, 386.7)
-    path.quadTo(93.4, 382.6, 91.3, 385.4)
-    path.quadTo(89.3, 389.2, 96.6, 393.6)
-    path.close()
-    path.moveTo(41, 427.6)
-    path.quadTo(35.8, 424.4, 37.2, 421.7)
-    path.quadTo(38.7, 419.7, 41, 422.6)
-    path.quadTo(43.3, 419.7, 44.8, 421.7)
-    path.quadTo(46.2, 424.4, 41, 427.6)
-    path.close()
-    path.moveTo(41, 426.7)
-    path.quadTo(45, 424.3, 43.9, 422.2)
-    path.quadTo(42.7, 420.7, 41, 422.9)
-    path.quadTo(39.3, 420.7, 38.1, 422.2)
-    path.quadTo(37.1, 424.3, 41, 426.7)
-    path.close()
-    path.moveTo(484.8, 203.6)
-    path.quadTo(480.1, 200.7, 481.4, 198.2)
-    path.quadTo(482.8, 196.4, 484.8, 199.1)
-    path.quadTo(486.9, 196.4, 488.3, 198.2)
-    path.quadTo(489.6, 200.7, 484.8, 203.6)
-    path.close()
-    path.moveTo(484.8, 202.9)
-    path.quadTo(488.5, 200.6, 487.5, 198.8)
-    path.quadTo(486.4, 197.3, 484.8, 199.4)
-    path.quadTo(483.3, 197.3, 482.2, 198.8)
-    path.quadTo(481.2, 200.6, 484.8, 202.9)
-    path.close()
-    path.moveTo(222.4, 37.5)
-    path.quadTo(214, 32.4, 216.3, 28.1)
-    path.quadTo(218.7, 24.9, 222.4, 29.6)
-    path.quadTo(226, 24.9, 228.4, 28.1)
-    path.quadTo(230.7, 32.4, 222.4, 37.5)
-    path.close()
-    path.moveTo(222.4, 36.2)
-    path.quadTo(228.7, 32.3, 227, 29)
-    path.quadTo(225.1, 26.6, 222.4, 30.2)
-    path.quadTo(219.6, 26.6, 217.8, 29)
-    path.quadTo(216, 32.3, 222.4, 36.2)
-    path.close()
-    path.moveTo(273.3, 294.8)
-    path.quadTo(266.1, 290.3, 268.1, 286.5)
-    path.quadTo(270.2, 283.7, 273.3, 287.8)
-    path.quadTo(276.5, 283.7, 278.6, 286.5)
-    path.quadTo(280.6, 290.3, 273.3, 294.8)
-    path.close()
-    path.moveTo(273.3, 293.6)
-    path.quadTo(278.9, 290.2, 277.4, 287.3)
-    path.quadTo(275.8, 285.2, 273.3, 288.3)
-    path.quadTo(270.9, 285.2, 269.3, 287.3)
-    path.quadTo(267.8, 290.2, 273.3, 293.6)
-    path.close()
-    path.moveTo(700.7, 31.7)
-    path.quadTo(692.9, 26.9, 695, 22.9)
-    path.quadTo(697.3, 19.8, 700.7, 24.3)
-    path.quadTo(704.1, 19.8, 706.4, 22.9)
-    path.quadTo(708.6, 26.9, 700.7, 31.7)
-    path.close()
-    path.moveTo(700.7, 30.5)
-    path.quadTo(706.7, 26.8, 705, 23.7)
-    path.quadTo(703.3, 21.4, 700.7, 24.8)
-    path.quadTo(698.1, 21.4, 696.4, 23.7)
-    path.quadTo(694.7, 26.8, 700.7, 30.5)
-    path.close()
-    path.moveTo(293, 77.8)
-    path.quadTo(286, 73.5, 287.9, 69.9)
-    path.quadTo(290, 67.2, 293, 71.1)
-    path.quadTo(296, 67.2, 298.1, 69.9)
-    path.quadTo(300, 73.5, 293, 77.8)
-    path.close()
-    path.moveTo(293, 76.6)
-    path.quadTo(298.3, 73.4, 296.9, 70.6)
-    path.quadTo(295.3, 68.6, 293, 71.6)
-    path.quadTo(290.7, 68.6, 289.1, 70.6)
-    path.quadTo(287.7, 73.4, 293, 76.6)
-    path.close()
-    return path
-}
-let vfPath057 = vfPath057Init()
-func vfPath058Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(770.7, 74.5)
-    path.quadTo(761.5, 68.9, 764.1, 64.1)
-    path.quadTo(766.7, 60.6, 770.7, 65.8)
-    path.quadTo(774.7, 60.6, 777.4, 64.1)
-    path.quadTo(779.9, 68.9, 770.7, 74.5)
-    path.close()
-    path.moveTo(770.7, 73)
-    path.quadTo(777.7, 68.7, 775.8, 65.1)
-    path.quadTo(773.8, 62.4, 770.7, 66.4)
-    path.quadTo(767.7, 62.4, 765.7, 65.1)
-    path.quadTo(763.7, 68.7, 770.7, 73)
-    path.close()
-    path.moveTo(389.8, 99.9)
-    path.quadTo(384.3, 96.5, 385.8, 93.7)
-    path.quadTo(387.4, 91.5, 389.8, 94.6)
-    path.quadTo(392.2, 91.5, 393.9, 93.7)
-    path.quadTo(395.4, 96.5, 389.8, 99.9)
-    path.close()
-    path.moveTo(389.8, 99)
-    path.quadTo(394, 96.4, 392.9, 94.3)
-    path.quadTo(391.7, 92.6, 389.8, 95)
-    path.quadTo(388, 92.6, 386.8, 94.3)
-    path.quadTo(385.6, 96.4, 389.8, 99)
-    path.close()
-    path.moveTo(525.9, 191.2)
-    path.quadTo(516.1, 185.2, 518.8, 180.1)
-    path.quadTo(521.6, 176.3, 525.9, 181.8)
-    path.quadTo(530.2, 176.3, 533.1, 180.1)
-    path.quadTo(535.8, 185.2, 525.9, 191.2)
-    path.close()
-    path.moveTo(525.9, 189.6)
-    path.quadTo(533.4, 185, 531.4, 181.2)
-    path.quadTo(529.2, 178.3, 525.9, 182.5)
-    path.quadTo(522.7, 178.3, 520.5, 181.2)
-    path.quadTo(518.4, 185, 525.9, 189.6)
-    path.close()
-    path.moveTo(96.3, 394)
-    path.quadTo(86.8, 388.2, 89.4, 383.3)
-    path.quadTo(92.2, 379.6, 96.3, 385)
-    path.quadTo(100.4, 379.6, 103.2, 383.3)
-    path.quadTo(105.8, 388.2, 96.3, 394)
-    path.close()
-    path.moveTo(96.3, 392.5)
-    path.quadTo(103.5, 388, 101.5, 384.3)
-    path.quadTo(99.4, 381.5, 96.3, 385.6)
-    path.quadTo(93.2, 381.5, 91.1, 384.3)
-    path.quadTo(89.1, 388, 96.3, 392.5)
-    path.close()
-    path.moveTo(41.3, 427.1)
-    path.quadTo(35.7, 423.7, 37.3, 420.8)
-    path.quadTo(38.9, 418.7, 41.3, 421.8)
-    path.quadTo(43.7, 418.7, 45.3, 420.8)
-    path.quadTo(46.9, 423.7, 41.3, 427.1)
-    path.close()
-    path.moveTo(41.3, 426.2)
-    path.quadTo(45.5, 423.6, 44.4, 421.4)
-    path.quadTo(43.1, 419.8, 41.3, 422.2)
-    path.quadTo(39.5, 419.8, 38.2, 421.4)
-    path.quadTo(37.1, 423.6, 41.3, 426.2)
-    path.close()
-    path.moveTo(485.5, 204.8)
-    path.quadTo(480.7, 201.8, 482.1, 199.4)
-    path.quadTo(483.4, 197.5, 485.5, 200.2)
-    path.quadTo(487.6, 197.5, 489, 199.4)
-    path.quadTo(490.3, 201.8, 485.5, 204.8)
-    path.close()
-    path.moveTo(485.5, 204)
-    path.quadTo(489.2, 201.8, 488.2, 199.9)
-    path.quadTo(487.1, 198.5, 485.5, 200.5)
-    path.quadTo(483.9, 198.5, 482.9, 199.9)
-    path.quadTo(481.9, 201.8, 485.5, 204)
-    path.close()
-    path.moveTo(221.7, 38.7)
-    path.quadTo(213.4, 33.6, 215.7, 29.4)
-    path.quadTo(218.1, 26.1, 221.7, 30.8)
-    path.quadTo(225.3, 26.1, 227.7, 29.4)
-    path.quadTo(230, 33.6, 221.7, 38.7)
-    path.close()
-    path.moveTo(221.7, 37.4)
-    path.quadTo(228, 33.5, 226.3, 30.3)
-    path.quadTo(224.4, 27.8, 221.7, 31.4)
-    path.quadTo(218.9, 27.8, 217.1, 30.3)
-    path.quadTo(215.4, 33.5, 221.7, 37.4)
-    path.close()
-    path.moveTo(273.2, 295.5)
-    path.quadTo(265.9, 291, 267.9, 287.2)
-    path.quadTo(270.1, 284.4, 273.2, 288.5)
-    path.quadTo(276.4, 284.4, 278.5, 287.2)
-    path.quadTo(280.5, 291, 273.2, 295.5)
-    path.close()
-    path.moveTo(273.2, 294.3)
-    path.quadTo(278.8, 290.9, 277.3, 288)
-    path.quadTo(275.6, 285.9, 273.2, 289)
-    path.quadTo(270.8, 285.9, 269.2, 288)
-    path.quadTo(267.7, 290.9, 273.2, 294.3)
-    path.close()
-    path.moveTo(700.8, 32.5)
-    path.quadTo(692.9, 27.6, 695.1, 23.6)
-    path.quadTo(697.3, 20.6, 700.8, 25)
-    path.quadTo(704.2, 20.6, 706.5, 23.6)
-    path.quadTo(708.6, 27.6, 700.8, 32.5)
-    path.close()
-    path.moveTo(700.8, 31.2)
-    path.quadTo(706.7, 27.5, 705.1, 24.4)
-    path.quadTo(703.4, 22.1, 700.8, 25.5)
-    path.quadTo(698.2, 22.1, 696.4, 24.4)
-    path.quadTo(694.8, 27.5, 700.8, 31.2)
-    path.close()
-    path.moveTo(293.5, 77.4)
-    path.quadTo(286.5, 73.1, 288.4, 69.5)
-    path.quadTo(290.5, 66.8, 293.5, 70.7)
-    path.quadTo(296.5, 66.8, 298.6, 69.5)
-    path.quadTo(300.5, 73.1, 293.5, 77.4)
-    path.close()
-    path.moveTo(293.5, 76.3)
-    path.quadTo(298.8, 73, 297.4, 70.3)
-    path.quadTo(295.8, 68.2, 293.5, 71.2)
-    path.quadTo(291.2, 68.2, 289.6, 70.3)
-    path.quadTo(288.2, 73, 293.5, 76.3)
-    path.close()
-    return path
-}
-let vfPath058 = vfPath058Init()
-func vfPath059Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(770.3, 74.5)
-    path.quadTo(761.1, 68.8, 763.6, 64.1)
-    path.quadTo(766.3, 60.6, 770.3, 65.7)
-    path.quadTo(774.3, 60.6, 776.9, 64.1)
-    path.quadTo(779.5, 68.8, 770.3, 74.5)
-    path.close()
-    path.moveTo(770.3, 73)
-    path.quadTo(777.3, 68.7, 775.3, 65.1)
-    path.quadTo(773.3, 62.4, 770.3, 66.3)
-    path.quadTo(767.3, 62.4, 765.2, 65.1)
-    path.quadTo(763.3, 68.7, 770.3, 73)
-    path.close()
-    path.moveTo(390.6, 99.1)
-    path.quadTo(385, 95.7, 386.6, 92.9)
-    path.quadTo(388.2, 90.7, 390.6, 93.8)
-    path.quadTo(393, 90.7, 394.6, 92.9)
-    path.quadTo(396.1, 95.7, 390.6, 99.1)
-    path.close()
-    path.moveTo(390.6, 98.2)
-    path.quadTo(394.8, 95.6, 393.6, 93.5)
-    path.quadTo(392.4, 91.8, 390.6, 94.2)
-    path.quadTo(388.7, 91.8, 387.5, 93.5)
-    path.quadTo(386.4, 95.6, 390.6, 98.2)
-    path.close()
-    path.moveTo(526.7, 191.8)
-    path.quadTo(516.8, 185.7, 519.5, 180.7)
-    path.quadTo(522.4, 176.8, 526.7, 182.4)
-    path.quadTo(531, 176.8, 533.8, 180.7)
-    path.quadTo(536.5, 185.7, 526.7, 191.8)
-    path.close()
-    path.moveTo(526.7, 190.2)
-    path.quadTo(534.2, 185.6, 532.1, 181.7)
-    path.quadTo(530, 178.8, 526.7, 183.1)
-    path.quadTo(523.4, 178.8, 521.3, 181.7)
-    path.quadTo(519.2, 185.6, 526.7, 190.2)
-    path.close()
-    path.moveTo(95.8, 393)
-    path.quadTo(86.3, 387.2, 88.9, 382.3)
-    path.quadTo(91.7, 378.6, 95.8, 384)
-    path.quadTo(100, 378.6, 102.7, 382.3)
-    path.quadTo(105.3, 387.2, 95.8, 393)
-    path.close()
-    path.moveTo(95.8, 391.5)
-    path.quadTo(103.1, 387.1, 101.1, 383.3)
-    path.quadTo(99, 380.5, 95.8, 384.6)
-    path.quadTo(92.7, 380.5, 90.6, 383.3)
-    path.quadTo(88.6, 387.1, 95.8, 391.5)
-    path.close()
-    path.moveTo(41.4, 426.6)
-    path.quadTo(35.5, 422.9, 37.1, 419.9)
-    path.quadTo(38.8, 417.5, 41.4, 420.9)
-    path.quadTo(44, 417.5, 45.8, 419.9)
-    path.quadTo(47.4, 422.9, 41.4, 426.6)
-    path.close()
-    path.moveTo(41.4, 425.6)
-    path.quadTo(46, 422.8, 44.7, 420.5)
-    path.quadTo(43.4, 418.7, 41.4, 421.3)
-    path.quadTo(39.5, 418.7, 38.1, 420.5)
-    path.quadTo(36.9, 422.8, 41.4, 425.6)
-    path.close()
-    path.moveTo(486.4, 205.6)
-    path.quadTo(481.6, 202.7, 482.9, 200.2)
-    path.quadTo(484.3, 198.4, 486.4, 201.1)
-    path.quadTo(488.5, 198.4, 489.9, 200.2)
-    path.quadTo(491.2, 202.7, 486.4, 205.6)
-    path.close()
-    path.moveTo(486.4, 204.9)
-    path.quadTo(490, 202.6, 489, 200.8)
-    path.quadTo(488, 199.3, 486.4, 201.4)
-    path.quadTo(484.8, 199.3, 483.8, 200.8)
-    path.quadTo(482.8, 202.6, 486.4, 204.9)
-    path.close()
-    path.moveTo(221.3, 40.2)
-    path.quadTo(213, 35.1, 215.2, 30.8)
-    path.quadTo(217.7, 27.5, 221.3, 32.2)
-    path.quadTo(224.9, 27.5, 227.3, 30.8)
-    path.quadTo(229.6, 35.1, 221.3, 40.2)
-    path.close()
-    path.moveTo(221.3, 38.8)
-    path.quadTo(227.6, 34.9, 225.9, 31.7)
-    path.quadTo(224, 29.2, 221.3, 32.8)
-    path.quadTo(218.5, 29.2, 216.7, 31.7)
-    path.quadTo(215, 34.9, 221.3, 38.8)
-    path.close()
-    path.moveTo(273.3, 296.2)
-    path.quadTo(266, 291.7, 268, 287.9)
-    path.quadTo(270.1, 285.1, 273.3, 289.2)
-    path.quadTo(276.4, 285.1, 278.6, 287.9)
-    path.quadTo(280.6, 291.7, 273.3, 296.2)
-    path.close()
-    path.moveTo(273.3, 295)
-    path.quadTo(278.8, 291.6, 277.3, 288.7)
-    path.quadTo(275.7, 286.6, 273.3, 289.7)
-    path.quadTo(270.8, 286.6, 269.2, 288.7)
-    path.quadTo(267.7, 291.6, 273.3, 295)
-    path.close()
-    path.moveTo(701, 33.1)
-    path.quadTo(693.1, 28.3, 695.3, 24.3)
-    path.quadTo(697.5, 21.2, 701, 25.7)
-    path.quadTo(704.4, 21.2, 706.7, 24.3)
-    path.quadTo(708.8, 28.3, 701, 33.1)
-    path.close()
-    path.moveTo(701, 31.9)
-    path.quadTo(706.9, 28.2, 705.3, 25.1)
-    path.quadTo(703.6, 22.8, 701, 26.2)
-    path.quadTo(698.4, 22.8, 696.6, 25.1)
-    path.quadTo(695, 28.2, 701, 31.9)
-    path.close()
-    path.moveTo(293.9, 76.8)
-    path.quadTo(286.9, 72.6, 288.8, 68.9)
-    path.quadTo(290.9, 66.2, 293.9, 70.2)
-    path.quadTo(297, 66.2, 299, 68.9)
-    path.quadTo(300.9, 72.6, 293.9, 76.8)
-    path.close()
-    path.moveTo(293.9, 75.7)
-    path.quadTo(299.2, 72.4, 297.8, 69.7)
-    path.quadTo(296.2, 67.6, 293.9, 70.6)
-    path.quadTo(291.6, 67.6, 290.1, 69.7)
-    path.quadTo(288.6, 72.4, 293.9, 75.7)
-    path.close()
-    return path
-}
-let vfPath059 = vfPath059Init()
-func vfPath060Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(769.9, 74.6)
-    path.quadTo(760.7, 69, 763.2, 64.2)
-    path.quadTo(765.9, 60.7, 769.9, 65.9)
-    path.quadTo(773.9, 60.7, 776.5, 64.2)
-    path.quadTo(779, 69, 769.9, 74.6)
-    path.close()
-    path.moveTo(769.9, 73.1)
-    path.quadTo(776.8, 68.8, 774.9, 65.2)
-    path.quadTo(772.9, 62.5, 769.9, 66.5)
-    path.quadTo(766.8, 62.5, 764.8, 65.2)
-    path.quadTo(762.9, 68.8, 769.9, 73.1)
-    path.close()
-    path.moveTo(391.1, 98.1)
-    path.quadTo(385.6, 94.7, 387.1, 91.8)
-    path.quadTo(388.7, 89.7, 391.1, 92.8)
-    path.quadTo(393.5, 89.7, 395.1, 91.8)
-    path.quadTo(396.7, 94.7, 391.1, 98.1)
-    path.close()
-    path.moveTo(391.1, 97.2)
-    path.quadTo(395.3, 94.6, 394.2, 92.4)
-    path.quadTo(393, 90.8, 391.1, 93.2)
-    path.quadTo(389.3, 90.8, 388.1, 92.4)
-    path.quadTo(386.9, 94.6, 391.1, 97.2)
-    path.close()
-    path.moveTo(527.5, 192)
-    path.quadTo(517.7, 186, 520.4, 180.9)
-    path.quadTo(523.3, 177.1, 527.5, 182.7)
-    path.quadTo(531.8, 177.1, 534.7, 180.9)
-    path.quadTo(537.4, 186, 527.5, 192)
-    path.close()
-    path.moveTo(527.5, 190.4)
-    path.quadTo(535, 185.9, 533, 182)
-    path.quadTo(530.8, 179.1, 527.5, 183.3)
-    path.quadTo(524.3, 179.1, 522.1, 182)
-    path.quadTo(520.1, 185.9, 527.5, 190.4)
-    path.close()
-    path.moveTo(95.2, 392.2)
-    path.quadTo(85.7, 386.4, 88.3, 381.5)
-    path.quadTo(91, 377.8, 95.2, 383.2)
-    path.quadTo(99.3, 377.8, 102.1, 381.5)
-    path.quadTo(104.7, 386.4, 95.2, 392.2)
-    path.close()
-    path.moveTo(95.2, 390.7)
-    path.quadTo(102.4, 386.3, 100.4, 382.5)
-    path.quadTo(98.3, 379.7, 95.2, 383.8)
-    path.quadTo(92, 379.7, 89.9, 382.5)
-    path.quadTo(88, 386.3, 95.2, 390.7)
-    path.close()
-    path.moveTo(41.4, 426.1)
-    path.quadTo(35, 422.2, 36.8, 418.9)
-    path.quadTo(38.6, 416.4, 41.4, 420)
-    path.quadTo(44.2, 416.4, 46.1, 418.9)
-    path.quadTo(47.8, 422.2, 41.4, 426.1)
-    path.close()
-    path.moveTo(41.4, 425)
-    path.quadTo(46.3, 422.1, 45, 419.6)
-    path.quadTo(43.5, 417.7, 41.4, 420.4)
-    path.quadTo(39.3, 417.7, 37.9, 419.6)
-    path.quadTo(36.6, 422.1, 41.4, 425)
-    path.close()
-    path.moveTo(487.4, 206.2)
-    path.quadTo(482.6, 203.2, 484, 200.8)
-    path.quadTo(485.3, 198.9, 487.4, 201.6)
-    path.quadTo(489.5, 198.9, 490.9, 200.8)
-    path.quadTo(492.2, 203.2, 487.4, 206.2)
-    path.close()
-    path.moveTo(487.4, 205.4)
-    path.quadTo(491.1, 203.2, 490.1, 201.3)
-    path.quadTo(489, 199.9, 487.4, 201.9)
-    path.quadTo(485.8, 199.9, 484.8, 201.3)
-    path.quadTo(483.8, 203.2, 487.4, 205.4)
-    path.close()
-    path.moveTo(221.2, 41.7)
-    path.quadTo(212.8, 36.6, 215.1, 32.3)
-    path.quadTo(217.5, 29, 221.2, 33.7)
-    path.quadTo(224.8, 29, 227.2, 32.3)
-    path.quadTo(229.5, 36.6, 221.2, 41.7)
-    path.close()
-    path.moveTo(221.2, 40.3)
-    path.quadTo(227.5, 36.4, 225.7, 33.2)
-    path.quadTo(223.9, 30.7, 221.2, 34.3)
-    path.quadTo(218.4, 30.7, 216.6, 33.2)
-    path.quadTo(214.8, 36.4, 221.2, 40.3)
-    path.close()
-    path.moveTo(273.4, 296.8)
-    path.quadTo(266.1, 292.4, 268.1, 288.6)
-    path.quadTo(270.2, 285.8, 273.4, 289.9)
-    path.quadTo(276.6, 285.8, 278.7, 288.6)
-    path.quadTo(280.7, 292.4, 273.4, 296.8)
-    path.close()
-    path.moveTo(273.4, 295.6)
-    path.quadTo(279, 292.3, 277.4, 289.4)
-    path.quadTo(275.8, 287.2, 273.4, 290.4)
-    path.quadTo(271, 287.2, 269.4, 289.4)
-    path.quadTo(267.9, 292.3, 273.4, 295.6)
-    path.close()
-    path.moveTo(701.3, 33.7)
-    path.quadTo(693.4, 28.9, 695.6, 24.8)
-    path.quadTo(697.9, 21.8, 701.3, 26.2)
-    path.quadTo(704.7, 21.8, 707, 24.8)
-    path.quadTo(709.1, 28.9, 701.3, 33.7)
-    path.close()
-    path.moveTo(701.3, 32.4)
-    path.quadTo(707.2, 28.8, 705.6, 25.7)
-    path.quadTo(703.9, 23.4, 701.3, 26.8)
-    path.quadTo(698.7, 23.4, 697, 25.7)
-    path.quadTo(695.3, 28.8, 701.3, 32.4)
-    path.close()
-    path.moveTo(294.2, 76.2)
-    path.quadTo(287.2, 71.9, 289.1, 68.3)
-    path.quadTo(291.1, 65.6, 294.2, 69.5)
-    path.quadTo(297.2, 65.6, 299.3, 68.3)
-    path.quadTo(301.2, 71.9, 294.2, 76.2)
-    path.close()
-    path.moveTo(294.2, 75)
-    path.quadTo(299.5, 71.8, 298.1, 69)
-    path.quadTo(296.5, 67, 294.2, 70)
-    path.quadTo(291.9, 67, 290.3, 69)
-    path.quadTo(288.9, 71.8, 294.2, 75)
-    path.close()
-    return path
-}
-let vfPath060 = vfPath060Init()
-func vfPath061Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(769.5, 74.9)
-    path.quadTo(760.3, 69.3, 762.8, 64.5)
-    path.quadTo(765.5, 61, 769.5, 66.1)
-    path.quadTo(773.5, 61, 776.1, 64.5)
-    path.quadTo(778.7, 69.3, 769.5, 74.9)
-    path.close()
-    path.moveTo(769.5, 73.4)
-    path.quadTo(776.5, 69.1, 774.5, 65.5)
-    path.quadTo(772.5, 62.8, 769.5, 66.8)
-    path.quadTo(766.5, 62.8, 764.4, 65.5)
-    path.quadTo(762.5, 69.1, 769.5, 73.4)
-    path.close()
-    path.moveTo(391.5, 96.9)
-    path.quadTo(385.9, 93.5, 387.4, 90.6)
-    path.quadTo(389, 88.5, 391.5, 91.6)
-    path.quadTo(393.9, 88.5, 395.5, 90.6)
-    path.quadTo(397, 93.5, 391.5, 96.9)
-    path.close()
-    path.moveTo(391.5, 96)
-    path.quadTo(395.7, 93.4, 394.5, 91.2)
-    path.quadTo(393.3, 89.6, 391.5, 92)
-    path.quadTo(389.6, 89.6, 388.4, 91.2)
-    path.quadTo(387.2, 93.4, 391.5, 96)
-    path.close()
-    path.moveTo(528.4, 192)
-    path.quadTo(518.6, 186, 521.3, 180.9)
-    path.quadTo(524.1, 177.1, 528.4, 182.6)
-    path.quadTo(532.7, 177.1, 535.6, 180.9)
-    path.quadTo(538.3, 186, 528.4, 192)
-    path.close()
-    path.moveTo(528.4, 190.4)
-    path.quadTo(535.9, 185.8, 533.9, 182)
-    path.quadTo(531.7, 179.1, 528.4, 183.3)
-    path.quadTo(525.2, 179.1, 523, 182)
-    path.quadTo(520.9, 185.8, 528.4, 190.4)
-    path.close()
-    path.moveTo(94.4, 391.7)
-    path.quadTo(84.9, 385.8, 87.5, 380.9)
-    path.quadTo(90.3, 377.3, 94.4, 382.6)
-    path.quadTo(98.5, 377.3, 101.3, 380.9)
-    path.quadTo(103.9, 385.8, 94.4, 391.7)
-    path.close()
-    path.moveTo(94.4, 390.1)
-    path.quadTo(101.6, 385.7, 99.6, 382)
-    path.quadTo(97.5, 379.2, 94.4, 383.3)
-    path.quadTo(91.3, 379.2, 89.2, 382)
-    path.quadTo(87.2, 385.7, 94.4, 390.1)
-    path.close()
-    path.moveTo(41.3, 425.6)
-    path.quadTo(34.5, 421.4, 36.3, 417.9)
-    path.quadTo(38.3, 415.3, 41.3, 419.1)
-    path.quadTo(44.2, 415.3, 46.2, 417.9)
-    path.quadTo(48, 421.4, 41.3, 425.6)
-    path.close()
-    path.moveTo(41.3, 424.5)
-    path.quadTo(46.4, 421.3, 45, 418.7)
-    path.quadTo(43.5, 416.7, 41.3, 419.6)
-    path.quadTo(39, 416.7, 37.5, 418.7)
-    path.quadTo(36.1, 421.3, 41.3, 424.5)
-    path.close()
-    path.moveTo(488.5, 206.3)
-    path.quadTo(483.7, 203.4, 485, 200.9)
-    path.quadTo(486.4, 199.1, 488.5, 201.8)
-    path.quadTo(490.6, 199.1, 492, 200.9)
-    path.quadTo(493.3, 203.4, 488.5, 206.3)
-    path.close()
-    path.moveTo(488.5, 205.5)
-    path.quadTo(492.1, 203.3, 491.1, 201.4)
-    path.quadTo(490.1, 200, 488.5, 202.1)
-    path.quadTo(486.9, 200, 485.9, 201.4)
-    path.quadTo(484.9, 203.3, 488.5, 205.5)
-    path.close()
-    path.moveTo(221.3, 43.2)
-    path.quadTo(213, 38.1, 215.3, 33.8)
-    path.quadTo(217.7, 30.5, 221.3, 35.2)
-    path.quadTo(224.9, 30.5, 227.4, 33.8)
-    path.quadTo(229.6, 38.1, 221.3, 43.2)
-    path.close()
-    path.moveTo(221.3, 41.8)
-    path.quadTo(227.6, 37.9, 225.9, 34.7)
-    path.quadTo(224.1, 32.2, 221.3, 35.8)
-    path.quadTo(218.6, 32.2, 216.7, 34.7)
-    path.quadTo(215, 37.9, 221.3, 41.8)
-    path.close()
-    path.moveTo(273.7, 297.4)
-    path.quadTo(266.4, 293, 268.4, 289.2)
-    path.quadTo(270.5, 286.4, 273.7, 290.5)
-    path.quadTo(276.9, 286.4, 279, 289.2)
-    path.quadTo(281, 293, 273.7, 297.4)
-    path.close()
-    path.moveTo(273.7, 296.2)
-    path.quadTo(279.3, 292.8, 277.7, 290)
-    path.quadTo(276.1, 287.8, 273.7, 291)
-    path.quadTo(271.3, 287.8, 269.7, 290)
-    path.quadTo(268.2, 292.8, 273.7, 296.2)
-    path.close()
-    path.moveTo(701.7, 34.2)
-    path.quadTo(693.9, 29.3, 696, 25.3)
-    path.quadTo(698.3, 22.3, 701.7, 26.7)
-    path.quadTo(705.1, 22.3, 707.4, 25.3)
-    path.quadTo(709.5, 29.3, 701.7, 34.2)
-    path.close()
-    path.moveTo(701.7, 32.9)
-    path.quadTo(707.7, 29.2, 706, 26.2)
-    path.quadTo(704.3, 23.8, 701.7, 27.2)
-    path.quadTo(699.1, 23.8, 697.4, 26.2)
-    path.quadTo(695.7, 29.2, 701.7, 32.9)
-    path.close()
-    path.moveTo(294.3, 75.4)
-    path.quadTo(287.3, 71.1, 289.3, 67.5)
-    path.quadTo(291.3, 64.8, 294.3, 68.8)
-    path.quadTo(297.4, 64.8, 299.4, 67.5)
-    path.quadTo(301.3, 71.1, 294.3, 75.4)
-    path.close()
-    path.moveTo(294.3, 74.3)
-    path.quadTo(299.7, 71, 298.2, 68.3)
-    path.quadTo(296.7, 66.2, 294.3, 69.2)
-    path.quadTo(292, 66.2, 290.5, 68.3)
-    path.quadTo(289, 71, 294.3, 74.3)
-    path.close()
-    return path
-}
-let vfPath061 = vfPath061Init()
-func vfPath062Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(769.2, 75.3)
-    path.quadTo(760, 69.6, 762.5, 64.9)
-    path.quadTo(765.2, 61.4, 769.2, 66.5)
-    path.quadTo(773.2, 61.4, 775.8, 64.9)
-    path.quadTo(778.3, 69.6, 769.2, 75.3)
-    path.close()
-    path.moveTo(769.2, 73.8)
-    path.quadTo(776.1, 69.5, 774.2, 65.9)
-    path.quadTo(772.2, 63.2, 769.2, 67.1)
-    path.quadTo(766.1, 63.2, 764.1, 65.9)
-    path.quadTo(762.2, 69.5, 769.2, 73.8)
-    path.close()
-    path.moveTo(391.5, 95.6)
-    path.quadTo(386, 92.2, 387.5, 89.4)
-    path.quadTo(389.1, 87.2, 391.5, 90.4)
-    path.quadTo(394, 87.2, 395.6, 89.4)
-    path.quadTo(397.1, 92.2, 391.5, 95.6)
-    path.close()
-    path.moveTo(391.5, 94.7)
-    path.quadTo(395.7, 92.2, 394.6, 90)
-    path.quadTo(393.4, 88.4, 391.5, 90.7)
-    path.quadTo(389.7, 88.4, 388.5, 90)
-    path.quadTo(387.3, 92.2, 391.5, 94.7)
-    path.close()
-    path.moveTo(529.3, 191.7)
-    path.quadTo(519.4, 185.6, 522.1, 180.6)
-    path.quadTo(525, 176.7, 529.3, 182.3)
-    path.quadTo(533.6, 176.7, 536.4, 180.6)
-    path.quadTo(539.1, 185.6, 529.3, 191.7)
-    path.close()
-    path.moveTo(529.3, 190.1)
-    path.quadTo(536.8, 185.5, 534.7, 181.6)
-    path.quadTo(532.5, 178.7, 529.3, 183)
-    path.quadTo(526, 178.7, 523.8, 181.6)
-    path.quadTo(521.8, 185.5, 529.3, 190.1)
-    path.close()
-    path.moveTo(93.5, 391.4)
-    path.quadTo(84, 385.6, 86.6, 380.7)
-    path.quadTo(89.4, 377, 93.5, 382.4)
-    path.quadTo(97.7, 377, 100.4, 380.7)
-    path.quadTo(103, 385.6, 93.5, 391.4)
-    path.close()
-    path.moveTo(93.5, 389.9)
-    path.quadTo(100.8, 385.4, 98.8, 381.7)
-    path.quadTo(96.7, 378.9, 93.5, 383)
-    path.quadTo(90.4, 378.9, 88.3, 381.7)
-    path.quadTo(86.3, 385.4, 93.5, 389.9)
-    path.close()
-    path.moveTo(40.9, 425.1)
-    path.quadTo(33.8, 420.8, 35.8, 417.1)
-    path.quadTo(37.8, 414.3, 40.9, 418.3)
-    path.quadTo(44.1, 414.3, 46.1, 417.1)
-    path.quadTo(48.1, 420.8, 40.9, 425.1)
-    path.close()
-    path.moveTo(40.9, 424)
-    path.quadTo(46.4, 420.7, 44.9, 417.9)
-    path.quadTo(43.3, 415.8, 40.9, 418.8)
-    path.quadTo(38.6, 415.8, 37, 417.9)
-    path.quadTo(35.5, 420.7, 40.9, 424)
-    path.close()
-    path.moveTo(489.6, 206.1)
-    path.quadTo(484.8, 203.2, 486.1, 200.7)
-    path.quadTo(487.5, 198.8, 489.6, 201.5)
-    path.quadTo(491.7, 198.8, 493.1, 200.7)
-    path.quadTo(494.4, 203.2, 489.6, 206.1)
-    path.close()
-    path.moveTo(489.6, 205.3)
-    path.quadTo(493.2, 203.1, 492.2, 201.2)
-    path.quadTo(491.2, 199.8, 489.6, 201.9)
-    path.quadTo(488, 199.8, 486.9, 201.2)
-    path.quadTo(486, 203.1, 489.6, 205.3)
-    path.close()
-    path.moveTo(221.8, 44.5)
-    path.quadTo(213.5, 39.4, 215.7, 35.2)
-    path.quadTo(218.2, 31.9, 221.8, 36.6)
-    path.quadTo(225.4, 31.9, 227.8, 35.2)
-    path.quadTo(230.1, 39.4, 221.8, 44.5)
-    path.close()
-    path.moveTo(221.8, 43.2)
-    path.quadTo(228.1, 39.3, 226.4, 36.1)
-    path.quadTo(224.5, 33.6, 221.8, 37.2)
-    path.quadTo(219, 33.6, 217.2, 36.1)
-    path.quadTo(215.5, 39.3, 221.8, 43.2)
-    path.close()
-    path.moveTo(274.1, 297.9)
-    path.quadTo(266.8, 293.4, 268.8, 289.7)
-    path.quadTo(270.9, 286.8, 274.1, 291)
-    path.quadTo(277.3, 286.8, 279.4, 289.7)
-    path.quadTo(281.4, 293.4, 274.1, 297.9)
-    path.close()
-    path.moveTo(274.1, 296.7)
-    path.quadTo(279.6, 293.3, 278.1, 290.5)
-    path.quadTo(276.5, 288.3, 274.1, 291.4)
-    path.quadTo(271.7, 288.3, 270.1, 290.5)
-    path.quadTo(268.6, 293.3, 274.1, 296.7)
-    path.close()
-    path.moveTo(702.2, 34.4)
-    path.quadTo(694.3, 29.6, 696.5, 25.6)
-    path.quadTo(698.8, 22.6, 702.2, 27)
-    path.quadTo(705.6, 22.6, 707.9, 25.6)
-    path.quadTo(710, 29.6, 702.2, 34.4)
-    path.close()
-    path.moveTo(702.2, 33.2)
-    path.quadTo(708.2, 29.5, 706.5, 26.4)
-    path.quadTo(704.8, 24.1, 702.2, 27.5)
-    path.quadTo(699.6, 24.1, 697.9, 26.4)
-    path.quadTo(696.2, 29.5, 702.2, 33.2)
-    path.close()
-    path.moveTo(294.3, 74.6)
-    path.quadTo(287.3, 70.4, 289.3, 66.8)
-    path.quadTo(291.3, 64, 294.3, 68)
-    path.quadTo(297.4, 64, 299.4, 66.8)
-    path.quadTo(301.3, 70.4, 294.3, 74.6)
-    path.close()
-    path.moveTo(294.3, 73.5)
-    path.quadTo(299.6, 70.3, 298.2, 67.5)
-    path.quadTo(296.7, 65.5, 294.3, 68.5)
-    path.quadTo(292, 65.5, 290.5, 67.5)
-    path.quadTo(289, 70.3, 294.3, 73.5)
-    path.close()
-    return path
-}
-let vfPath062 = vfPath062Init()
-func vfPath063Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(769, 75.8)
-    path.quadTo(759.8, 70.1, 762.3, 65.4)
-    path.quadTo(765, 61.9, 769, 67)
-    path.quadTo(772.9, 61.9, 775.6, 65.4)
-    path.quadTo(778.1, 70.1, 769, 75.8)
-    path.close()
-    path.moveTo(769, 74.3)
-    path.quadTo(775.9, 70, 774, 66.4)
-    path.quadTo(772, 63.7, 769, 67.6)
-    path.quadTo(765.9, 63.7, 763.9, 66.4)
-    path.quadTo(762, 70, 769, 74.3)
-    path.close()
-    path.moveTo(391.4, 94.4)
-    path.quadTo(385.9, 91, 387.4, 88.1)
-    path.quadTo(389, 86, 391.4, 89.1)
-    path.quadTo(393.8, 86, 395.4, 88.1)
-    path.quadTo(396.9, 91, 391.4, 94.4)
-    path.close()
-    path.moveTo(391.4, 93.5)
-    path.quadTo(395.6, 90.9, 394.4, 88.7)
-    path.quadTo(393.2, 87.1, 391.4, 89.5)
-    path.quadTo(389.6, 87.1, 388.3, 88.7)
-    path.quadTo(387.2, 90.9, 391.4, 93.5)
-    path.close()
-    path.moveTo(530, 191.1)
-    path.quadTo(520.2, 185, 522.9, 179.9)
-    path.quadTo(525.7, 176.1, 530, 181.7)
-    path.quadTo(534.3, 176.1, 537.2, 179.9)
-    path.quadTo(539.9, 185, 530, 191.1)
-    path.close()
-    path.moveTo(530, 189.5)
-    path.quadTo(537.5, 184.9, 535.5, 181)
-    path.quadTo(533.3, 178.1, 530, 182.3)
-    path.quadTo(526.8, 178.1, 524.6, 181)
-    path.quadTo(522.5, 184.9, 530, 189.5)
-    path.close()
-    path.moveTo(92.7, 391.5)
-    path.quadTo(83.2, 385.6, 85.8, 380.7)
-    path.quadTo(88.5, 377, 92.7, 382.4)
-    path.quadTo(96.8, 377, 99.6, 380.7)
-    path.quadTo(102.2, 385.6, 92.7, 391.5)
-    path.close()
-    path.moveTo(92.7, 389.9)
-    path.quadTo(99.9, 385.5, 97.9, 381.8)
-    path.quadTo(95.8, 379, 92.7, 383)
-    path.quadTo(89.5, 379, 87.4, 381.8)
-    path.quadTo(85.4, 385.5, 92.7, 389.9)
-    path.close()
-    path.moveTo(40.5, 424.7)
-    path.quadTo(33.2, 420.2, 35.2, 416.5)
-    path.quadTo(37.3, 413.6, 40.5, 417.8)
-    path.quadTo(43.7, 413.6, 45.8, 416.5)
-    path.quadTo(47.8, 420.2, 40.5, 424.7)
-    path.close()
-    path.moveTo(40.5, 423.5)
-    path.quadTo(46.1, 420.1, 44.5, 417.2)
-    path.quadTo(42.9, 415.1, 40.5, 418.2)
-    path.quadTo(38.1, 415.1, 36.5, 417.2)
-    path.quadTo(35, 420.1, 40.5, 423.5)
-    path.close()
-    path.moveTo(490.6, 205.5)
-    path.quadTo(485.8, 202.6, 487.1, 200.1)
-    path.quadTo(488.5, 198.3, 490.6, 201)
-    path.quadTo(492.7, 198.3, 494.1, 200.1)
-    path.quadTo(495.4, 202.6, 490.6, 205.5)
-    path.close()
-    path.moveTo(490.6, 204.7)
-    path.quadTo(494.2, 202.5, 493.2, 200.6)
-    path.quadTo(492.2, 199.2, 490.6, 201.3)
-    path.quadTo(489, 199.2, 487.9, 200.6)
-    path.quadTo(487, 202.5, 490.6, 204.7)
-    path.close()
-    path.moveTo(222.5, 45.7)
-    path.quadTo(214.2, 40.6, 216.4, 36.3)
-    path.quadTo(218.9, 33.1, 222.5, 37.8)
-    path.quadTo(226.1, 33.1, 228.5, 36.3)
-    path.quadTo(230.8, 40.6, 222.5, 45.7)
-    path.close()
-    path.moveTo(222.5, 44.4)
-    path.quadTo(228.8, 40.5, 227.1, 37.2)
-    path.quadTo(225.2, 34.8, 222.5, 38.4)
-    path.quadTo(219.7, 34.8, 217.9, 37.2)
-    path.quadTo(216.2, 40.5, 222.5, 44.4)
-    path.close()
-    path.moveTo(274.6, 298.2)
-    path.quadTo(267.3, 293.7, 269.3, 290)
-    path.quadTo(271.4, 287.2, 274.6, 291.3)
-    path.quadTo(277.8, 287.2, 279.9, 290)
-    path.quadTo(281.9, 293.7, 274.6, 298.2)
-    path.close()
-    path.moveTo(274.6, 297)
-    path.quadTo(280.1, 293.6, 278.6, 290.8)
-    path.quadTo(277, 288.6, 274.6, 291.8)
-    path.quadTo(272.2, 288.6, 270.6, 290.8)
-    path.quadTo(269, 293.6, 274.6, 297)
-    path.close()
-    path.moveTo(702.7, 34.6)
-    path.quadTo(694.9, 29.8, 697, 25.7)
-    path.quadTo(699.3, 22.7, 702.7, 27.1)
-    path.quadTo(706.1, 22.7, 708.4, 25.7)
-    path.quadTo(710.6, 29.8, 702.7, 34.6)
-    path.close()
-    path.moveTo(702.7, 33.3)
-    path.quadTo(708.7, 29.6, 707.1, 26.6)
-    path.quadTo(705.3, 24.2, 702.7, 27.6)
-    path.quadTo(700.1, 24.2, 698.4, 26.6)
-    path.quadTo(696.8, 29.6, 702.7, 33.3)
-    path.close()
-    path.moveTo(294.2, 73.9)
-    path.quadTo(287.2, 69.6, 289.1, 66)
-    path.quadTo(291.1, 63.3, 294.2, 67.3)
-    path.quadTo(297.2, 63.3, 299.3, 66)
-    path.quadTo(301.2, 69.6, 294.2, 73.9)
-    path.close()
-    path.moveTo(294.2, 72.8)
-    path.quadTo(299.5, 69.5, 298, 66.8)
-    path.quadTo(296.5, 64.7, 294.2, 67.7)
-    path.quadTo(291.9, 64.7, 290.3, 66.8)
-    path.quadTo(288.9, 69.5, 294.2, 72.8)
-    path.close()
-    return path
-}
-let vfPath063 = vfPath063Init()
-func vfPath064Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(768.8, 76.3)
-    path.quadTo(759.7, 70.7, 762.2, 66)
-    path.quadTo(764.8, 62.4, 768.8, 67.6)
-    path.quadTo(772.8, 62.4, 775.5, 66)
-    path.quadTo(778, 70.7, 768.8, 76.3)
-    path.close()
-    path.moveTo(768.8, 74.8)
-    path.quadTo(775.8, 70.5, 773.9, 66.9)
-    path.quadTo(771.9, 64.3, 768.8, 68.2)
-    path.quadTo(765.8, 64.3, 763.8, 66.9)
-    path.quadTo(761.9, 70.5, 768.8, 74.8)
-    path.close()
-    path.moveTo(391, 93.2)
-    path.quadTo(385.5, 89.9, 387, 87)
-    path.quadTo(388.6, 84.9, 391, 88)
-    path.quadTo(393.4, 84.9, 395, 87)
-    path.quadTo(396.5, 89.9, 391, 93.2)
-    path.close()
-    path.moveTo(391, 92.3)
-    path.quadTo(395.2, 89.8, 394, 87.6)
-    path.quadTo(392.8, 86, 391, 88.3)
-    path.quadTo(389.2, 86, 387.9, 87.6)
-    path.quadTo(386.8, 89.8, 391, 92.3)
-    path.close()
-    path.moveTo(530.6, 190.2)
-    path.quadTo(520.8, 184.2, 523.5, 179.1)
-    path.quadTo(526.3, 175.3, 530.6, 180.8)
-    path.quadTo(534.9, 175.3, 537.8, 179.1)
-    path.quadTo(540.5, 184.2, 530.6, 190.2)
-    path.close()
-    path.moveTo(530.6, 188.6)
-    path.quadTo(538.1, 184, 536.1, 180.2)
-    path.quadTo(533.9, 177.3, 530.6, 181.5)
-    path.quadTo(527.4, 177.3, 525.2, 180.2)
-    path.quadTo(523.1, 184, 530.6, 188.6)
-    path.close()
-    path.moveTo(91.8, 391.8)
-    path.quadTo(82.3, 386, 84.9, 381.1)
-    path.quadTo(87.7, 377.4, 91.8, 382.8)
-    path.quadTo(96, 377.4, 98.7, 381.1)
-    path.quadTo(101.3, 386, 91.8, 391.8)
-    path.close()
-    path.moveTo(91.8, 390.3)
-    path.quadTo(99, 385.8, 97.1, 382.1)
-    path.quadTo(95, 379.3, 91.8, 383.4)
-    path.quadTo(88.7, 379.3, 86.6, 382.1)
-    path.quadTo(84.6, 385.8, 91.8, 390.3)
-    path.close()
-    path.moveTo(40, 424.3)
-    path.quadTo(32.7, 419.8, 34.7, 416.1)
-    path.quadTo(36.8, 413.2, 40, 417.4)
-    path.quadTo(43.2, 413.2, 45.3, 416.1)
-    path.quadTo(47.3, 419.8, 40, 424.3)
-    path.close()
-    path.moveTo(40, 423.1)
-    path.quadTo(45.5, 419.7, 44, 416.9)
-    path.quadTo(42.4, 414.7, 40, 417.8)
-    path.quadTo(37.6, 414.7, 36, 416.9)
-    path.quadTo(34.4, 419.7, 40, 423.1)
-    path.close()
-    path.moveTo(491.4, 204.6)
-    path.quadTo(486.7, 201.7, 488, 199.2)
-    path.quadTo(489.4, 197.3, 491.4, 200)
-    path.quadTo(493.5, 197.3, 494.9, 199.2)
-    path.quadTo(496.2, 201.7, 491.4, 204.6)
-    path.close()
-    path.moveTo(491.4, 203.8)
-    path.quadTo(495.1, 201.6, 494.1, 199.7)
-    path.quadTo(493, 198.3, 491.4, 200.4)
-    path.quadTo(489.9, 198.3, 488.8, 199.7)
-    path.quadTo(487.8, 201.6, 491.4, 203.8)
-    path.close()
-    path.moveTo(223.4, 46.6)
-    path.quadTo(215.1, 41.5, 217.4, 37.2)
-    path.quadTo(219.8, 34, 223.4, 38.7)
-    path.quadTo(227, 34, 229.4, 37.2)
-    path.quadTo(231.7, 41.5, 223.4, 46.6)
-    path.close()
-    path.moveTo(223.4, 45.3)
-    path.quadTo(229.7, 41.4, 228, 38.1)
-    path.quadTo(226.2, 35.7, 223.4, 39.3)
-    path.quadTo(220.7, 35.7, 218.8, 38.1)
-    path.quadTo(217.1, 41.4, 223.4, 45.3)
-    path.close()
-    path.moveTo(275.1, 298.4)
-    path.quadTo(267.8, 293.9, 269.8, 290.1)
-    path.quadTo(271.9, 287.3, 275.1, 291.4)
-    path.quadTo(278.3, 287.3, 280.4, 290.1)
-    path.quadTo(282.4, 293.9, 275.1, 298.4)
-    path.close()
-    path.moveTo(275.1, 297.2)
-    path.quadTo(280.6, 293.8, 279.1, 290.9)
-    path.quadTo(277.5, 288.8, 275.1, 291.9)
-    path.quadTo(272.7, 288.8, 271.1, 290.9)
-    path.quadTo(269.6, 293.8, 275.1, 297.2)
-    path.close()
-    path.moveTo(703.3, 34.5)
-    path.quadTo(695.4, 29.7, 697.6, 25.6)
-    path.quadTo(699.8, 22.6, 703.3, 27)
-    path.quadTo(706.7, 22.6, 709, 25.6)
-    path.quadTo(711.1, 29.7, 703.3, 34.5)
-    path.close()
-    path.moveTo(703.3, 33.2)
-    path.quadTo(709.2, 29.6, 707.6, 26.5)
-    path.quadTo(705.9, 24.2, 703.3, 27.5)
-    path.quadTo(700.7, 24.2, 698.9, 26.5)
-    path.quadTo(697.3, 29.6, 703.3, 33.2)
-    path.close()
-    path.moveTo(293.9, 73.2)
-    path.quadTo(286.9, 69, 288.8, 65.3)
-    path.quadTo(290.8, 62.6, 293.9, 66.6)
-    path.quadTo(296.9, 62.6, 299, 65.3)
-    path.quadTo(300.9, 69, 293.9, 73.2)
-    path.close()
-    path.moveTo(293.9, 72.1)
-    path.quadTo(299.2, 68.8, 297.7, 66.1)
-    path.quadTo(296.2, 64, 293.9, 67)
-    path.quadTo(291.6, 64, 290, 66.1)
-    path.quadTo(288.6, 68.8, 293.9, 72.1)
-    path.close()
-    return path
-}
-let vfPath064 = vfPath064Init()
-func vfPath065Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(768.8, 76.9)
-    path.quadTo(759.7, 71.3, 762.2, 66.5)
-    path.quadTo(764.8, 63, 768.8, 68.2)
-    path.quadTo(772.8, 63, 775.5, 66.5)
-    path.quadTo(778, 71.3, 768.8, 76.9)
-    path.close()
-    path.moveTo(768.8, 75.4)
-    path.quadTo(775.8, 71.1, 773.9, 67.5)
-    path.quadTo(771.9, 64.8, 768.8, 68.8)
-    path.quadTo(765.8, 64.8, 763.8, 67.5)
-    path.quadTo(761.9, 71.1, 768.8, 75.4)
-    path.close()
-    path.moveTo(390.4, 92.3)
-    path.quadTo(384.9, 88.9, 386.4, 86)
-    path.quadTo(388, 83.9, 390.4, 87)
-    path.quadTo(392.8, 83.9, 394.4, 86)
-    path.quadTo(395.9, 88.9, 390.4, 92.3)
-    path.close()
-    path.moveTo(390.4, 91.4)
-    path.quadTo(394.6, 88.8, 393.4, 86.6)
-    path.quadTo(392.2, 85, 390.4, 87.4)
-    path.quadTo(388.6, 85, 387.3, 86.6)
-    path.quadTo(386.2, 88.8, 390.4, 91.4)
-    path.close()
-    path.moveTo(531, 189.2)
-    path.quadTo(521.2, 183.1, 523.9, 178.1)
-    path.quadTo(526.8, 174.2, 531, 179.8)
-    path.quadTo(535.3, 174.2, 538.2, 178.1)
-    path.quadTo(540.9, 183.1, 531, 189.2)
-    path.close()
-    path.moveTo(531, 187.6)
-    path.quadTo(538.5, 183, 536.5, 179.1)
-    path.quadTo(534.3, 176.2, 531, 180.5)
-    path.quadTo(527.8, 176.2, 525.6, 179.1)
-    path.quadTo(523.6, 183, 531, 187.6)
-    path.close()
-    path.moveTo(91.1, 392.4)
-    path.quadTo(81.6, 386.6, 84.2, 381.7)
-    path.quadTo(86.9, 378, 91.1, 383.4)
-    path.quadTo(95.2, 378, 98, 381.7)
-    path.quadTo(100.6, 386.6, 91.1, 392.4)
-    path.close()
-    path.moveTo(91.1, 390.9)
-    path.quadTo(98.3, 386.5, 96.3, 382.7)
-    path.quadTo(94.2, 379.9, 91.1, 384)
-    path.quadTo(87.9, 379.9, 85.8, 382.7)
-    path.quadTo(83.8, 386.5, 91.1, 390.9)
-    path.close()
-    path.moveTo(39.4, 424.1)
-    path.quadTo(32.1, 419.7, 34.1, 415.9)
-    path.quadTo(36.2, 413.1, 39.4, 417.2)
-    path.quadTo(42.6, 413.1, 44.7, 415.9)
-    path.quadTo(46.7, 419.7, 39.4, 424.1)
-    path.close()
-    path.moveTo(39.4, 422.9)
-    path.quadTo(45, 419.5, 43.4, 416.7)
-    path.quadTo(41.8, 414.5, 39.4, 417.7)
-    path.quadTo(37, 414.5, 35.4, 416.7)
-    path.quadTo(33.9, 419.5, 39.4, 422.9)
-    path.close()
-    path.moveTo(492.1, 203.4)
-    path.quadTo(487.3, 200.5, 488.6, 198)
-    path.quadTo(490, 196.2, 492.1, 198.9)
-    path.quadTo(494.2, 196.2, 495.6, 198)
-    path.quadTo(496.9, 200.5, 492.1, 203.4)
-    path.close()
-    path.moveTo(492.1, 202.6)
-    path.quadTo(495.7, 200.4, 494.7, 198.5)
-    path.quadTo(493.7, 197.1, 492.1, 199.2)
-    path.quadTo(490.5, 197.1, 489.4, 198.5)
-    path.quadTo(488.4, 200.4, 492.1, 202.6)
-    path.close()
-    path.moveTo(224.5, 47.2)
-    path.quadTo(216.1, 42.1, 218.4, 37.8)
-    path.quadTo(220.8, 34.6, 224.5, 39.3)
-    path.quadTo(228.1, 34.6, 230.5, 37.8)
-    path.quadTo(232.8, 42.1, 224.5, 47.2)
-    path.close()
-    path.moveTo(224.5, 45.8)
-    path.quadTo(230.8, 42, 229.1, 38.7)
-    path.quadTo(227.2, 36.2, 224.5, 39.8)
-    path.quadTo(221.7, 36.2, 219.9, 38.7)
-    path.quadTo(218.1, 42, 224.5, 45.8)
-    path.close()
-    path.moveTo(275.6, 298.3)
-    path.quadTo(268.3, 293.9, 270.3, 290.1)
-    path.quadTo(272.4, 287.3, 275.6, 291.4)
-    path.quadTo(278.8, 287.3, 280.9, 290.1)
-    path.quadTo(282.9, 293.9, 275.6, 298.3)
-    path.close()
-    path.moveTo(275.6, 297.1)
-    path.quadTo(281.2, 293.7, 279.6, 290.9)
-    path.quadTo(278, 288.7, 275.6, 291.9)
-    path.quadTo(273.2, 288.7, 271.6, 290.9)
-    path.quadTo(270.1, 293.7, 275.6, 297.1)
-    path.close()
-    path.moveTo(703.8, 34.2)
-    path.quadTo(695.9, 29.4, 698.1, 25.4)
-    path.quadTo(700.4, 22.3, 703.8, 26.8)
-    path.quadTo(707.2, 22.3, 709.5, 25.4)
-    path.quadTo(711.6, 29.4, 703.8, 34.2)
-    path.close()
-    path.moveTo(703.8, 32.9)
-    path.quadTo(709.7, 29.3, 708.1, 26.2)
-    path.quadTo(706.4, 23.9, 703.8, 27.3)
-    path.quadTo(701.2, 23.9, 699.4, 26.2)
-    path.quadTo(697.8, 29.3, 703.8, 32.9)
-    path.close()
-    path.moveTo(293.5, 72.7)
-    path.quadTo(286.5, 68.4, 288.4, 64.8)
-    path.quadTo(290.4, 62.1, 293.5, 66)
-    path.quadTo(296.5, 62.1, 298.6, 64.8)
-    path.quadTo(300.5, 68.4, 293.5, 72.7)
-    path.close()
-    path.moveTo(293.5, 71.6)
-    path.quadTo(298.8, 68.3, 297.3, 65.6)
-    path.quadTo(295.8, 63.5, 293.5, 66.5)
-    path.quadTo(291.2, 63.5, 289.6, 65.6)
-    path.quadTo(288.2, 68.3, 293.5, 71.6)
-    path.close()
-    return path
-}
-let vfPath065 = vfPath065Init()
-func vfPath066Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(768.9, 77.4)
-    path.quadTo(759.8, 71.8, 762.3, 67.1)
-    path.quadTo(764.9, 63.5, 768.9, 68.7)
-    path.quadTo(772.9, 63.5, 775.6, 67.1)
-    path.quadTo(778.1, 71.8, 768.9, 77.4)
-    path.close()
-    path.moveTo(768.9, 75.9)
-    path.quadTo(775.9, 71.7, 774, 68.1)
-    path.quadTo(772, 65.4, 768.9, 69.3)
-    path.quadTo(765.9, 65.4, 763.9, 68.1)
-    path.quadTo(762, 71.7, 768.9, 75.9)
-    path.close()
-    path.moveTo(389.6, 91.5)
-    path.quadTo(384.1, 88.1, 385.6, 85.3)
-    path.quadTo(387.2, 83.1, 389.6, 86.3)
-    path.quadTo(392, 83.1, 393.6, 85.3)
-    path.quadTo(395.2, 88.1, 389.6, 91.5)
-    path.close()
-    path.moveTo(389.6, 90.6)
-    path.quadTo(393.8, 88.1, 392.7, 85.9)
-    path.quadTo(391.5, 84.3, 389.6, 86.6)
-    path.quadTo(387.8, 84.3, 386.6, 85.9)
-    path.quadTo(385.4, 88.1, 389.6, 90.6)
-    path.close()
-    path.moveTo(531.2, 188)
-    path.quadTo(521.4, 182, 524.1, 176.9)
-    path.quadTo(527, 173.1, 531.2, 178.7)
-    path.quadTo(535.5, 173.1, 538.4, 176.9)
-    path.quadTo(541.1, 182, 531.2, 188)
-    path.close()
-    path.moveTo(531.2, 186.4)
-    path.quadTo(538.7, 181.8, 536.7, 178)
-    path.quadTo(534.5, 175.1, 531.2, 179.3)
-    path.quadTo(528, 175.1, 525.8, 178)
-    path.quadTo(523.8, 181.8, 531.2, 186.4)
-    path.close()
-    path.moveTo(90.5, 393.3)
-    path.quadTo(81, 387.5, 83.6, 382.6)
-    path.quadTo(86.3, 378.9, 90.5, 384.3)
-    path.quadTo(94.6, 378.9, 97.4, 382.6)
-    path.quadTo(100, 387.5, 90.5, 393.3)
-    path.close()
-    path.moveTo(90.5, 391.8)
-    path.quadTo(97.7, 387.3, 95.7, 383.6)
-    path.quadTo(93.6, 380.8, 90.5, 384.9)
-    path.quadTo(87.3, 380.8, 85.2, 383.6)
-    path.quadTo(83.2, 387.3, 90.5, 391.8)
-    path.close()
-    path.moveTo(38.8, 424.2)
-    path.quadTo(31.5, 419.7, 33.5, 415.9)
-    path.quadTo(35.6, 413.1, 38.8, 417.2)
-    path.quadTo(42, 413.1, 44.1, 415.9)
-    path.quadTo(46.1, 419.7, 38.8, 424.2)
-    path.close()
-    path.moveTo(38.8, 423)
-    path.quadTo(44.4, 419.6, 42.8, 416.7)
-    path.quadTo(41.2, 414.5, 38.8, 417.7)
-    path.quadTo(36.4, 414.5, 34.8, 416.7)
-    path.quadTo(33.3, 419.6, 38.8, 423)
-    path.close()
-    path.moveTo(492.5, 202.1)
-    path.quadTo(487.7, 199.1, 489, 196.7)
-    path.quadTo(490.4, 194.8, 492.5, 197.5)
-    path.quadTo(494.6, 194.8, 495.9, 196.7)
-    path.quadTo(497.3, 199.1, 492.5, 202.1)
-    path.close()
-    path.moveTo(492.5, 201.3)
-    path.quadTo(496.1, 199.1, 495.1, 197.2)
-    path.quadTo(494.1, 195.8, 492.5, 197.8)
-    path.quadTo(490.9, 195.8, 489.8, 197.2)
-    path.quadTo(488.8, 199.1, 492.5, 201.3)
-    path.close()
-    path.moveTo(225.6, 47.4)
-    path.quadTo(217.3, 42.3, 219.6, 38)
-    path.quadTo(222, 34.7, 225.6, 39.4)
-    path.quadTo(229.2, 34.7, 231.6, 38)
-    path.quadTo(233.9, 42.3, 225.6, 47.4)
-    path.close()
-    path.moveTo(225.6, 46)
-    path.quadTo(231.9, 42.1, 230.2, 38.9)
-    path.quadTo(228.3, 36.4, 225.6, 40)
-    path.quadTo(222.8, 36.4, 221, 38.9)
-    path.quadTo(219.3, 42.1, 225.6, 46)
-    path.close()
-    path.moveTo(276.1, 298.1)
-    path.quadTo(268.8, 293.6, 270.8, 289.9)
-    path.quadTo(272.9, 287.1, 276.1, 291.2)
-    path.quadTo(279.3, 287.1, 281.4, 289.9)
-    path.quadTo(283.4, 293.6, 276.1, 298.1)
-    path.close()
-    path.moveTo(276.1, 296.9)
-    path.quadTo(281.7, 293.5, 280.1, 290.7)
-    path.quadTo(278.5, 288.5, 276.1, 291.7)
-    path.quadTo(273.7, 288.5, 272.1, 290.7)
-    path.quadTo(270.6, 293.5, 276.1, 296.9)
-    path.close()
-    path.moveTo(704.2, 33.8)
-    path.quadTo(696.4, 29, 698.5, 24.9)
-    path.quadTo(700.8, 21.9, 704.2, 26.3)
-    path.quadTo(707.6, 21.9, 709.9, 24.9)
-    path.quadTo(712, 29, 704.2, 33.8)
-    path.close()
-    path.moveTo(704.2, 32.5)
-    path.quadTo(710.2, 28.9, 708.5, 25.8)
-    path.quadTo(706.8, 23.5, 704.2, 26.8)
-    path.quadTo(701.6, 23.5, 699.9, 25.8)
-    path.quadTo(698.2, 28.9, 704.2, 32.5)
-    path.close()
-    path.moveTo(293, 72.3)
-    path.quadTo(286, 68, 287.9, 64.4)
-    path.quadTo(289.9, 61.7, 293, 65.7)
-    path.quadTo(296, 61.7, 298, 64.4)
-    path.quadTo(300, 68, 293, 72.3)
-    path.close()
-    path.moveTo(293, 71.2)
-    path.quadTo(298.3, 67.9, 296.8, 65.2)
-    path.quadTo(295.3, 63.1, 293, 66.1)
-    path.quadTo(290.7, 63.1, 289.1, 65.2)
-    path.quadTo(287.7, 67.9, 293, 71.2)
-    path.close()
-    return path
-}
-let vfPath066 = vfPath066Init()
-func vfPath067Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(769.1, 77.9)
-    path.quadTo(760, 72.3, 762.5, 67.6)
-    path.quadTo(765.1, 64, 769.1, 69.2)
-    path.quadTo(773.1, 64, 775.8, 67.6)
-    path.quadTo(778.3, 72.3, 769.1, 77.9)
-    path.close()
-    path.moveTo(769.1, 76.5)
-    path.quadTo(776.1, 72.2, 774.2, 68.6)
-    path.quadTo(772.2, 65.9, 769.1, 69.8)
-    path.quadTo(766.1, 65.9, 764.1, 68.6)
-    path.quadTo(762.2, 72.2, 769.1, 76.5)
-    path.close()
-    path.moveTo(388.7, 91.1)
-    path.quadTo(383.2, 87.7, 384.7, 84.8)
-    path.quadTo(386.3, 82.7, 388.7, 85.8)
-    path.quadTo(391.1, 82.7, 392.8, 84.8)
-    path.quadTo(394.3, 87.7, 388.7, 91.1)
-    path.close()
-    path.moveTo(388.7, 90.2)
-    path.quadTo(392.9, 87.6, 391.8, 85.4)
-    path.quadTo(390.6, 83.8, 388.7, 86.2)
-    path.quadTo(386.9, 83.8, 385.7, 85.4)
-    path.quadTo(384.5, 87.6, 388.7, 90.2)
-    path.close()
-    path.moveTo(531.2, 186.9)
-    path.quadTo(521.4, 180.8, 524.1, 175.7)
-    path.quadTo(526.9, 171.9, 531.2, 177.5)
-    path.quadTo(535.5, 171.9, 538.4, 175.7)
-    path.quadTo(541.1, 180.8, 531.2, 186.9)
-    path.close()
-    path.moveTo(531.2, 185.3)
-    path.quadTo(538.7, 180.7, 536.7, 176.8)
-    path.quadTo(534.5, 173.9, 531.2, 178.1)
-    path.quadTo(528, 173.9, 525.8, 176.8)
-    path.quadTo(523.7, 180.7, 531.2, 185.3)
-    path.close()
-    path.moveTo(90.1, 394.3)
-    path.quadTo(80.5, 388.5, 83.2, 383.6)
-    path.quadTo(85.9, 379.9, 90.1, 385.3)
-    path.quadTo(94.2, 379.9, 97, 383.6)
-    path.quadTo(99.6, 388.5, 90.1, 394.3)
-    path.close()
-    path.moveTo(90.1, 392.8)
-    path.quadTo(97.3, 388.4, 95.3, 384.6)
-    path.quadTo(93.2, 381.8, 90.1, 385.9)
-    path.quadTo(86.9, 381.8, 84.8, 384.6)
-    path.quadTo(82.8, 388.4, 90.1, 392.8)
-    path.close()
-    path.moveTo(38.2, 424.4)
-    path.quadTo(30.9, 419.9, 32.9, 416.1)
-    path.quadTo(35, 413.3, 38.2, 417.4)
-    path.quadTo(41.4, 413.3, 43.5, 416.1)
-    path.quadTo(45.5, 419.9, 38.2, 424.4)
-    path.close()
-    path.moveTo(38.2, 423.2)
-    path.quadTo(43.8, 419.8, 42.3, 416.9)
-    path.quadTo(40.7, 414.8, 38.2, 417.9)
-    path.quadTo(35.8, 414.8, 34.2, 416.9)
-    path.quadTo(32.7, 419.8, 38.2, 423.2)
-    path.close()
-    path.moveTo(492.6, 200.6)
-    path.quadTo(487.8, 197.7, 489.1, 195.2)
-    path.quadTo(490.5, 193.4, 492.6, 196.1)
-    path.quadTo(494.7, 193.4, 496.1, 195.2)
-    path.quadTo(497.4, 197.7, 492.6, 200.6)
-    path.close()
-    path.moveTo(492.6, 199.8)
-    path.quadTo(496.2, 197.6, 495.2, 195.7)
-    path.quadTo(494.2, 194.3, 492.6, 196.4)
-    path.quadTo(491, 194.3, 490, 195.7)
-    path.quadTo(489, 197.6, 492.6, 199.8)
-    path.close()
-    path.moveTo(226.7, 47.1)
-    path.quadTo(218.4, 42, 220.7, 37.7)
-    path.quadTo(223.1, 34.5, 226.7, 39.2)
-    path.quadTo(230.3, 34.5, 232.8, 37.7)
-    path.quadTo(235, 42, 226.7, 47.1)
-    path.close()
-    path.moveTo(226.7, 45.8)
-    path.quadTo(233, 41.9, 231.3, 38.6)
-    path.quadTo(229.5, 36.2, 226.7, 39.8)
-    path.quadTo(224, 36.2, 222.1, 38.6)
-    path.quadTo(220.4, 41.9, 226.7, 45.8)
-    path.close()
-    path.moveTo(276.6, 297.7)
-    path.quadTo(269.3, 293.3, 271.3, 289.5)
-    path.quadTo(273.4, 286.7, 276.6, 290.8)
-    path.quadTo(279.7, 286.7, 281.9, 289.5)
-    path.quadTo(283.9, 293.3, 276.6, 297.7)
-    path.close()
-    path.moveTo(276.6, 296.5)
-    path.quadTo(282.1, 293.1, 280.6, 290.3)
-    path.quadTo(279, 288.1, 276.6, 291.3)
-    path.quadTo(274.2, 288.1, 272.5, 290.3)
-    path.quadTo(271, 293.1, 276.6, 296.5)
-    path.close()
-    path.moveTo(704.5, 33.2)
-    path.quadTo(696.7, 28.4, 698.8, 24.4)
-    path.quadTo(701.1, 21.3, 704.5, 25.8)
-    path.quadTo(708, 21.3, 710.2, 24.4)
-    path.quadTo(712.4, 28.4, 704.5, 33.2)
-    path.close()
-    path.moveTo(704.5, 32)
-    path.quadTo(710.5, 28.3, 708.9, 25.2)
-    path.quadTo(707.1, 22.9, 704.5, 26.3)
-    path.quadTo(701.9, 22.9, 700.2, 25.2)
-    path.quadTo(698.6, 28.3, 704.5, 32)
-    path.close()
-    path.moveTo(292.4, 72.1)
-    path.quadTo(285.4, 67.8, 287.3, 64.2)
-    path.quadTo(289.4, 61.5, 292.4, 65.5)
-    path.quadTo(295.5, 61.5, 297.5, 64.2)
-    path.quadTo(299.4, 67.8, 292.4, 72.1)
-    path.close()
-    path.moveTo(292.4, 71)
-    path.quadTo(297.7, 67.7, 296.3, 65)
-    path.quadTo(294.7, 62.9, 292.4, 65.9)
-    path.quadTo(290.1, 62.9, 288.6, 65)
-    path.quadTo(287.1, 67.7, 292.4, 71)
-    path.close()
-    return path
-}
-let vfPath067 = vfPath067Init()
-func vfPath068Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(769.4, 78.4)
-    path.quadTo(760.3, 72.7, 762.8, 68)
-    path.quadTo(765.4, 64.5, 769.4, 69.6)
-    path.quadTo(773.4, 64.5, 776.1, 68)
-    path.quadTo(778.6, 72.7, 769.4, 78.4)
-    path.close()
-    path.moveTo(769.4, 76.9)
-    path.quadTo(776.4, 72.6, 774.5, 69)
-    path.quadTo(772.5, 66.3, 769.4, 70.2)
-    path.quadTo(766.4, 66.3, 764.4, 69)
-    path.quadTo(762.5, 72.6, 769.4, 76.9)
-    path.close()
-    path.moveTo(387.8, 91)
-    path.quadTo(382.3, 87.6, 383.8, 84.7)
-    path.quadTo(385.4, 82.6, 387.8, 85.7)
-    path.quadTo(390.2, 82.6, 391.8, 84.7)
-    path.quadTo(393.3, 87.6, 387.8, 91)
-    path.close()
-    path.moveTo(387.8, 90.1)
-    path.quadTo(392, 87.5, 390.9, 85.3)
-    path.quadTo(389.6, 83.7, 387.8, 86.1)
-    path.quadTo(386, 83.7, 384.7, 85.3)
-    path.quadTo(383.6, 87.5, 387.8, 90.1)
-    path.close()
-    path.moveTo(531, 185.7)
-    path.quadTo(521.1, 179.7, 523.8, 174.6)
-    path.quadTo(526.7, 170.8, 531, 176.4)
-    path.quadTo(535.3, 170.8, 538.1, 174.6)
-    path.quadTo(540.8, 179.7, 531, 185.7)
-    path.close()
-    path.moveTo(531, 184.1)
-    path.quadTo(538.5, 179.6, 536.4, 175.7)
-    path.quadTo(534.2, 172.8, 531, 177)
-    path.quadTo(527.7, 172.8, 525.5, 175.7)
-    path.quadTo(523.5, 179.6, 531, 184.1)
-    path.close()
-    path.moveTo(89.9, 395.5)
-    path.quadTo(80.4, 389.7, 83, 384.8)
-    path.quadTo(85.7, 381.1, 89.9, 386.4)
-    path.quadTo(94, 381.1, 96.8, 384.8)
-    path.quadTo(99.4, 389.7, 89.9, 395.5)
-    path.close()
-    path.moveTo(89.9, 393.9)
-    path.quadTo(97.1, 389.5, 95.1, 385.8)
-    path.quadTo(93, 383, 89.9, 387.1)
-    path.quadTo(86.7, 383, 84.6, 385.8)
-    path.quadTo(82.6, 389.5, 89.9, 393.9)
-    path.close()
-    path.moveTo(37.7, 424.8)
-    path.quadTo(30.4, 420.3, 32.4, 416.5)
-    path.quadTo(34.5, 413.7, 37.7, 417.8)
-    path.quadTo(40.9, 413.7, 43, 416.5)
-    path.quadTo(45, 420.3, 37.7, 424.8)
-    path.close()
-    path.moveTo(37.7, 423.6)
-    path.quadTo(43.3, 420.2, 41.8, 417.3)
-    path.quadTo(40.1, 415.2, 37.7, 418.3)
-    path.quadTo(35.3, 415.2, 33.7, 417.3)
-    path.quadTo(32.2, 420.2, 37.7, 423.6)
-    path.close()
-    path.moveTo(492.4, 199.2)
-    path.quadTo(487.6, 196.2, 489, 193.8)
-    path.quadTo(490.3, 191.9, 492.4, 194.6)
-    path.quadTo(494.5, 191.9, 495.9, 193.8)
-    path.quadTo(497.2, 196.2, 492.4, 199.2)
-    path.close()
-    path.moveTo(492.4, 198.4)
-    path.quadTo(496.1, 196.2, 495.1, 194.3)
-    path.quadTo(494, 192.9, 492.4, 194.9)
-    path.quadTo(490.8, 192.9, 489.8, 194.3)
-    path.quadTo(488.8, 196.2, 492.4, 198.4)
-    path.close()
-    path.moveTo(227.8, 46.5)
-    path.quadTo(219.4, 41.4, 221.7, 37.1)
-    path.quadTo(224.1, 33.9, 227.8, 38.6)
-    path.quadTo(231.4, 33.9, 233.8, 37.1)
-    path.quadTo(236.1, 41.4, 227.8, 46.5)
-    path.close()
-    path.moveTo(227.8, 45.2)
-    path.quadTo(234.1, 41.3, 232.3, 38)
-    path.quadTo(230.5, 35.6, 227.8, 39.1)
-    path.quadTo(225, 35.6, 223.2, 38)
-    path.quadTo(221.4, 41.3, 227.8, 45.2)
-    path.close()
-    path.moveTo(276.9, 297.2)
-    path.quadTo(269.6, 292.7, 271.6, 289)
-    path.quadTo(273.7, 286.2, 276.9, 290.3)
-    path.quadTo(280.1, 286.2, 282.2, 289)
-    path.quadTo(284.2, 292.7, 276.9, 297.2)
-    path.close()
-    path.moveTo(276.9, 296)
-    path.quadTo(282.5, 292.6, 280.9, 289.8)
-    path.quadTo(279.3, 287.6, 276.9, 290.7)
-    path.quadTo(274.5, 287.6, 272.9, 289.8)
-    path.quadTo(271.4, 292.6, 276.9, 296)
-    path.close()
-    path.moveTo(704.8, 32.6)
-    path.quadTo(696.9, 27.8, 699.1, 23.7)
-    path.quadTo(701.3, 20.7, 704.8, 25.1)
-    path.quadTo(708.2, 20.7, 710.5, 23.7)
-    path.quadTo(712.6, 27.8, 704.8, 32.6)
-    path.close()
-    path.moveTo(704.8, 31.3)
-    path.quadTo(710.7, 27.6, 709.1, 24.6)
-    path.quadTo(707.4, 22.3, 704.8, 25.6)
-    path.quadTo(702.2, 22.3, 700.4, 24.6)
-    path.quadTo(698.8, 27.6, 704.8, 31.3)
-    path.close()
-    path.moveTo(291.8, 72.1)
-    path.quadTo(284.8, 67.8, 286.8, 64.2)
-    path.quadTo(288.8, 61.5, 291.8, 65.5)
-    path.quadTo(294.9, 61.5, 296.9, 64.2)
-    path.quadTo(298.8, 67.8, 291.8, 72.1)
-    path.close()
-    path.moveTo(291.8, 71)
-    path.quadTo(297.1, 67.7, 295.7, 65)
-    path.quadTo(294.1, 62.9, 291.8, 65.9)
-    path.quadTo(289.5, 62.9, 288, 65)
-    path.quadTo(286.5, 67.7, 291.8, 71)
-    path.close()
-    return path
-}
-let vfPath068 = vfPath068Init()
-func vfPath069Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(769.8, 78.7)
-    path.quadTo(760.6, 73, 763.1, 68.3)
-    path.quadTo(765.8, 64.8, 769.8, 69.9)
-    path.quadTo(773.8, 64.8, 776.4, 68.3)
-    path.quadTo(779, 73, 769.8, 78.7)
-    path.close()
-    path.moveTo(769.8, 77.2)
-    path.quadTo(776.8, 72.9, 774.8, 69.3)
-    path.quadTo(772.8, 66.6, 769.8, 70.5)
-    path.quadTo(766.8, 66.6, 764.7, 69.3)
-    path.quadTo(762.8, 72.9, 769.8, 77.2)
-    path.close()
-    path.moveTo(386.9, 91.2)
-    path.quadTo(381.3, 87.8, 382.8, 84.9)
-    path.quadTo(384.5, 82.8, 386.9, 85.9)
-    path.quadTo(389.3, 82.8, 390.9, 84.9)
-    path.quadTo(392.4, 87.8, 386.9, 91.2)
-    path.close()
-    path.moveTo(386.9, 90.3)
-    path.quadTo(391.1, 87.7, 389.9, 85.5)
-    path.quadTo(388.7, 83.9, 386.9, 86.3)
-    path.quadTo(385, 83.9, 383.8, 85.5)
-    path.quadTo(382.7, 87.7, 386.9, 90.3)
-    path.close()
-    path.moveTo(530.5, 184.7)
-    path.quadTo(520.7, 178.7, 523.4, 173.6)
-    path.quadTo(526.2, 169.8, 530.5, 175.4)
-    path.quadTo(534.8, 169.8, 537.7, 173.6)
-    path.quadTo(540.4, 178.7, 530.5, 184.7)
-    path.close()
-    path.moveTo(530.5, 183.1)
-    path.quadTo(538, 178.6, 535.9, 174.7)
-    path.quadTo(533.8, 171.8, 530.5, 176)
-    path.quadTo(527.2, 171.8, 525.1, 174.7)
-    path.quadTo(523, 178.6, 530.5, 183.1)
-    path.close()
-    path.moveTo(89.9, 396.7)
-    path.quadTo(80.4, 390.8, 83, 385.9)
-    path.quadTo(85.8, 382.3, 89.9, 387.6)
-    path.quadTo(94, 382.3, 96.8, 385.9)
-    path.quadTo(99.4, 390.8, 89.9, 396.7)
-    path.close()
-    path.moveTo(89.9, 395.1)
-    path.quadTo(97.1, 390.7, 95.1, 387)
-    path.quadTo(93, 384.2, 89.9, 388.3)
-    path.quadTo(86.7, 384.2, 84.6, 387)
-    path.quadTo(82.7, 390.7, 89.9, 395.1)
-    path.close()
-    path.moveTo(37.3, 425.2)
-    path.quadTo(30.2, 420.9, 32.2, 417.2)
-    path.quadTo(34.2, 414.5, 37.3, 418.5)
-    path.quadTo(40.4, 414.5, 42.5, 417.2)
-    path.quadTo(44.4, 420.9, 37.3, 425.2)
-    path.close()
-    path.moveTo(37.3, 424.1)
-    path.quadTo(42.7, 420.8, 41.2, 418)
-    path.quadTo(39.7, 415.9, 37.3, 418.9)
-    path.quadTo(35, 415.9, 33.4, 418)
-    path.quadTo(31.9, 420.8, 37.3, 424.1)
-    path.close()
-    path.moveTo(492, 197.8)
-    path.quadTo(487.2, 194.9, 488.5, 192.4)
-    path.quadTo(489.9, 190.6, 492, 193.3)
-    path.quadTo(494.1, 190.6, 495.5, 192.4)
-    path.quadTo(496.8, 194.9, 492, 197.8)
-    path.close()
-    path.moveTo(492, 197.1)
-    path.quadTo(495.6, 194.8, 494.6, 193)
-    path.quadTo(493.6, 191.6, 492, 193.6)
-    path.quadTo(490.4, 191.6, 489.4, 193)
-    path.quadTo(488.4, 194.8, 492, 197.1)
-    path.close()
-    path.moveTo(228.6, 45.6)
-    path.quadTo(220.3, 40.5, 222.6, 36.2)
-    path.quadTo(225, 33, 228.6, 37.7)
-    path.quadTo(232.3, 33, 234.7, 36.2)
-    path.quadTo(237, 40.5, 228.6, 45.6)
-    path.close()
-    path.moveTo(228.6, 44.2)
-    path.quadTo(235, 40.3, 233.2, 37.1)
-    path.quadTo(231.4, 34.6, 228.6, 38.2)
-    path.quadTo(225.9, 34.6, 224.1, 37.1)
-    path.quadTo(222.3, 40.3, 228.6, 44.2)
-    path.close()
-    path.moveTo(277.2, 296.6)
-    path.quadTo(269.9, 292.1, 271.9, 288.3)
-    path.quadTo(274, 285.5, 277.2, 289.6)
-    path.quadTo(280.3, 285.5, 282.5, 288.3)
-    path.quadTo(284.5, 292.1, 277.2, 296.6)
-    path.close()
-    path.moveTo(277.2, 295.4)
-    path.quadTo(282.7, 292, 281.2, 289.1)
-    path.quadTo(279.6, 287, 277.2, 290.1)
-    path.quadTo(274.8, 287, 273.1, 289.1)
-    path.quadTo(271.6, 292, 277.2, 295.4)
-    path.close()
-    path.moveTo(704.8, 31.9)
-    path.quadTo(697, 27.1, 699.1, 23)
-    path.quadTo(701.4, 20, 704.8, 24.4)
-    path.quadTo(708.3, 20, 710.5, 23)
-    path.quadTo(712.7, 27.1, 704.8, 31.9)
-    path.close()
-    path.moveTo(704.8, 30.6)
-    path.quadTo(710.8, 26.9, 709.2, 23.9)
-    path.quadTo(707.4, 21.5, 704.8, 24.9)
-    path.quadTo(702.2, 21.5, 700.5, 23.9)
-    path.quadTo(698.9, 26.9, 704.8, 30.6)
-    path.close()
-    path.moveTo(291.3, 72.3)
-    path.quadTo(284.3, 68, 286.2, 64.4)
-    path.quadTo(288.2, 61.7, 291.3, 65.7)
-    path.quadTo(294.3, 61.7, 296.4, 64.4)
-    path.quadTo(298.3, 68, 291.3, 72.3)
-    path.close()
-    path.moveTo(291.3, 71.2)
-    path.quadTo(296.6, 67.9, 295.1, 65.2)
-    path.quadTo(293.6, 63.1, 291.3, 66.1)
-    path.quadTo(289, 63.1, 287.4, 65.2)
-    path.quadTo(286, 67.9, 291.3, 71.2)
-    path.close()
-    return path
-}
-let vfPath069 = vfPath069Init()
-func vfPath070Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(770.2, 78.8)
-    path.quadTo(761, 73.2, 763.5, 68.5)
-    path.quadTo(766.2, 64.9, 770.2, 70.1)
-    path.quadTo(774.2, 64.9, 776.9, 68.5)
-    path.quadTo(779.4, 73.2, 770.2, 78.8)
-    path.close()
-    path.moveTo(770.2, 77.3)
-    path.quadTo(777.2, 73.1, 775.3, 69.5)
-    path.quadTo(773.2, 66.8, 770.2, 70.7)
-    path.quadTo(767.2, 66.8, 765.1, 69.5)
-    path.quadTo(763.2, 73.1, 770.2, 77.3)
-    path.close()
-    path.moveTo(386, 91.7)
-    path.quadTo(380.5, 88.3, 382, 85.5)
-    path.quadTo(383.6, 83.3, 386, 86.4)
-    path.quadTo(388.4, 83.3, 390, 85.5)
-    path.quadTo(391.5, 88.3, 386, 91.7)
-    path.close()
-    path.moveTo(386, 90.8)
-    path.quadTo(390.2, 88.2, 389.1, 86.1)
-    path.quadTo(387.8, 84.4, 386, 86.8)
-    path.quadTo(384.2, 84.4, 383, 86.1)
-    path.quadTo(381.8, 88.2, 386, 90.8)
-    path.close()
-    path.moveTo(529.9, 183.9)
-    path.quadTo(520, 177.9, 522.7, 172.8)
-    path.quadTo(525.6, 169, 529.9, 174.6)
-    path.quadTo(534.2, 169, 537, 172.8)
-    path.quadTo(539.7, 177.9, 529.9, 183.9)
-    path.close()
-    path.moveTo(529.9, 182.3)
-    path.quadTo(537.4, 177.7, 535.3, 173.9)
-    path.quadTo(533.1, 171, 529.9, 175.2)
-    path.quadTo(526.6, 171, 524.4, 173.9)
-    path.quadTo(522.4, 177.7, 529.9, 182.3)
-    path.close()
-    path.moveTo(90.2, 397.8)
-    path.quadTo(80.6, 392, 83.3, 387.1)
-    path.quadTo(86, 383.4, 90.2, 388.8)
-    path.quadTo(94.3, 383.4, 97.1, 387.1)
-    path.quadTo(99.7, 392, 90.2, 397.8)
-    path.close()
-    path.moveTo(90.2, 396.3)
-    path.quadTo(97.4, 391.8, 95.4, 388.1)
-    path.quadTo(93.3, 385.3, 90.2, 389.4)
-    path.quadTo(87, 385.3, 84.9, 388.1)
-    path.quadTo(82.9, 391.8, 90.2, 396.3)
-    path.close()
-    path.moveTo(37, 425.7)
-    path.quadTo(30.3, 421.6, 32.1, 418.1)
-    path.quadTo(34.1, 415.5, 37, 419.3)
-    path.quadTo(39.9, 415.5, 41.9, 418.1)
-    path.quadTo(43.7, 421.6, 37, 425.7)
-    path.close()
-    path.moveTo(37, 424.6)
-    path.quadTo(42.1, 421.4, 40.7, 418.8)
-    path.quadTo(39.2, 416.8, 37, 419.7)
-    path.quadTo(34.8, 416.8, 33.3, 418.8)
-    path.quadTo(31.9, 421.4, 37, 424.6)
-    path.close()
-    path.moveTo(491.3, 196.7)
-    path.quadTo(486.5, 193.8, 487.8, 191.3)
-    path.quadTo(489.2, 189.5, 491.3, 192.2)
-    path.quadTo(493.4, 189.5, 494.8, 191.3)
-    path.quadTo(496.1, 193.8, 491.3, 196.7)
-    path.close()
-    path.moveTo(491.3, 195.9)
-    path.quadTo(494.9, 193.7, 493.9, 191.8)
-    path.quadTo(492.9, 190.4, 491.3, 192.5)
-    path.quadTo(489.7, 190.4, 488.7, 191.8)
-    path.quadTo(487.7, 193.7, 491.3, 195.9)
-    path.close()
-    path.moveTo(229.3, 44.3)
-    path.quadTo(221, 39.2, 223.3, 35)
-    path.quadTo(225.7, 31.7, 229.3, 36.4)
-    path.quadTo(232.9, 31.7, 235.4, 35)
-    path.quadTo(237.6, 39.2, 229.3, 44.3)
-    path.close()
-    path.moveTo(229.3, 43)
-    path.quadTo(235.6, 39.1, 233.9, 35.9)
-    path.quadTo(232.1, 33.4, 229.3, 37)
-    path.quadTo(226.6, 33.4, 224.7, 35.9)
-    path.quadTo(223, 39.1, 229.3, 43)
-    path.close()
-    path.moveTo(277.3, 295.9)
-    path.quadTo(270, 291.4, 272, 287.7)
-    path.quadTo(274.1, 284.8, 277.3, 288.9)
-    path.quadTo(280.5, 284.8, 282.6, 287.7)
-    path.quadTo(284.6, 291.4, 277.3, 295.9)
-    path.close()
-    path.moveTo(277.3, 294.7)
-    path.quadTo(282.8, 291.3, 281.3, 288.4)
-    path.quadTo(279.7, 286.3, 277.3, 289.4)
-    path.quadTo(274.9, 286.3, 273.3, 288.4)
-    path.quadTo(271.7, 291.3, 277.3, 294.7)
-    path.close()
-    path.moveTo(704.8, 31.1)
-    path.quadTo(696.9, 26.3, 699.1, 22.3)
-    path.quadTo(701.4, 19.3, 704.8, 23.7)
-    path.quadTo(708.2, 19.3, 710.5, 22.3)
-    path.quadTo(712.6, 26.3, 704.8, 31.1)
-    path.close()
-    path.moveTo(704.8, 29.9)
-    path.quadTo(710.7, 26.2, 709.1, 23.1)
-    path.quadTo(707.4, 20.8, 704.8, 24.2)
-    path.quadTo(702.2, 20.8, 700.5, 23.1)
-    path.quadTo(698.8, 26.2, 704.8, 29.9)
-    path.close()
-    path.moveTo(290.8, 72.7)
-    path.quadTo(283.8, 68.4, 285.7, 64.8)
-    path.quadTo(287.7, 62.1, 290.8, 66.1)
-    path.quadTo(293.8, 62.1, 295.9, 64.8)
-    path.quadTo(297.8, 68.4, 290.8, 72.7)
-    path.close()
-    path.moveTo(290.8, 71.6)
-    path.quadTo(296.1, 68.3, 294.6, 65.6)
-    path.quadTo(293.1, 63.5, 290.8, 66.5)
-    path.quadTo(288.5, 63.5, 286.9, 65.6)
-    path.quadTo(285.5, 68.3, 290.8, 71.6)
-    path.close()
-    return path
-}
-let vfPath070 = vfPath070Init()
-func vfPath071Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(770.6, 78.8)
-    path.quadTo(761.5, 73.2, 764, 68.5)
-    path.quadTo(766.6, 64.9, 770.6, 70.1)
-    path.quadTo(774.6, 64.9, 777.3, 68.5)
-    path.quadTo(779.8, 73.2, 770.6, 78.8)
-    path.close()
-    path.moveTo(770.6, 77.3)
-    path.quadTo(777.6, 73.1, 775.7, 69.5)
-    path.quadTo(773.7, 66.8, 770.6, 70.7)
-    path.quadTo(767.6, 66.8, 765.6, 69.5)
-    path.quadTo(763.7, 73.1, 770.6, 77.3)
-    path.close()
-    path.moveTo(385.3, 92.5)
-    path.quadTo(379.7, 89.1, 381.3, 86.3)
-    path.quadTo(382.9, 84.1, 385.3, 87.2)
-    path.quadTo(387.7, 84.1, 389.3, 86.3)
-    path.quadTo(390.8, 89.1, 385.3, 92.5)
-    path.close()
-    path.moveTo(385.3, 91.6)
-    path.quadTo(389.5, 89, 388.3, 86.9)
-    path.quadTo(387.1, 85.2, 385.3, 87.6)
-    path.quadTo(383.4, 85.2, 382.2, 86.9)
-    path.quadTo(381.1, 89, 385.3, 91.6)
-    path.close()
-    path.moveTo(529.1, 183.4)
-    path.quadTo(519.2, 177.3, 521.9, 172.3)
-    path.quadTo(524.8, 168.4, 529.1, 174)
-    path.quadTo(533.4, 168.4, 536.2, 172.3)
-    path.quadTo(538.9, 177.3, 529.1, 183.4)
-    path.close()
-    path.moveTo(529.1, 181.8)
-    path.quadTo(536.6, 177.2, 534.5, 173.3)
-    path.quadTo(532.4, 170.4, 529.1, 174.7)
-    path.quadTo(525.8, 170.4, 523.7, 173.3)
-    path.quadTo(521.6, 177.2, 529.1, 181.8)
-    path.close()
-    path.moveTo(90.6, 398.8)
-    path.quadTo(81.1, 393, 83.7, 388.1)
-    path.quadTo(86.5, 384.4, 90.6, 389.7)
-    path.quadTo(94.8, 384.4, 97.5, 388.1)
-    path.quadTo(100.1, 393, 90.6, 398.8)
-    path.close()
-    path.moveTo(90.6, 397.2)
-    path.quadTo(97.8, 392.8, 95.9, 389.1)
-    path.quadTo(93.8, 386.3, 90.6, 390.4)
-    path.quadTo(87.5, 386.3, 85.4, 389.1)
-    path.quadTo(83.4, 392.8, 90.6, 397.2)
-    path.close()
-    path.moveTo(36.9, 426.2)
-    path.quadTo(30.6, 422.3, 32.3, 419)
-    path.quadTo(34.1, 416.6, 36.9, 420.2)
-    path.quadTo(39.6, 416.6, 41.5, 419)
-    path.quadTo(43.2, 422.3, 36.9, 426.2)
-    path.close()
-    path.moveTo(36.9, 425.1)
-    path.quadTo(41.7, 422.2, 40.4, 419.7)
-    path.quadTo(39, 417.9, 36.9, 420.6)
-    path.quadTo(34.8, 417.9, 33.4, 419.7)
-    path.quadTo(32.1, 422.2, 36.9, 425.1)
-    path.close()
-    path.moveTo(490.4, 195.8)
-    path.quadTo(485.6, 192.9, 487, 190.4)
-    path.quadTo(488.3, 188.6, 490.4, 191.3)
-    path.quadTo(492.5, 188.6, 493.9, 190.4)
-    path.quadTo(495.2, 192.9, 490.4, 195.8)
-    path.close()
-    path.moveTo(490.4, 195.1)
-    path.quadTo(494.1, 192.8, 493.1, 191)
-    path.quadTo(492, 189.6, 490.4, 191.6)
-    path.quadTo(488.8, 189.6, 487.8, 191)
-    path.quadTo(486.8, 192.8, 490.4, 195.1)
-    path.close()
-    path.moveTo(229.7, 42.9)
-    path.quadTo(221.4, 37.8, 223.7, 33.5)
-    path.quadTo(226.1, 30.3, 229.7, 35)
-    path.quadTo(233.4, 30.3, 235.8, 33.5)
-    path.quadTo(238.1, 37.8, 229.7, 42.9)
-    path.close()
-    path.moveTo(229.7, 41.6)
-    path.quadTo(236.1, 37.7, 234.3, 34.4)
-    path.quadTo(232.5, 32, 229.7, 35.6)
-    path.quadTo(227, 32, 225.1, 34.4)
-    path.quadTo(223.4, 37.7, 229.7, 41.6)
-    path.close()
-    path.moveTo(277.2, 295.2)
-    path.quadTo(270, 290.7, 272, 286.9)
-    path.quadTo(274.1, 284.1, 277.2, 288.2)
-    path.quadTo(280.4, 284.1, 282.5, 286.9)
-    path.quadTo(284.5, 290.7, 277.2, 295.2)
-    path.close()
-    path.moveTo(277.2, 294)
-    path.quadTo(282.8, 290.6, 281.3, 287.7)
-    path.quadTo(279.7, 285.6, 277.2, 288.7)
-    path.quadTo(274.8, 285.6, 273.2, 287.7)
-    path.quadTo(271.7, 290.6, 277.2, 294)
-    path.close()
-    path.moveTo(704.6, 30.5)
-    path.quadTo(696.7, 25.7, 698.9, 21.6)
-    path.quadTo(701.2, 18.6, 704.6, 23)
-    path.quadTo(708, 18.6, 710.3, 21.6)
-    path.quadTo(712.4, 25.7, 704.6, 30.5)
-    path.close()
-    path.moveTo(704.6, 29.2)
-    path.quadTo(710.6, 25.5, 708.9, 22.5)
-    path.quadTo(707.2, 20.2, 704.6, 23.5)
-    path.quadTo(702, 20.2, 700.3, 22.5)
-    path.quadTo(698.6, 25.5, 704.6, 29.2)
-    path.close()
-    path.moveTo(290.4, 73.3)
-    path.quadTo(283.4, 69, 285.3, 65.4)
-    path.quadTo(287.3, 62.7, 290.4, 66.6)
-    path.quadTo(293.4, 62.7, 295.4, 65.4)
-    path.quadTo(297.4, 69, 290.4, 73.3)
-    path.close()
-    path.moveTo(290.4, 72.1)
-    path.quadTo(295.7, 68.9, 294.2, 66.1)
-    path.quadTo(292.7, 64.1, 290.4, 67.1)
-    path.quadTo(288.1, 64.1, 286.5, 66.1)
-    path.quadTo(285.1, 68.9, 290.4, 72.1)
-    path.close()
-    return path
-}
-let vfPath071 = vfPath071Init()
-func vfPath072Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(771, 78.7)
-    path.quadTo(761.9, 73.1, 764.4, 68.4)
-    path.quadTo(767.1, 64.8, 771, 70)
-    path.quadTo(775, 64.8, 777.7, 68.4)
-    path.quadTo(780.2, 73.1, 771, 78.7)
-    path.close()
-    path.moveTo(771, 77.2)
-    path.quadTo(778, 72.9, 776.1, 69.3)
-    path.quadTo(774.1, 66.6, 771, 70.6)
-    path.quadTo(768, 66.6, 766, 69.3)
-    path.quadTo(764.1, 72.9, 771, 77.2)
-    path.close()
-    path.moveTo(384.7, 93.5)
-    path.quadTo(379.2, 90.1, 380.7, 87.3)
-    path.quadTo(382.3, 85.1, 384.7, 88.3)
-    path.quadTo(387.1, 85.1, 388.7, 87.3)
-    path.quadTo(390.3, 90.1, 384.7, 93.5)
-    path.close()
-    path.moveTo(384.7, 92.6)
-    path.quadTo(388.9, 90, 387.8, 87.9)
-    path.quadTo(386.6, 86.3, 384.7, 88.6)
-    path.quadTo(382.9, 86.3, 381.7, 87.9)
-    path.quadTo(380.5, 90, 384.7, 92.6)
-    path.close()
-    path.moveTo(528.2, 183.1)
-    path.quadTo(518.4, 177.1, 521.1, 172)
-    path.quadTo(523.9, 168.2, 528.2, 173.7)
-    path.quadTo(532.5, 168.2, 535.4, 172)
-    path.quadTo(538.1, 177.1, 528.2, 183.1)
-    path.close()
-    path.moveTo(528.2, 181.5)
-    path.quadTo(535.7, 176.9, 533.7, 173.1)
-    path.quadTo(531.5, 170.2, 528.2, 174.4)
-    path.quadTo(525, 170.2, 522.8, 173.1)
-    path.quadTo(520.7, 176.9, 528.2, 181.5)
-    path.close()
-    path.moveTo(91.3, 399.6)
-    path.quadTo(81.8, 393.8, 84.4, 388.9)
-    path.quadTo(87.1, 385.2, 91.3, 390.5)
-    path.quadTo(95.4, 385.2, 98.2, 388.9)
-    path.quadTo(100.8, 393.8, 91.3, 399.6)
-    path.close()
-    path.moveTo(91.3, 398)
-    path.quadTo(98.5, 393.6, 96.5, 389.9)
-    path.quadTo(94.4, 387.1, 91.3, 391.2)
-    path.quadTo(88.1, 387.1, 86, 389.9)
-    path.quadTo(84, 393.6, 91.3, 398)
-    path.close()
-    path.moveTo(36.9, 426.7)
-    path.quadTo(31, 423.1, 32.6, 420)
-    path.quadTo(34.3, 417.7, 36.9, 421.1)
-    path.quadTo(39.5, 417.7, 41.2, 420)
-    path.quadTo(42.8, 423.1, 36.9, 426.7)
-    path.close()
-    path.moveTo(36.9, 425.7)
-    path.quadTo(41.4, 423, 40.1, 420.7)
-    path.quadTo(38.8, 418.9, 36.9, 421.5)
-    path.quadTo(34.9, 418.9, 33.6, 420.7)
-    path.quadTo(32.4, 423, 36.9, 425.7)
-    path.close()
-    path.moveTo(489.4, 195.3)
-    path.quadTo(484.6, 192.4, 485.9, 189.9)
-    path.quadTo(487.3, 188.1, 489.4, 190.8)
-    path.quadTo(491.5, 188.1, 492.9, 189.9)
-    path.quadTo(494.2, 192.4, 489.4, 195.3)
-    path.close()
-    path.moveTo(489.4, 194.5)
-    path.quadTo(493, 192.3, 492, 190.4)
-    path.quadTo(491, 189, 489.4, 191.1)
-    path.quadTo(487.8, 189, 486.8, 190.4)
-    path.quadTo(485.8, 192.3, 489.4, 194.5)
-    path.close()
-    path.moveTo(229.9, 41.4)
-    path.quadTo(221.5, 36.3, 223.8, 32)
-    path.quadTo(226.2, 28.8, 229.9, 33.5)
-    path.quadTo(233.5, 28.8, 235.9, 32)
-    path.quadTo(238.2, 36.3, 229.9, 41.4)
-    path.close()
-    path.moveTo(229.9, 40.1)
-    path.quadTo(236.2, 36.2, 234.4, 32.9)
-    path.quadTo(232.6, 30.5, 229.9, 34.1)
-    path.quadTo(227.1, 30.5, 225.3, 32.9)
-    path.quadTo(223.5, 36.2, 229.9, 40.1)
-    path.close()
-    path.moveTo(277.1, 294.5)
-    path.quadTo(269.8, 290, 271.8, 286.3)
-    path.quadTo(273.9, 283.5, 277.1, 287.6)
-    path.quadTo(280.3, 283.5, 282.4, 286.3)
-    path.quadTo(284.4, 290, 277.1, 294.5)
-    path.close()
-    path.moveTo(277.1, 293.3)
-    path.quadTo(282.6, 289.9, 281.1, 287.1)
-    path.quadTo(279.5, 284.9, 277.1, 288.1)
-    path.quadTo(274.7, 284.9, 273.1, 287.1)
-    path.quadTo(271.5, 289.9, 277.1, 293.3)
-    path.close()
-    path.moveTo(704.3, 29.9)
-    path.quadTo(696.4, 25.1, 698.6, 21)
-    path.quadTo(700.9, 18, 704.3, 22.4)
-    path.quadTo(707.7, 18, 710, 21)
-    path.quadTo(712.1, 25.1, 704.3, 29.9)
-    path.close()
-    path.moveTo(704.3, 28.6)
-    path.quadTo(710.2, 25, 708.6, 21.9)
-    path.quadTo(706.9, 19.6, 704.3, 22.9)
-    path.quadTo(701.7, 19.6, 699.9, 21.9)
-    path.quadTo(698.3, 25, 704.3, 28.6)
-    path.close()
-    path.moveTo(290.1, 73.9)
-    path.quadTo(283.1, 69.7, 285, 66)
-    path.quadTo(287, 63.3, 290.1, 67.3)
-    path.quadTo(293.1, 63.3, 295.2, 66)
-    path.quadTo(297.1, 69.7, 290.1, 73.9)
-    path.close()
-    path.moveTo(290.1, 72.8)
-    path.quadTo(295.4, 69.5, 293.9, 66.8)
-    path.quadTo(292.4, 64.7, 290.1, 67.7)
-    path.quadTo(287.8, 64.7, 286.2, 66.8)
-    path.quadTo(284.8, 69.5, 290.1, 72.8)
-    path.close()
-    return path
-}
-let vfPath072 = vfPath072Init()
-func vfPath073Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(771.4, 78.4)
-    path.quadTo(762.3, 72.8, 764.8, 68.1)
-    path.quadTo(767.4, 64.5, 771.4, 69.7)
-    path.quadTo(775.4, 64.5, 778.1, 68.1)
-    path.quadTo(780.6, 72.8, 771.4, 78.4)
-    path.close()
-    path.moveTo(771.4, 76.9)
-    path.quadTo(778.4, 72.7, 776.5, 69.1)
-    path.quadTo(774.5, 66.4, 771.4, 70.3)
-    path.quadTo(768.4, 66.4, 766.4, 69.1)
-    path.quadTo(764.5, 72.7, 771.4, 76.9)
-    path.close()
-    path.moveTo(384.4, 94.7)
-    path.quadTo(378.9, 91.3, 380.4, 88.5)
-    path.quadTo(382, 86.3, 384.4, 89.4)
-    path.quadTo(386.8, 86.3, 388.4, 88.5)
-    path.quadTo(389.9, 91.3, 384.4, 94.7)
-    path.close()
-    path.moveTo(384.4, 93.8)
-    path.quadTo(388.6, 91.2, 387.4, 89.1)
-    path.quadTo(386.2, 87.4, 384.4, 89.8)
-    path.quadTo(382.6, 87.4, 381.3, 89.1)
-    path.quadTo(380.2, 91.2, 384.4, 93.8)
-    path.close()
-    path.moveTo(527.4, 183.1)
-    path.quadTo(517.5, 177.1, 520.2, 172)
-    path.quadTo(523.1, 168.2, 527.4, 173.8)
-    path.quadTo(531.6, 168.2, 534.5, 172)
-    path.quadTo(537.2, 177.1, 527.4, 183.1)
-    path.close()
-    path.moveTo(527.4, 181.5)
-    path.quadTo(534.8, 177, 532.8, 173.1)
-    path.quadTo(530.6, 170.2, 527.4, 174.4)
-    path.quadTo(524.1, 170.2, 521.9, 173.1)
-    path.quadTo(519.9, 177, 527.4, 181.5)
-    path.close()
-    path.moveTo(92.1, 400.1)
-    path.quadTo(82.6, 394.3, 85.2, 389.4)
-    path.quadTo(87.9, 385.7, 92.1, 391.1)
-    path.quadTo(96.2, 385.7, 99, 389.4)
-    path.quadTo(101.6, 394.3, 92.1, 400.1)
-    path.close()
-    path.moveTo(92.1, 398.6)
-    path.quadTo(99.3, 394.2, 97.3, 390.4)
-    path.quadTo(95.2, 387.6, 92.1, 391.7)
-    path.quadTo(88.9, 387.6, 86.8, 390.4)
-    path.quadTo(84.8, 394.2, 92.1, 398.6)
-    path.close()
-    path.moveTo(37.1, 427.2)
-    path.quadTo(31.6, 423.8, 33.1, 421)
-    path.quadTo(34.7, 418.8, 37.1, 422)
-    path.quadTo(39.5, 418.8, 41.1, 421)
-    path.quadTo(42.6, 423.8, 37.1, 427.2)
-    path.close()
-    path.moveTo(37.1, 426.3)
-    path.quadTo(41.2, 423.7, 40.1, 421.6)
-    path.quadTo(38.9, 420, 37.1, 422.3)
-    path.quadTo(35.2, 420, 34, 421.6)
-    path.quadTo(32.9, 423.7, 37.1, 426.3)
-    path.close()
-    path.moveTo(488.3, 195.2)
-    path.quadTo(483.5, 192.2, 484.8, 189.8)
-    path.quadTo(486.2, 187.9, 488.3, 190.6)
-    path.quadTo(490.4, 187.9, 491.8, 189.8)
-    path.quadTo(493.1, 192.2, 488.3, 195.2)
-    path.close()
-    path.moveTo(488.3, 194.4)
-    path.quadTo(492, 192.2, 491, 190.3)
-    path.quadTo(489.9, 188.9, 488.3, 190.9)
-    path.quadTo(486.7, 188.9, 485.7, 190.3)
-    path.quadTo(484.7, 192.2, 488.3, 194.4)
-    path.close()
-    path.moveTo(229.7, 39.9)
-    path.quadTo(221.4, 34.8, 223.6, 30.5)
-    path.quadTo(226.1, 27.3, 229.7, 32)
-    path.quadTo(233.3, 27.3, 235.7, 30.5)
-    path.quadTo(238, 34.8, 229.7, 39.9)
-    path.close()
-    path.moveTo(229.7, 38.6)
-    path.quadTo(236, 34.7, 234.3, 31.4)
-    path.quadTo(232.4, 29, 229.7, 32.6)
-    path.quadTo(226.9, 29, 225.1, 31.4)
-    path.quadTo(223.4, 34.7, 229.7, 38.6)
-    path.close()
-    path.moveTo(276.8, 293.9)
-    path.quadTo(269.5, 289.4, 271.5, 285.7)
-    path.quadTo(273.6, 282.9, 276.8, 287)
-    path.quadTo(280, 282.9, 282.1, 285.7)
-    path.quadTo(284.1, 289.4, 276.8, 293.9)
-    path.close()
-    path.moveTo(276.8, 292.7)
-    path.quadTo(282.3, 289.3, 280.8, 286.5)
-    path.quadTo(279.2, 284.3, 276.8, 287.5)
-    path.quadTo(274.4, 284.3, 272.8, 286.5)
-    path.quadTo(271.3, 289.3, 276.8, 292.7)
-    path.close()
-    path.moveTo(703.8, 29.4)
-    path.quadTo(696, 24.6, 698.2, 20.6)
-    path.quadTo(700.4, 17.6, 703.8, 22)
-    path.quadTo(707.3, 17.6, 709.5, 20.6)
-    path.quadTo(711.7, 24.6, 703.8, 29.4)
-    path.close()
-    path.moveTo(703.8, 28.2)
-    path.quadTo(709.8, 24.5, 708.2, 21.4)
-    path.quadTo(706.4, 19.1, 703.8, 22.5)
-    path.quadTo(701.3, 19.1, 699.5, 21.4)
-    path.quadTo(697.9, 24.5, 703.8, 28.2)
-    path.close()
-    path.moveTo(289.9, 74.7)
-    path.quadTo(282.9, 70.4, 284.9, 66.8)
-    path.quadTo(286.9, 64.1, 289.9, 68)
-    path.quadTo(293, 64.1, 295, 66.8)
-    path.quadTo(296.9, 70.4, 289.9, 74.7)
-    path.close()
-    path.moveTo(289.9, 73.6)
-    path.quadTo(295.3, 70.3, 293.8, 67.6)
-    path.quadTo(292.3, 65.5, 289.9, 68.5)
-    path.quadTo(287.6, 65.5, 286.1, 67.6)
-    path.quadTo(284.6, 70.3, 289.9, 73.6)
-    path.close()
-    return path
-}
-let vfPath073 = vfPath073Init()
-func vfPath074Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(771.7, 78)
-    path.quadTo(762.6, 72.4, 765.1, 67.7)
-    path.quadTo(767.7, 64.1, 771.7, 69.3)
-    path.quadTo(775.7, 64.1, 778.4, 67.7)
-    path.quadTo(780.9, 72.4, 771.7, 78)
-    path.close()
-    path.moveTo(771.7, 76.5)
-    path.quadTo(778.7, 72.3, 776.8, 68.7)
-    path.quadTo(774.8, 66, 771.7, 69.9)
-    path.quadTo(768.7, 66, 766.7, 68.7)
-    path.quadTo(764.8, 72.3, 771.7, 76.5)
-    path.close()
-    path.moveTo(384.3, 96)
-    path.quadTo(378.8, 92.6, 380.3, 89.7)
-    path.quadTo(381.9, 87.6, 384.3, 90.7)
-    path.quadTo(386.7, 87.6, 388.3, 89.7)
-    path.quadTo(389.8, 92.6, 384.3, 96)
-    path.close()
-    path.moveTo(384.3, 95.1)
-    path.quadTo(388.5, 92.5, 387.4, 90.3)
-    path.quadTo(386.1, 88.7, 384.3, 91.1)
-    path.quadTo(382.5, 88.7, 381.2, 90.3)
-    path.quadTo(380.1, 92.5, 384.3, 95.1)
-    path.close()
-    path.moveTo(526.5, 183.5)
-    path.quadTo(516.7, 177.4, 519.4, 172.4)
-    path.quadTo(522.2, 168.5, 526.5, 174.1)
-    path.quadTo(530.8, 168.5, 533.7, 172.4)
-    path.quadTo(536.4, 177.4, 526.5, 183.5)
-    path.close()
-    path.moveTo(526.5, 181.9)
-    path.quadTo(534, 177.3, 531.9, 173.4)
-    path.quadTo(529.8, 170.5, 526.5, 174.7)
-    path.quadTo(523.3, 170.5, 521.1, 173.4)
-    path.quadTo(519, 177.3, 526.5, 181.9)
-    path.close()
-    path.moveTo(92.9, 400.4)
-    path.quadTo(83.4, 394.6, 86, 389.7)
-    path.quadTo(88.8, 386, 92.9, 391.4)
-    path.quadTo(97.1, 386, 99.8, 389.7)
-    path.quadTo(102.4, 394.6, 92.9, 400.4)
-    path.close()
-    path.moveTo(92.9, 398.9)
-    path.quadTo(100.1, 394.4, 98.2, 390.7)
-    path.quadTo(96.1, 387.9, 92.9, 392)
-    path.quadTo(89.8, 387.9, 87.7, 390.7)
-    path.quadTo(85.7, 394.4, 92.9, 398.9)
-    path.close()
-    path.moveTo(37.4, 427.6)
-    path.quadTo(32.2, 424.5, 33.6, 421.8)
-    path.quadTo(35.1, 419.8, 37.4, 422.7)
-    path.quadTo(39.6, 419.8, 41.1, 421.8)
-    path.quadTo(42.5, 424.5, 37.4, 427.6)
-    path.close()
-    path.moveTo(37.4, 426.8)
-    path.quadTo(41.3, 424.4, 40.2, 422.4)
-    path.quadTo(39.1, 420.9, 37.4, 423.1)
-    path.quadTo(35.7, 420.9, 34.5, 422.4)
-    path.quadTo(33.5, 424.4, 37.4, 426.8)
-    path.close()
-    path.moveTo(487.2, 195.4)
-    path.quadTo(482.5, 192.5, 483.8, 190)
-    path.quadTo(485.2, 188.1, 487.2, 190.8)
-    path.quadTo(489.3, 188.1, 490.7, 190)
-    path.quadTo(492, 192.5, 487.2, 195.4)
-    path.close()
-    path.moveTo(487.2, 194.6)
-    path.quadTo(490.9, 192.4, 489.9, 190.5)
-    path.quadTo(488.8, 189.1, 487.2, 191.1)
-    path.quadTo(485.7, 189.1, 484.6, 190.5)
-    path.quadTo(483.6, 192.4, 487.2, 194.6)
-    path.close()
-    path.moveTo(229.2, 38.5)
-    path.quadTo(220.9, 33.4, 223.2, 29.2)
-    path.quadTo(225.6, 25.9, 229.2, 30.6)
-    path.quadTo(232.9, 25.9, 235.3, 29.2)
-    path.quadTo(237.6, 33.4, 229.2, 38.5)
-    path.close()
-    path.moveTo(229.2, 37.2)
-    path.quadTo(235.6, 33.3, 233.8, 30.1)
-    path.quadTo(232, 27.6, 229.2, 31.2)
-    path.quadTo(226.5, 27.6, 224.6, 30.1)
-    path.quadTo(222.9, 33.3, 229.2, 37.2)
-    path.close()
-    path.moveTo(276.4, 293.4)
-    path.quadTo(269.1, 289, 271.1, 285.2)
-    path.quadTo(273.2, 282.4, 276.4, 286.5)
-    path.quadTo(279.6, 282.4, 281.7, 285.2)
-    path.quadTo(283.7, 289, 276.4, 293.4)
-    path.close()
-    path.moveTo(276.4, 292.3)
-    path.quadTo(281.9, 288.9, 280.4, 286)
-    path.quadTo(278.8, 283.9, 276.4, 287)
-    path.quadTo(274, 283.9, 272.4, 286)
-    path.quadTo(270.9, 288.9, 276.4, 292.3)
-    path.close()
-    path.moveTo(703.4, 29.2)
-    path.quadTo(695.5, 24.3, 697.7, 20.3)
-    path.quadTo(699.9, 17.3, 703.4, 21.7)
-    path.quadTo(706.8, 17.3, 709, 20.3)
-    path.quadTo(711.2, 24.3, 703.4, 29.2)
-    path.close()
-    path.moveTo(703.4, 27.9)
-    path.quadTo(709.3, 24.2, 707.7, 21.1)
-    path.quadTo(706, 18.8, 703.4, 22.2)
-    path.quadTo(700.8, 18.8, 699, 21.1)
-    path.quadTo(697.4, 24.2, 703.4, 27.9)
-    path.close()
-    path.moveTo(289.9, 75.5)
-    path.quadTo(282.9, 71.2, 284.9, 67.6)
-    path.quadTo(286.9, 64.9, 289.9, 68.8)
-    path.quadTo(293, 64.9, 295, 67.6)
-    path.quadTo(296.9, 71.2, 289.9, 75.5)
-    path.close()
-    path.moveTo(289.9, 74.3)
-    path.quadTo(295.3, 71.1, 293.8, 68.3)
-    path.quadTo(292.3, 66.3, 289.9, 69.3)
-    path.quadTo(287.6, 66.3, 286.1, 68.3)
-    path.quadTo(284.6, 71.1, 289.9, 74.3)
-    path.close()
-    return path
-}
-let vfPath074 = vfPath074Init()
-func vfPath075Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(772, 77.5)
-    path.quadTo(762.8, 71.9, 765.3, 67.2)
-    path.quadTo(768, 63.6, 772, 68.8)
-    path.quadTo(776, 63.6, 778.6, 67.2)
-    path.quadTo(781.1, 71.9, 772, 77.5)
-    path.close()
-    path.moveTo(772, 76.1)
-    path.quadTo(778.9, 71.8, 777, 68.2)
-    path.quadTo(775, 65.5, 772, 69.4)
-    path.quadTo(768.9, 65.5, 766.9, 68.2)
-    path.quadTo(765, 71.8, 772, 76.1)
-    path.close()
-    path.moveTo(384.5, 97.2)
-    path.quadTo(378.9, 93.8, 380.4, 91)
-    path.quadTo(382, 88.8, 384.5, 91.9)
-    path.quadTo(386.9, 88.8, 388.5, 91)
-    path.quadTo(390, 93.8, 384.5, 97.2)
-    path.close()
-    path.moveTo(384.5, 96.3)
-    path.quadTo(388.7, 93.7, 387.5, 91.6)
-    path.quadTo(386.3, 89.9, 384.5, 92.3)
-    path.quadTo(382.6, 89.9, 381.4, 91.6)
-    path.quadTo(380.2, 93.7, 384.5, 96.3)
-    path.close()
-    path.moveTo(525.8, 184.1)
-    path.quadTo(515.9, 178.1, 518.6, 173)
-    path.quadTo(521.5, 169.2, 525.8, 174.7)
-    path.quadTo(530.1, 169.2, 532.9, 173)
-    path.quadTo(535.6, 178.1, 525.8, 184.1)
-    path.close()
-    path.moveTo(525.8, 182.5)
-    path.quadTo(533.3, 177.9, 531.2, 174)
-    path.quadTo(529, 171.1, 525.8, 175.4)
-    path.quadTo(522.5, 171.1, 520.3, 174)
-    path.quadTo(518.3, 177.9, 525.8, 182.5)
-    path.close()
-    path.moveTo(93.8, 400.4)
-    path.quadTo(84.3, 394.5, 86.9, 389.6)
-    path.quadTo(89.7, 385.9, 93.8, 391.3)
-    path.quadTo(97.9, 385.9, 100.7, 389.6)
-    path.quadTo(103.3, 394.5, 93.8, 400.4)
-    path.close()
-    path.moveTo(93.8, 398.8)
-    path.quadTo(101, 394.4, 99, 390.7)
-    path.quadTo(96.9, 387.9, 93.8, 391.9)
-    path.quadTo(90.7, 387.9, 88.6, 390.7)
-    path.quadTo(86.6, 394.4, 93.8, 398.8)
-    path.close()
-    path.moveTo(37.8, 428)
-    path.quadTo(32.9, 425, 34.3, 422.5)
-    path.quadTo(35.7, 420.6, 37.8, 423.4)
-    path.quadTo(39.9, 420.6, 41.3, 422.5)
-    path.quadTo(42.7, 425, 37.8, 428)
-    path.close()
-    path.moveTo(37.8, 427.2)
-    path.quadTo(41.5, 424.9, 40.5, 423)
-    path.quadTo(39.4, 421.6, 37.8, 423.7)
-    path.quadTo(36.2, 421.6, 35.1, 423)
-    path.quadTo(34.1, 424.9, 37.8, 427.2)
-    path.close()
-    path.moveTo(486.2, 196)
-    path.quadTo(481.5, 193, 482.8, 190.6)
-    path.quadTo(484.2, 188.7, 486.2, 191.4)
-    path.quadTo(488.3, 188.7, 489.7, 190.6)
-    path.quadTo(491, 193, 486.2, 196)
-    path.close()
-    path.moveTo(486.2, 195.2)
-    path.quadTo(489.9, 193, 488.9, 191.1)
-    path.quadTo(487.8, 189.7, 486.2, 191.7)
-    path.quadTo(484.7, 189.7, 483.6, 191.1)
-    path.quadTo(482.6, 193, 486.2, 195.2)
-    path.close()
-    path.moveTo(228.5, 37.4)
-    path.quadTo(220.2, 32.3, 222.5, 28)
-    path.quadTo(224.9, 24.7, 228.5, 29.4)
-    path.quadTo(232.1, 24.7, 234.6, 28)
-    path.quadTo(236.8, 32.3, 228.5, 37.4)
-    path.close()
-    path.moveTo(228.5, 36)
-    path.quadTo(234.8, 32.1, 233.1, 28.9)
-    path.quadTo(231.3, 26.4, 228.5, 30)
-    path.quadTo(225.8, 26.4, 223.9, 28.9)
-    path.quadTo(222.2, 32.1, 228.5, 36)
-    path.close()
-    path.moveTo(275.9, 293.1)
-    path.quadTo(268.6, 288.7, 270.6, 284.9)
-    path.quadTo(272.8, 282.1, 275.9, 286.2)
-    path.quadTo(279.1, 282.1, 281.2, 284.9)
-    path.quadTo(283.2, 288.7, 275.9, 293.1)
-    path.close()
-    path.moveTo(275.9, 291.9)
-    path.quadTo(281.5, 288.5, 280, 285.7)
-    path.quadTo(278.3, 283.5, 275.9, 286.7)
-    path.quadTo(273.5, 283.5, 271.9, 285.7)
-    path.quadTo(270.4, 288.5, 275.9, 291.9)
-    path.close()
-    path.moveTo(702.8, 29)
-    path.quadTo(695, 24.2, 697.1, 20.2)
-    path.quadTo(699.4, 17.1, 702.8, 21.6)
-    path.quadTo(706.2, 17.1, 708.5, 20.2)
-    path.quadTo(710.7, 24.2, 702.8, 29)
-    path.close()
-    path.moveTo(702.8, 27.8)
-    path.quadTo(708.8, 24.1, 707.1, 21)
-    path.quadTo(705.4, 18.7, 702.8, 22.1)
-    path.quadTo(700.2, 18.7, 698.5, 21)
-    path.quadTo(696.9, 24.1, 702.8, 27.8)
-    path.close()
-    path.moveTo(290.1, 76.2)
-    path.quadTo(283.1, 71.9, 285, 68.3)
-    path.quadTo(287, 65.6, 290.1, 69.6)
-    path.quadTo(293.1, 65.6, 295.2, 68.3)
-    path.quadTo(297.1, 71.9, 290.1, 76.2)
-    path.close()
-    path.moveTo(290.1, 75.1)
-    path.quadTo(295.4, 71.8, 294, 69.1)
-    path.quadTo(292.4, 67, 290.1, 70)
-    path.quadTo(287.8, 67, 286.2, 69.1)
-    path.quadTo(284.8, 71.8, 290.1, 75.1)
-    path.close()
-    return path
-}
-let vfPath075 = vfPath075Init()
-func vfPath076Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(91.990845716119, 336.29713074136)
-    path.lineTo(85.011767752927, 329.5575134938)
-    path.lineTo(78.519822406462, 322.34747774643)
-    path.lineTo(72.546637781882, 314.70215006865)
-    path.lineTo(67.121314634257, 306.65877772842)
-    path.lineTo(62.270284592609, 298.25654722724)
-    path.lineTo(58.017181387678, 289.53639338754)
-    path.lineTo(54.382725710759, 280.54079992227)
-    path.lineTo(51.384624264574, 271.31359245856)
-    path.lineTo(49.037483498001, 261.89972502367)
-    path.lineTo(47.352738444922, 252.34506103345)
-    path.lineTo(46.338597013884, 242.69614985043)
-    path.lineTo(46, 233)
-    path.lineTo(46.338597013884, 223.30385014957)
-    path.lineTo(47.352738444922, 213.65493896655)
-    path.lineTo(49.037483498001, 204.10027497633)
-    path.lineTo(51.384624264574, 194.68640754144)
-    path.lineTo(54.382725710759, 185.45920007773)
-    path.lineTo(58.017181387678, 176.46360661246)
-    path.lineTo(62.270284592609, 167.74345277276)
-    path.lineTo(67.121314634257, 159.34122227158)
-    path.lineTo(72.546637781882, 151.29784993135)
-    path.lineTo(78.519822406462, 143.65252225357)
-    path.lineTo(85.011767752927, 136.4424865062)
-    path.lineTo(91.990845716119, 129.70286925864)
-    path.lineTo(99.423054929734, 123.46650524867)
-    path.lineTo(107.27218641757, 117.76377741485)
-    path.lineTo(115.5, 112.62246887396)
-    path.lineTo(124.06641059632, 108.06762756442)
-    path.lineTo(132.92968351519, 104.12144421522)
-    path.lineTo(142.04663778188, 100.80314423497)
-    path.lineTo(151.37285651165, 98.128894047636)
-    path.lineTo(160.8629033043, 96.111722331303)
-    path.lineTo(170.4705436058, 94.76145654381)
-    path.lineTo(180.14896995835, 94.084675044346)
-    path.lineTo(189.85103004165, 94.084675044346)
-    path.lineTo(199.5294563942, 94.76145654381)
-    path.lineTo(209.1370966957, 96.111722331303)
-    path.lineTo(218.62714348835, 98.128894047636)
-    path.lineTo(227.95336221812, 100.80314423497)
-    path.lineTo(237.07031648481, 104.12144421522)
-    path.lineTo(245.93358940368, 108.06762756442)
-    path.lineTo(254.5, 112.62246887396)
-    path.lineTo(262.72781358243, 117.76377741485)
-    path.lineTo(270.57694507027, 123.46650524867)
-    path.lineTo(278.00915428388, 129.70286925864)
-    path.lineTo(284.98823224707, 136.4424865062)
-    path.lineTo(291.48017759354, 143.65252225357)
-    path.lineTo(297.45336221812, 151.29784993135)
-    path.lineTo(302.87868536574, 159.34122227158)
-    path.lineTo(307.72971540739, 167.74345277276)
-    path.lineTo(311.98281861232, 176.46360661246)
-    path.lineTo(315.61727428924, 185.45920007773)
-    path.lineTo(318.61537573543, 194.68640754144)
-    path.lineTo(320.962516502, 204.10027497633)
-    path.lineTo(322.64726155508, 213.65493896655)
-    path.lineTo(323.66140298612, 223.30385014957)
-    path.lineTo(324, 233)
-    path.lineTo(323.66140298612, 242.69614985043)
-    path.lineTo(322.64726155508, 252.34506103345)
-    path.lineTo(320.962516502, 261.89972502367)
-    path.lineTo(318.61537573543, 271.31359245856)
-    path.lineTo(315.61727428924, 280.54079992227)
-    path.lineTo(311.98281861232, 289.53639338754)
-    path.lineTo(307.72971540739, 298.25654722724)
-    path.lineTo(302.87868536574, 306.65877772842)
-    path.lineTo(297.45336221812, 314.70215006865)
-    path.lineTo(291.48017759354, 322.34747774643)
-    path.lineTo(284.98823224707, 329.5575134938)
-    path.lineTo(278.00915428388, 336.29713074136)
-    return path
-}
-let vfPath076 = vfPath076Init()
-func vfPath077Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(100.38216136779, 343.27611430048)
-    path.lineTo(91.990845716119, 336.29713074136)
-    path.lineTo(84.172962429292, 328.68128602143)
-    return path
-}
-let vfPath077 = vfPath077Init()
-func vfPath078Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(77.744182909107, 144.58512738139)
-    path.lineTo(85.011767752927, 136.4424865062)
-    path.lineTo(92.895813298012, 128.89515481033)
-    return path
-}
-let vfPath078 = vfPath078Init()
-func vfPath079Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(277.10418670199, 128.89515481033)
-    path.lineTo(284.98823224707, 136.4424865062)
-    path.lineTo(292.25581709089, 144.58512738139)
-    return path
-}
-let vfPath079 = vfPath079Init()
-func vfPath080Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(285.82703757071, 328.68128602143)
-    path.lineTo(278.00915428388, 336.29713074136)
-    path.lineTo(269.61783863221, 343.27611430048)
-    return path
-}
-let vfPath080 = vfPath080Init()
-func vfPath081Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(104.67493746285, 319.44006205691)
-    path.lineTo(95.825566166382, 328.96311974115)
-    path.lineTo(88.152303266848, 321.21294484079)
-    path.lineTo(97.763143400673, 312.45898848254)
-    path.close()
-    return path
-}
-let vfPath081 = vfPath081Init()
-func vfPath082Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(95.310322379471, 309.67960438295)
-    path.lineTo(85.429256200938, 318.12735740819)
-    path.lineTo(78.693350742453, 309.54995965794)
-    path.lineTo(89.242865554271, 301.95339877586)
-    path.close()
-    return path
-}
-let vfPath082 = vfPath082Init()
-func vfPath083Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(87.124237323104, 298.9115701559)
-    path.lineTo(76.341314316327, 306.17301432562)
-    path.lineTo(70.631276672131, 296.88110146478)
-    path.lineTo(81.980844635965, 290.54175551789)
-    path.close()
-    return path
-}
-let vfPath083 = vfPath083Init()
-func vfPath084Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(80.224248150805, 287.27745226552)
-    path.lineTo(68.681156845386, 293.25717158291)
-    path.lineTo(64.072017397987, 283.37284014037)
-    path.lineTo(76.072504221088, 278.37400867606)
-    path.close()
-    return path
-}
-let vfPath084 = vfPath084Init()
-func vfPath085Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(74.701021309834, 274.93012401492)
-    path.lineTo(62.549438911765, 279.54954445724)
-    path.lineTo(59.101762147308, 269.20267539267)
-    path.lineTo(71.595480407498, 265.61004348347)
-    path.close()
-    return path
-}
-let vfPath085 = vfPath085Init()
-func vfPath086Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(70.627132472784, 262.03183035225)
-    path.lineTo(58.026731813006, 265.23025234021)
-    path.lineTo(55.785820498744, 254.55680439715)
-    path.lineTo(68.608601670624, 252.41757953331)
-    path.close()
-    return path
-}
-let vfPath086 = vfPath086Init()
-func vfPath087Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(68.056112887046, 248.75205595828)
-    path.lineTo(55.172464306806, 250.48745195368)
-    path.lineTo(54.167764208872, 239.62767515005)
-    path.lineTo(67.151115852266, 238.96996692905)
-    path.close()
-    return path
-}
-let vfPath087 = vfPath087Init()
-func vfPath088Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(67.021745969646, 235.26529820316)
-    path.lineTo(54.024141712065, 235.51486495436)
-    path.lineTo(54.268854675587, 224.61145768521)
-    path.lineTo(67.242174440605, 225.44390844927)
-    path.close()
-    return path
-}
-let vfPath088 = vfPath088Init()
-func vfPath089Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(67.537623390253, 221.74877423611)
-    path.lineTo(54.59685308579, 220.50923241466)
-    path.lineTo(56.087763561519, 209.7054663831)
-    path.lineTo(68.880580918009, 212.01713765806)
-    path.close()
-    return path
-}
-let vfPath089 = vfPath089Init()
-func vfPath090Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(69.596966475485, 208.3800923369)
-    path.lineTo(56.883072951598, 205.66772962825)
-    path.lineTo(59.6005902485, 195.10556724299)
-    path.lineTo(72.044806483382, 198.86608347079)
-    path.close()
-    return path
-}
-let vfPath090 = vfPath090Init()
-func vfPath091Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(73.172715281251, 195.3349181279)
-    path.lineTo(60.852760185118, 191.18537520979)
-    path.lineTo(64.761175893727, 181.00360418701)
-    path.lineTo(76.693272942441, 186.16355186311)
-    path.close()
-    return path
-}
-let vfPath091 = vfPath091Init()
-func vfPath092Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(78.217884162732, 182.7846663128)
-    path.lineTo(66.453752756932, 177.25246853371)
-    path.lineTo(71.501709960903, 167.58487821458)
-    path.lineTo(82.764899048752, 174.07645518565)
-    path.close()
-    return path
-}
-let vfPath092 = vfPath092Init()
-func vfPath093Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(84.666179169768, 170.89424827275)
-    path.lineTo(73.612453146098, 164.05208918415)
-    path.lineTo(79.733621256473, 155.02571253147)
-    path.lineTo(90.179903116518, 162.76361892148)
-    path.close()
-    return path
-}
-let vfPath093 = vfPath093Init()
-func vfPath094Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(92.432869155022, 159.8199051167)
-    path.lineTo(82.234795417864, 151.75769127362)
-    path.lineTo(89.348741762681, 143.49113564782)
-    path.lineTo(98.840851358751, 152.37369470567)
-    path.close()
-    return path
-}
-let vfPath094 = vfPath094Init()
-func vfPath095Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(101.41589914851, 149.70715465992)
-    path.lineTo(92.207481258087, 140.53082424109)
-    path.lineTo(100.22072797456, 133.13271288937)
-    path.lineTo(108.63393817556, 143.04320703012)
-    path.close()
-    return path
-}
-let vfPath095 = vfPath095Init()
-func vfPath096Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(111.49723136859, 140.68887930743)
-    path.lineTo(103.39946872276, 130.51901007859)
-    path.lineTo(112.20672106439, 124.08655481621)
-    path.lineTo(119.43048156945, 134.8947593001)
-    path.close()
-    return path
-}
-let vfPath096 = vfPath096Init()
-func vfPath097Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(122.54439624857, 132.8835799679)
-    path.lineTo(115.66369414036, 121.85380487962)
-    path.lineTo(125.14922405887, 116.47152871832)
-    path.lineTo(131.08861403777, 128.03542281498)
-    path.close()
-    return path
-}
-let vfPath097 = vfPath097Init()
-func vfPath098Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(134.41223309803, 126.39381894153)
-    path.lineTo(128.83900454104, 114.64907018085)
-    path.lineTo(138.87817136287, 110.38769668925)
-    path.lineTo(143.45514672381, 122.55532984222)
-    path.close()
-    return path
-}
-let vfPath098 = vfPath098Init()
-func vfPath099Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(146.94479752681, 121.30487224268)
-    path.lineTo(142.75227522044, 108.99947681179)
-    path.lineTo(153.21316343581, 105.91500080166)
-    path.lineTo(156.36758233149, 118.52648927173)
-    path.close()
-    return path
-}
-let vfPath099 = vfPath099Init()
-func vfPath100Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(159.97741056751, 117.68360906578)
-    path.lineTo(157.22068461308, 104.97926091201)
-    path.lineTo(167.96583725706, 103.11221266167)
-    path.lineTo(169.65625035369, 116.0018404128)
-    path.close()
-    return path
-}
-let vfPath100 = vfPath100Init()
-func vfPath101Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(173.33882257128, 115.57761311838)
-    path.lineTo(172.05411658337, 102.64124846193)
-    path.lineTo(182.94234143215, 102.0161611449)
-    path.lineTo(183.14653655721, 115.01455736716)
-    path.close()
-    return path
-}
-let vfPath101 = vfPath101Init()
-func vfPath102Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(186.85346344279, 115.01455736716)
-    path.lineTo(187.05765856785, 102.0161611449)
-    path.lineTo(197.94588341663, 102.64124846193)
-    path.lineTo(196.66117742872, 115.57761311838)
-    path.close()
-    return path
-}
-let vfPath102 = vfPath102Init()
-func vfPath103Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(200.34374964631, 116.0018404128)
-    path.lineTo(202.03416274294, 103.11221266167)
-    path.lineTo(212.77931538692, 104.97926091201)
-    path.lineTo(210.02258943249, 117.68360906578)
-    path.close()
-    return path
-}
-let vfPath103 = vfPath103Init()
-func vfPath104Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(213.63241766851, 118.52648927173)
-    path.lineTo(216.78683656419, 105.91500080166)
-    path.lineTo(227.24772477956, 108.99947681179)
-    path.lineTo(223.05520247319, 121.30487224268)
-    path.close()
-    return path
-}
-let vfPath104 = vfPath104Init()
-func vfPath105Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(226.54485327619, 122.55532984222)
-    path.lineTo(231.12182863713, 110.38769668925)
-    path.lineTo(241.16099545896, 114.64907018085)
-    path.lineTo(235.58776690197, 126.39381894153)
-    path.close()
-    return path
-}
-let vfPath105 = vfPath105Init()
-func vfPath106Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(238.91138596223, 128.03542281498)
-    path.lineTo(244.85077594112, 116.47152871832)
-    path.lineTo(254.33630585964, 121.85380487962)
-    path.lineTo(247.45560375143, 132.8835799679)
-    path.close()
-    return path
-}
-let vfPath106 = vfPath106Init()
-func vfPath107Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(250.56951843055, 134.8947593001)
-    path.lineTo(257.79327893561, 124.08655481621)
-    path.lineTo(266.60053127724, 130.51901007859)
-    path.lineTo(258.50276863141, 140.68887930743)
-    path.close()
-    return path
-}
-let vfPath107 = vfPath107Init()
-func vfPath108Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(261.36606182444, 143.04320703012)
-    path.lineTo(269.77927202544, 133.13271288937)
-    path.lineTo(277.79251874191, 140.53082424109)
-    path.lineTo(268.58410085149, 149.70715465992)
-    path.close()
-    return path
-}
-let vfPath108 = vfPath108Init()
-func vfPath109Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(271.15914864125, 152.37369470567)
-    path.lineTo(280.65125823732, 143.49113564782)
-    path.lineTo(287.76520458214, 151.75769127362)
-    path.lineTo(277.56713084498, 159.8199051167)
-    path.close()
-    return path
-}
-let vfPath109 = vfPath109Init()
-func vfPath110Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(279.82009688348, 162.76361892148)
-    path.lineTo(290.26637874353, 155.02571253147)
-    path.lineTo(296.3875468539, 164.05208918415)
-    path.lineTo(285.33382083023, 170.89424827275)
-    path.close()
-    return path
-}
-let vfPath110 = vfPath110Init()
-func vfPath111Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(287.23510095125, 174.07645518565)
-    path.lineTo(298.4982900391, 167.58487821458)
-    path.lineTo(303.54624724307, 177.25246853371)
-    path.lineTo(291.78211583727, 182.7846663128)
-    path.close()
-    return path
-}
-let vfPath111 = vfPath111Init()
-func vfPath112Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(293.30672705756, 186.16355186311)
-    path.lineTo(305.23882410627, 181.00360418701)
-    path.lineTo(309.14723981488, 191.18537520979)
-    path.lineTo(296.82728471875, 195.3349181279)
-    path.close()
-    return path
-}
-let vfPath112 = vfPath112Init()
-func vfPath113Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(297.95519351662, 198.86608347079)
-    path.lineTo(310.3994097515, 195.10556724299)
-    path.lineTo(313.1169270484, 205.66772962825)
-    path.lineTo(300.40303352452, 208.3800923369)
-    path.close()
-    return path
-}
-let vfPath113 = vfPath113Init()
-func vfPath114Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(301.11941908199, 212.01713765806)
-    path.lineTo(313.91223643848, 209.7054663831)
-    path.lineTo(315.40314691421, 220.50923241466)
-    path.lineTo(302.46237660975, 221.74877423611)
-    path.close()
-    return path
-}
-let vfPath114 = vfPath114Init()
-func vfPath115Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(302.7578255594, 225.44390844927)
-    path.lineTo(315.73114532441, 224.61145768521)
-    path.lineTo(315.97585828794, 235.51486495436)
-    path.lineTo(302.97825403035, 235.26529820316)
-    path.close()
-    return path
-}
-let vfPath115 = vfPath115Init()
-func vfPath116Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(302.84888414773, 238.96996692905)
-    path.lineTo(315.83223579113, 239.62767515005)
-    path.lineTo(314.82753569319, 250.48745195368)
-    path.lineTo(301.94388711295, 248.75205595828)
-    path.close()
-    return path
-}
-let vfPath116 = vfPath116Init()
-func vfPath117Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(301.39139832938, 252.41757953331)
-    path.lineTo(314.21417950126, 254.55680439715)
-    path.lineTo(311.97326818699, 265.23025234021)
-    path.lineTo(299.37286752722, 262.03183035225)
-    path.close()
-    return path
-}
-let vfPath117 = vfPath117Init()
-func vfPath118Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(298.4045195925, 265.61004348347)
-    path.lineTo(310.89823785269, 269.20267539267)
-    path.lineTo(307.45056108824, 279.54954445724)
-    path.lineTo(295.29897869017, 274.93012401492)
-    path.close()
-    return path
-}
-let vfPath118 = vfPath118Init()
-func vfPath119Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(293.92749577891, 278.37400867606)
-    path.lineTo(305.92798260201, 283.37284014037)
-    path.lineTo(301.31884315461, 293.25717158291)
-    path.lineTo(289.77575184919, 287.27745226552)
-    path.close()
-    return path
-}
-let vfPath119 = vfPath119Init()
-func vfPath120Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(288.01915536404, 290.54175551789)
-    path.lineTo(299.36872332787, 296.88110146478)
-    path.lineTo(293.65868568367, 306.17301432562)
-    path.lineTo(282.8757626769, 298.9115701559)
-    path.close()
-    return path
-}
-let vfPath120 = vfPath120Init()
-func vfPath121Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(280.75713444573, 301.95339877586)
-    path.lineTo(291.30664925755, 309.54995965794)
-    path.lineTo(284.57074379906, 318.12735740819)
-    path.lineTo(274.68967762053, 309.67960438295)
-    path.close()
-    return path
-}
-let vfPath121 = vfPath121Init()
-func vfPath122Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(272.23685659933, 312.45898848254)
-    path.lineTo(281.84769673315, 321.21294484079)
-    path.lineTo(274.17443383362, 328.96311974115)
-    path.lineTo(265.32506253715, 319.44006205691)
-    path.close()
-    return path
-}
-let vfPath122 = vfPath122Init()
-func vfPath123Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(18, 422)
-    path.lineTo(830, 422)
-    path.lineTo(830, 424)
-    path.lineTo(18, 424)
-    path.close()
-    return path
-}
-let vfPath123 = vfPath123Init()
-func vfPath124Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(626, 337)
-    path.lineTo(640, 337)
-    path.lineTo(637, 344)
-    path.lineTo(623, 344)
-    path.close()
-    return path
-}
-let vfPath124 = vfPath124Init()
-func vfPath125Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(643.4, 337)
-    path.lineTo(657.4, 337)
-    path.lineTo(654.4, 344)
-    path.lineTo(640.4, 344)
-    path.close()
-    return path
-}
-let vfPath125 = vfPath125Init()
-func vfPath126Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(660.8, 337)
-    path.lineTo(674.8, 337)
-    path.lineTo(671.8, 344)
-    path.lineTo(657.8, 344)
-    path.close()
-    return path
-}
-let vfPath126 = vfPath126Init()
-func vfPath127Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(678.2, 337)
-    path.lineTo(692.2, 337)
-    path.lineTo(689.2, 344)
-    path.lineTo(675.2, 344)
-    path.close()
-    return path
-}
-let vfPath127 = vfPath127Init()
-func vfPath128Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(695.6, 337)
-    path.lineTo(709.6, 337)
-    path.lineTo(706.6, 344)
-    path.lineTo(692.6, 344)
-    path.close()
-    return path
-}
-let vfPath128 = vfPath128Init()
-func vfPath129Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(713, 337)
-    path.lineTo(727, 337)
-    path.lineTo(724, 344)
-    path.lineTo(710, 344)
-    path.close()
-    return path
-}
-let vfPath129 = vfPath129Init()
-func vfPath130Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(730.4, 337)
-    path.lineTo(744.4, 337)
-    path.lineTo(741.4, 344)
-    path.lineTo(727.4, 344)
-    path.close()
-    return path
-}
-let vfPath130 = vfPath130Init()
-func vfPath131Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(747.8, 337)
-    path.lineTo(761.8, 337)
-    path.lineTo(758.8, 344)
-    path.lineTo(744.8, 344)
-    path.close()
-    return path
-}
-let vfPath131 = vfPath131Init()
-func vfPath132Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(765.2, 337)
-    path.lineTo(779.2, 337)
-    path.lineTo(776.2, 344)
-    path.lineTo(762.2, 344)
-    path.close()
-    return path
-}
-let vfPath132 = vfPath132Init()
-func vfPath133Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(782.6, 337)
-    path.lineTo(796.6, 337)
-    path.lineTo(793.6, 344)
-    path.lineTo(779.6, 344)
-    path.close()
-    return path
-}
-let vfPath133 = vfPath133Init()
-func vfPath134Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(800, 337)
-    path.lineTo(814, 337)
-    path.lineTo(811, 344)
-    path.lineTo(797, 344)
-    path.close()
-    return path
-}
-let vfPath134 = vfPath134Init()
-func vfPath135Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(817.4, 337)
-    path.lineTo(831.4, 337)
-    path.lineTo(828.4, 344)
-    path.lineTo(814.4, 344)
-    path.close()
-    return path
-}
-let vfPath135 = vfPath135Init()
-let vfSprite0 = ["sprite00_00", "sprite00_01", "sprite00_02", "sprite00_03", "sprite00_04", "sprite00_05", "sprite00_06", "sprite00_07", "sprite00_08", "sprite00_09", "sprite00_10", "sprite00_11"]
-let vfSprite1 = ["sprite01_00", "sprite01_01", "sprite01_02", "sprite01_03", "sprite01_04", "sprite01_05", "sprite01_06", "sprite01_07", "sprite01_08", "sprite01_09", "sprite01_10", "sprite01_11"]
-let vfSprite2 = ["sprite02_00", "sprite02_01", "sprite02_02", "sprite02_03", "sprite02_04", "sprite02_05", "sprite02_06", "sprite02_07", "sprite02_08", "sprite02_09", "sprite02_10", "sprite02_11"]
-func vfScene0(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.save()
-    canvas.clipPath(path: vfPath000)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 0, y1: 0, x2: 848, y2: 448, colors: [vfPaint(ctx, rgba(39.99, 21.93, 68.37, 1), rgba(39.99, 21.93, 68.37, 1), rgba(39.99, 21.93, 68.37, 1)), vfPaint(ctx, rgba(31, 17, 53, 1), rgba(31, 17, 53, 1), rgba(31, 17, 53, 1)), vfPaint(ctx, rgba(20.46, 11.22, 34.98, 1), rgba(20.46, 11.22, 34.98, 1), rgba(20.46, 11.22, 34.98, 1))], locations: [0, 0.5, 1])
-    canvas.restore()
-    canvas.save()
-    canvas.clipPath(path: vfPath000)
-    canvas.translate(dx: 476, dy: 206)
-    canvas.scale(sx: 366, sy: 331)
-    canvas.drawRadialGradient(cx: 0.0, cy: 0.0, radius: 1.0, colors: [vfPaint(ctx, rgba(201, 144, 247, 0.48), rgba(99, 242, 196, 0.34), rgba(255, 146, 55, 0.64)), vfPaint(ctx, rgba(201, 144, 247, 0.19), rgba(99, 242, 196, 0.15), rgba(255, 146, 55, 0.31)), vfPaint(ctx, rgba(31, 17, 53, 0), rgba(31, 17, 53, 0), rgba(31, 17, 53, 0))], locations: [0, 0.48, 1])
-    canvas.restore()
-    canvas.save()
-    canvas.clipPath(path: vfPath000)
-    canvas.translate(dx: 157, dy: 236)
-    canvas.scale(sx: 327, sy: 265)
-    canvas.drawRadialGradient(cx: 0.0, cy: 0.0, radius: 1.0, colors: [vfPaint(ctx, rgba(201, 144, 247, 0.4), rgba(201, 144, 247, 0.4), rgba(201, 144, 247, 0.4)), vfPaint(ctx, rgba(201, 144, 247, 0.28), rgba(201, 144, 247, 0.28), rgba(201, 144, 247, 0.28)), vfPaint(ctx, rgba(201, 144, 247, 0), rgba(201, 144, 247, 0), rgba(201, 144, 247, 0))], locations: [0, 0.42, 1])
-    canvas.restore()
-    canvas.save()
-    canvas.clipPath(path: vfPath000)
-    canvas.translate(dx: 476, dy: 211)
-    canvas.scale(sx: 263, sy: 247)
-    canvas.drawRadialGradient(cx: 0.0, cy: 0.0, radius: 1.0, colors: [vfPaint(ctx, rgba(222, 172, 205, 0.79), rgba(222, 172, 205, 0.79), rgba(222, 172, 205, 0.79)), vfPaint(ctx, rgba(222, 172, 205, 0.42), rgba(222, 172, 205, 0.42), rgba(222, 172, 205, 0.42)), vfPaint(ctx, rgba(222, 172, 205, 0), rgba(222, 172, 205, 0), rgba(222, 172, 205, 0))], locations: [0, 0.42, 1])
-    canvas.restore()
-    canvas.save()
-    canvas.clipPath(path: vfPath000)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 0, y1: 0, x2: 0, y2: 88, colors: [vfPaint(ctx, rgba(222, 172, 205, 0.18), rgba(222, 172, 205, 0.18), rgba(222, 172, 205, 0.18)), vfPaint(ctx, rgba(222, 172, 205, 0), rgba(222, 172, 205, 0), rgba(222, 172, 205, 0))], locations: [0, 1])
-    canvas.restore()
-    canvas.save()
-    canvas.clipPath(path: vfPath000)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 0, y1: 418, x2: 0, y2: 335, colors: [vfPaint(ctx, rgba(222, 172, 205, 0.16), rgba(222, 172, 205, 0.16), rgba(222, 172, 205, 0.16)), vfPaint(ctx, rgba(222, 172, 205, 0), rgba(222, 172, 205, 0), rgba(222, 172, 205, 0))], locations: [0, 1])
-    canvas.restore()
-    canvas.save()
-    canvas.clipPath(path: vfPath000)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 0, y1: 0, x2: 67, y2: 0, colors: [vfPaint(ctx, rgba(222, 172, 205, 0.19), rgba(222, 172, 205, 0.19), rgba(222, 172, 205, 0.19)), vfPaint(ctx, rgba(222, 172, 205, 0), rgba(222, 172, 205, 0), rgba(222, 172, 205, 0))], locations: [0, 1])
-    canvas.restore()
-    canvas.save()
-    canvas.clipPath(path: vfPath000)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 848, y1: 0, x2: 787, y2: 0, colors: [vfPaint(ctx, rgba(222, 172, 205, 0.22), rgba(222, 172, 205, 0.22), rgba(222, 172, 205, 0.22)), vfPaint(ctx, rgba(222, 172, 205, 0), rgba(222, 172, 205, 0), rgba(222, 172, 205, 0))], locations: [0, 1])
-    canvas.restore()
-    canvas.drawLine(x1: 0, y1: 80, x2: 848, y2: 80, color: rgba(222, 172, 205, 0.055), width: 1)
-    canvas.drawLine(x1: 0, y1: 160, x2: 848, y2: 160, color: rgba(222, 172, 205, 0.055), width: 1)
-    canvas.drawLine(x1: 0, y1: 240, x2: 848, y2: 240, color: rgba(222, 172, 205, 0.055), width: 1)
-    canvas.drawLine(x1: 0, y1: 320, x2: 848, y2: 320, color: rgba(222, 172, 205, 0.055), width: 1)
-}
-func vfScene1(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.drawLine(x1: 0, y1: 400, x2: 848, y2: 400, color: rgba(222, 172, 205, 0.055), width: 1)
-    canvas.save()
-    canvas.clipPath(path: vfPath001)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 443.18, y1: 0, x2: 293.06, y2: 420, colors: [vfPaint(ctx, rgba(222, 172, 205, 0.099), rgba(222, 172, 205, 0.099), rgba(222, 172, 205, 0.099)), vfPaint(ctx, rgba(222, 172, 205, 0.088), rgba(222, 172, 205, 0.088), rgba(222, 172, 205, 0.088)), vfPaint(ctx, rgba(222, 172, 205, 0), rgba(222, 172, 205, 0), rgba(222, 172, 205, 0))], locations: [0, 0.5, 1])
-    canvas.restore()
-    canvas.save()
-    canvas.clipPath(path: vfPath002)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 470.09, y1: 0, x2: 371.03, y2: 420, colors: [vfPaint(ctx, rgba(255, 238, 205, 0.099), rgba(255, 238, 205, 0.099), rgba(255, 238, 205, 0.099)), vfPaint(ctx, rgba(255, 238, 205, 0.088), rgba(255, 238, 205, 0.088), rgba(255, 238, 205, 0.088)), vfPaint(ctx, rgba(255, 238, 205, 0), rgba(255, 238, 205, 0), rgba(255, 238, 205, 0))], locations: [0, 0.5, 1])
-    canvas.restore()
-    canvas.save()
-    canvas.clipPath(path: vfPath003)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 497.0, y1: 0, x2: 449.0, y2: 420, colors: [vfPaint(ctx, rgba(222, 172, 205, 0.099), rgba(222, 172, 205, 0.099), rgba(222, 172, 205, 0.099)), vfPaint(ctx, rgba(222, 172, 205, 0.088), rgba(222, 172, 205, 0.088), rgba(222, 172, 205, 0.088)), vfPaint(ctx, rgba(222, 172, 205, 0), rgba(222, 172, 205, 0), rgba(222, 172, 205, 0))], locations: [0, 0.5, 1])
-    canvas.restore()
-    canvas.save()
-    canvas.clipPath(path: vfPath004)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 523.91, y1: 0, x2: 526.97, y2: 420, colors: [vfPaint(ctx, rgba(255, 238, 205, 0.099), rgba(255, 238, 205, 0.099), rgba(255, 238, 205, 0.099)), vfPaint(ctx, rgba(255, 238, 205, 0.088), rgba(255, 238, 205, 0.088), rgba(255, 238, 205, 0.088)), vfPaint(ctx, rgba(255, 238, 205, 0), rgba(255, 238, 205, 0), rgba(255, 238, 205, 0))], locations: [0, 0.5, 1])
-    canvas.restore()
-    canvas.save()
-    canvas.clipPath(path: vfPath005)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 550.82, y1: 0, x2: 604.94, y2: 420, colors: [vfPaint(ctx, rgba(222, 172, 205, 0.099), rgba(222, 172, 205, 0.099), rgba(222, 172, 205, 0.099)), vfPaint(ctx, rgba(222, 172, 205, 0.088), rgba(222, 172, 205, 0.088), rgba(222, 172, 205, 0.088)), vfPaint(ctx, rgba(222, 172, 205, 0), rgba(222, 172, 205, 0), rgba(222, 172, 205, 0))], locations: [0, 0.5, 1])
-    canvas.restore()
-    canvas.strokePath(path: vfPath006, color: rgba(255, 216, 113, 0.17), lineWidth: 6.2, cap: .round, join: .round)
-    canvas.strokePath(path: vfPath007, color: rgba(255, 245, 208, 0.27), lineWidth: 1.4, cap: .round, join: .round)
-    canvas.save()
-    canvas.clipPath(path: vfPath008)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 500.2125055846803, y1: 110.7141297520752, x2: 573.4613537621706, y2: 79.6241514979248, colors: [vfPaint(ctx, rgba(252, 249, 255, 0), rgba(252, 249, 255, 0), rgba(252, 249, 255, 0)), vfPaint(ctx, rgba(252, 249, 255, 0.23), rgba(252, 249, 255, 0.23), rgba(252, 249, 255, 0.23)), vfPaint(ctx, rgba(252, 249, 255, 0.04), rgba(252, 249, 255, 0.04), rgba(252, 249, 255, 0.04))], locations: [0, 0.5, 1])
-    canvas.restore()
-    canvas.save()
-    canvas.clipPath(path: vfPath009)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 285.9565807848999, y1: 293.9347136898194, x2: 346.5835536376831, y2: 268.20200506018074, colors: [vfPaint(ctx, rgba(255, 214, 102, 0), rgba(255, 214, 102, 0), rgba(255, 214, 102, 0)), vfPaint(ctx, rgba(255, 214, 102, 0.23), rgba(255, 214, 102, 0.23), rgba(255, 214, 102, 0.23)), vfPaint(ctx, rgba(255, 214, 102, 0.04), rgba(255, 214, 102, 0.04), rgba(255, 214, 102, 0.04))], locations: [0, 0.5, 1])
-    canvas.restore()
-    canvas.save()
-    canvas.clipPath(path: vfPath010)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 438.32411555992434, y1: 151.78973553186034, x2: 576.8295009981567, y2: 93.00206134313964, colors: [vfPaint(ctx, rgba(252, 249, 255, 0), rgba(252, 249, 255, 0), rgba(252, 249, 255, 0)), vfPaint(ctx, rgba(252, 249, 255, 0.23), rgba(252, 249, 255, 0.23), rgba(252, 249, 255, 0.23)), vfPaint(ctx, rgba(252, 249, 255, 0.04), rgba(252, 249, 255, 0.04), rgba(252, 249, 255, 0.04))], locations: [0, 0.5, 1])
-    canvas.restore()
-    canvas.save()
-    canvas.clipPath(path: vfPath011)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 804.1991501493776, y1: 141.63740912951658, x2: 910.8439450797975, y2: 96.3727471204834, colors: [vfPaint(ctx, rgba(241, 221, 187, 0), rgba(241, 221, 187, 0), rgba(241, 221, 187, 0)), vfPaint(ctx, rgba(241, 221, 187, 0.23), rgba(241, 221, 187, 0.23), rgba(241, 221, 187, 0.23)), vfPaint(ctx, rgba(241, 221, 187, 0.04), rgba(241, 221, 187, 0.04), rgba(241, 221, 187, 0.04))], locations: [0, 0.5, 1])
-    canvas.restore()
-}
-func vfScene2(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.save()
-    canvas.clipPath(path: vfPath012)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 718.0896257519776, y1: 168.23565159594725, x2: 796.9986387671142, y2: 134.74325465405272, colors: [vfPaint(ctx, rgba(143, 207, 244, 0), rgba(143, 207, 244, 0), rgba(143, 207, 244, 0)), vfPaint(ctx, rgba(143, 207, 244, 0.45), rgba(143, 207, 244, 0.45), rgba(143, 207, 244, 0.45)), vfPaint(ctx, rgba(143, 207, 244, 0.04), rgba(143, 207, 244, 0.04), rgba(143, 207, 244, 0.04))], locations: [0, 0.5, 1])
-    canvas.restore()
-    canvas.save()
-    canvas.clipPath(path: vfPath013)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 388.32794108508307, y1: 146.70408040356446, x2: 454.3150218443604, y2: 118.69631022143555, colors: [vfPaint(ctx, rgba(255, 214, 102, 0), rgba(255, 214, 102, 0), rgba(255, 214, 102, 0)), vfPaint(ctx, rgba(255, 214, 102, 0.23), rgba(255, 214, 102, 0.23), rgba(255, 214, 102, 0.23)), vfPaint(ctx, rgba(255, 214, 102, 0.04), rgba(255, 214, 102, 0.04), rgba(255, 214, 102, 0.04))], locations: [0, 0.5, 1])
-    canvas.restore()
-    canvas.fillPath(path: vfPath014, color: rgba(252, 249, 255, 0.45421459186127))
-    canvas.fillPath(path: vfPath015, color: rgba(241, 221, 187, 0.6570608805544))
-    canvas.fillPath(path: vfPath016, color: rgba(255, 214, 102, 0.70841089702955))
-    canvas.fillPath(path: vfPath017, color: rgba(252, 249, 255, 0.61758623559869))
-    canvas.fillPath(path: vfPath018, color: rgba(241, 221, 187, 0.49282514872324))
-    canvas.fillPath(path: vfPath019, color: rgba(255, 214, 102, 0.46077079846945))
-    canvas.fillPath(path: vfPath020, color: rgba(252, 249, 255, 0.1210389280198))
-    canvas.fillPath(path: vfPath021, color: rgba(241, 221, 187, 0.72930742764783))
-    canvas.fillPath(path: vfPath022, color: rgba(255, 214, 102, 0.76206345200464))
-    canvas.fillPath(path: vfPath023, color: rgba(252, 249, 255, 0.44417623505742))
-}
-func vfScene3(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.fillPath(path: vfPath024, color: rgba(241, 221, 187, 0.77879352438775))
-    canvas.fillPath(path: vfPath025, color: rgba(255, 214, 102, 0.48289519202808))
-    canvas.fillPath(path: vfPath026, color: rgba(252, 249, 255, 0.50883169035247))
-    canvas.fillPath(path: vfPath027, color: rgba(241, 221, 187, 0.51269069284626))
-    canvas.fillPath(path: vfPath028, color: rgba(255, 214, 102, 0.59987551178731))
-    canvas.fillPath(path: vfPath029, color: rgba(252, 249, 255, 0.70295145092748))
-    canvas.fillPath(path: vfPath030, color: rgba(241, 221, 187, 0.48514731257624))
-    canvas.fillPath(path: vfPath031, color: rgba(255, 214, 102, 0.44402331328116))
-    canvas.fillPath(path: vfPath032, color: rgba(252, 249, 255, 0.76981376107905))
-    canvas.fillPath(path: vfPath033, color: rgba(241, 221, 187, 0.45969230395417))
-    canvas.fillPath(path: vfPath034, color: rgba(255, 214, 102, 0.62))
-    canvas.fillPath(path: vfPath035, color: rgba(241, 221, 187, 0.074122356926107))
-}
-func vfScene4(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.fillPath(path: vfPath036, color: rgba(255, 214, 102, 0.62))
-    canvas.fillPath(path: vfPath037, color: rgba(241, 221, 187, 0.62))
-    canvas.fillPath(path: vfPath038, color: rgba(255, 214, 102, 0.52238891564616))
-    canvas.fillPath(path: vfPath039, color: rgba(241, 221, 187, 0.62))
-    canvas.fillPath(path: vfPath040, color: rgba(255, 214, 102, 0.62))
-    canvas.fillPath(path: vfPath041, color: rgba(241, 221, 187, 0.55959471548177))
-    canvas.fillPath(path: vfPath042, color: rgba(255, 214, 102, 0.62))
-    canvas.fillPath(path: vfPath043, color: rgba(241, 221, 187, 0.62))
-    canvas.save()
-    canvas.clipPath(path: vfPath044)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 479, y1: 84, x2: 479, y2: 417, colors: [vfPaint(ctx, rgba(201, 144, 247, 0.34), rgba(201, 144, 247, 0.34), rgba(201, 144, 247, 0.34)), vfPaint(ctx, rgba(255, 216, 113, 0.16), rgba(255, 216, 113, 0.16), rgba(255, 216, 113, 0.16)), vfPaint(ctx, rgba(201, 144, 247, 0), rgba(201, 144, 247, 0), rgba(201, 144, 247, 0))], locations: [0, 0.5, 1])
-    canvas.restore()
-    canvas.fillPath(path: vfPath045, color: rgba(252, 249, 255, 0.7))
-    canvas.strokePath(path: vfPath046, color: rgba(255, 216, 113, 0.62), lineWidth: 2, cap: .round, join: .round)
-    canvas.strokePath(path: vfPath047, color: rgba(167, 226, 248, 0.48), lineWidth: 1.4, cap: .round, join: .round)
-}
-func vfScene5(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.strokePath(path: vfPath048, color: rgba(255, 216, 113, 0.42), lineWidth: 1.5, cap: .round, join: .round)
-    canvas.fillPath(path: vfPath049, color: rgba(255, 216, 113, 0.86))
-    canvas.strokePath(path: vfPath050, color: rgba(255, 216, 113, 0.66), lineWidth: 1.5, cap: .round, join: .round)
-    canvas.save()
-    canvas.clipPath(path: vfPath051)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 0, y1: 408, x2: 0, y2: 480, colors: [vfPaint(ctx, rgba(31, 17, 53, 0), rgba(31, 17, 53, 0), rgba(31, 17, 53, 0)), vfPaint(ctx, rgba(31, 17, 53, 0.76), rgba(31, 17, 53, 0.76), rgba(31, 17, 53, 0.76)), vfPaint(ctx, rgba(31, 17, 53, 0.94), rgba(31, 17, 53, 0.94), rgba(31, 17, 53, 0.94))], locations: [0, 0.36, 1])
-    canvas.restore()
-    canvas.fillPath(path: [vfPath052, vfPath053, vfPath054, vfPath055, vfPath056, vfPath057, vfPath058, vfPath059, vfPath060, vfPath061, vfPath062, vfPath063, vfPath064, vfPath065, vfPath066, vfPath067, vfPath068, vfPath069, vfPath070, vfPath071, vfPath072, vfPath073, vfPath074, vfPath075][iClamp(toInt(dRem(ctx.now, 4.8) * 5), 0, 23)], color: rgba(234, 185, 213, 0.49))
-    vfCharacterScenery(canvas, ctx, 1)
-}
-func vfForeground0(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    if vfCharacterW1 > 0.005 {
-        canvas.drawImage(name: vfSprite0[iClamp(toInt(dRem(ctx.now, 1.5) * 8), 0, 11)], cx: 480, cy: 260.5, width: 310, height: 339, alpha: vfCharacterW1)
+private func hmSelectT2HeadSprite(_ t: Double, _ warpSurge: Double) -> String {
+    let period = 5.0
+    let cycle = floorInt(t / period)
+    let phase = t - toDouble(cycle) * period
+    let blinkOffset = 1.25 + hashUnit(cycle, 79) * 1.50
+    let dt = phase - blinkOffset
+    if dt >= 0.0 && dt < 0.060 {
+        return "hm2_head_half"
+    } else if dt >= 0.060 && dt < 0.165 {
+        return "hm2_head_closed"
+    } else if dt >= 0.165 && dt < 0.225 {
+        return "hm2_head_half"
     }
-    if vfCharacterW2 > 0.005 {
-        canvas.drawImage(name: vfSprite1[iClamp(toInt(dRem(ctx.now, 1.5) * 8), 0, 11)], cx: 480, cy: 261.5, width: 312, height: 341, alpha: vfCharacterW2)
+    let winkPeriod = 6.8
+    let wCycle = floorInt(t / winkPeriod)
+    let wPhase = t - toDouble(wCycle) * winkPeriod
+    if (wPhase > 4.4 && wPhase < 5.05) || (warpSurge > 0.78 && dSin(t * 2.8) > 0.45) {
+        return "hm2_head_wink"
     }
-    if vfCharacterW3 > 0.005 {
-        canvas.drawImage(name: vfSprite2[iClamp(toInt(dRem(ctx.now, 1.5) * 8), 0, 11)], cx: 480, cy: 266, width: 320, height: 350, alpha: vfCharacterW3)
+    return "hm2_head_open"
+}
+
+private func hmSelectT3HeadSprite(_ t: Double) -> String {
+    let prayPeriod = 8.4
+    let pCycle = floorInt(t / prayPeriod)
+    let pPhase = t - toDouble(pCycle) * prayPeriod
+    if pPhase >= 5.20 && pPhase < 5.32 {
+        return "hm3_head_half"
+    } else if pPhase >= 5.32 && pPhase < 6.45 {
+        return (pCycle % 2 == 0) ? "hm3_head_closed" : "hm3_head_serene"
+    } else if pPhase >= 6.45 && pPhase < 6.57 {
+        return "hm3_head_half"
     }
-    canvas.drawLine(x1: 21, y1: 83, x2: 584, y2: 83, color: rgba(201, 144, 247, 0.63), width: 1.4)
-    canvas.save()
-    canvas.clipPath(path: vfPath000)
-    canvas.translate(dx: 31, dy: 69)
-    canvas.scale(sx: 18, sy: 18)
-    canvas.drawRadialGradient(cx: 0.0, cy: 0.0, radius: 1.0, colors: [vfPaint(ctx, rgba(201, 144, 247, 0.62), rgba(201, 144, 247, 0.62), rgba(201, 144, 247, 0.62)), vfPaint(ctx, rgba(201, 144, 247, 0), rgba(201, 144, 247, 0), rgba(201, 144, 247, 0))], locations: [0, 1])
-    canvas.restore()
-    canvas.drawImage(name: "sprite03_00", cx: 31, cy: 69, width: 19, height: 19, alpha: 1.0)
-    vfDrawText(canvas, "GEMINI", 48, 69, 15, 0, 0.65, 0, rgba(250, 247, 235, 1), DashTextAlign.left, 0)
-    vfDrawText(canvas, snapshotClockText(s), 594, 69, 19, 89, 0.65, 0, rgba(250, 247, 235, 1), DashTextAlign.right, 0)
-    canvas.save()
-    canvas.clipPath(path: vfPath000)
-    canvas.translate(dx: 185, dy: 233)
-    canvas.scale(sx: 149, sy: 149)
-    canvas.drawRadialGradient(cx: 0.0, cy: 0.0, radius: 1.0, colors: [vfPaint(ctx, rgba(31, 17, 53, 1), rgba(31, 17, 53, 1), rgba(31, 17, 53, 1)), vfPaint(ctx, rgba(31, 17, 53, 0.76), rgba(31, 17, 53, 0.76), rgba(31, 17, 53, 0.76)), vfPaint(ctx, rgba(31, 17, 53, 0), rgba(31, 17, 53, 0), rgba(31, 17, 53, 0))], locations: [0, 0.74, 1])
-    canvas.restore()
-    canvas.strokePath(path: vfPath076, color: rgba(201, 144, 247, 0.36), lineWidth: 1.6, cap: .round, join: .round)
-    canvas.strokePath(path: vfPath077, color: rgba(255, 216, 113, 0.74), lineWidth: 2.6, cap: .round, join: .round)
-    canvas.strokePath(path: vfPath078, color: rgba(255, 216, 113, 0.74), lineWidth: 2.6, cap: .round, join: .round)
+    let period = 5.4
+    let cycle = floorInt(t / period)
+    let phase = t - toDouble(cycle) * period
+    let blinkOffset = 1.40 + hashUnit(cycle, 83) * 1.55
+    let dt = phase - blinkOffset
+    if dt >= 0.0 && dt < 0.062 {
+        return "hm3_head_half"
+    } else if dt >= 0.062 && dt < 0.170 {
+        return "hm3_head_closed"
+    } else if dt >= 0.170 && dt < 0.232 {
+        return "hm3_head_half"
+    }
+    return "hm3_head_open"
 }
-func vfForeground1(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.strokePath(path: vfPath079, color: rgba(255, 216, 113, 0.74), lineWidth: 2.6, cap: .round, join: .round)
-    canvas.strokePath(path: vfPath080, color: rgba(255, 216, 113, 0.74), lineWidth: 2.6, cap: .round, join: .round)
-    canvas.fillPath(path: vfPath081, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.011904761904762, 1, 0, rgba(115, 211, 255, 0.12), rgba(115, 211, 255, 1)))
-    canvas.fillPath(path: vfPath082, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.035714285714286, 1, 0, rgba(119, 208, 255, 0.12), rgba(119, 208, 255, 1)))
-    canvas.fillPath(path: vfPath083, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.05952380952381, 1, 0, rgba(122, 205, 254, 0.12), rgba(122, 205, 254, 1)))
-    canvas.fillPath(path: vfPath084, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.083333333333333, 1, 0, rgba(126, 202, 254, 0.12), rgba(126, 202, 254, 1)))
-    canvas.fillPath(path: vfPath085, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.10714285714286, 1, 0, rgba(130, 199, 254, 0.12), rgba(130, 199, 254, 1)))
-    canvas.fillPath(path: vfPath086, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.13095238095238, 1, 0, rgba(134, 196, 253, 0.12), rgba(134, 196, 253, 1)))
-    canvas.fillPath(path: vfPath087, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.1547619047619, 1, 0, rgba(137, 193, 253, 0.12), rgba(137, 193, 253, 1)))
-    canvas.fillPath(path: vfPath088, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.17857142857143, 1, 0, rgba(141, 191, 253, 0.12), rgba(141, 191, 253, 1)))
-    canvas.fillPath(path: vfPath089, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.20238095238095, 1, 0, rgba(145, 188, 252, 0.12), rgba(145, 188, 252, 1)))
-    canvas.fillPath(path: vfPath090, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.22619047619048, 1, 0, rgba(149, 185, 252, 0.12), rgba(149, 185, 252, 1)))
+
+private func hmDrawT2Live2DRig(
+    canvas: DashCanvas,
+    drawCx: Double,
+    drawTopY: Double,
+    drawW: Double,
+    drawH: Double,
+    alpha: Double,
+    ctx: DashThemeContext,
+    pal: HajimiaoPalette
+) {
+    let t = dMax(0.0, ctx.now - 1700000000.0)
+    let fx = ctx.fx
+    let wind = dClamp(fx.speedFrac * 0.85 + fx.warpSurge * 0.25, 0.0, 1.0)
+    let gLean = dClamp((fx.loadOutFrac - fx.loadRegenFrac) * 1.25, -1.4, 1.4)
+    let flutter = dSin(fx.ambientPhase * DASH_PI * 2.0)
+
+    let breath = dSin(t * 1.30)
+    let sway = dSin(t * 0.76)
+    let swayDelayed = dSin(t * 0.76 - 0.62)
+
+    let axWaist = 360.0 / 720.0
+    let ayWaist = 612.0 / 1020.0
+    let bodyCx = drawCx + sway * (drawW * 0.0060) + gLean * 1.2
+    let bodyCy = drawTopY + ayWaist * drawH - breath * (drawH * 0.0040)
+    let bodySx = 1.0 - 0.0032 * breath
+    let bodySy = 1.0 + 0.0078 * breath
+    let bodyRot = sway * 0.68 - gLean * 0.56
+
+    let axHair = 360.0 / 720.0
+    let ayHair = 420.0 / 1020.0
+    let hairPos = hmChildJoint(bodyCx, bodyCy, axWaist, ayWaist, bodyRot, bodySx, bodySy, axHair, ayHair, drawW, drawH)
+    let hairRot = bodyRot + dSin(t * 1.46) * (0.55 + 0.65 * wind) + flutter * (0.24 * wind)
+    let hairSx = 1.0 + 0.020 * wind + 0.009 * dSin(t * 1.46 + 0.8)
+
+    let axTail = 248.0 / 720.0
+    let ayTail = 775.0 / 1020.0
+    let tailPos = hmChildJoint(bodyCx, bodyCy, axWaist, ayWaist, bodyRot, bodySx, bodySy, axTail, ayTail, drawW, drawH)
+    let tailRot = bodyRot + dSin(t * 1.68 - 0.4) * (4.2 + 3.4 * wind) + flutter * (0.90 * wind)
+
+    // Pivot right near cheek-finger contact (346, 226) => <0.4px finger slip while ears & hair buns tilt briskly!
+    let axNeck = 346.0 / 720.0
+    let ayNeck = 226.0 / 1020.0
+    let headPos = hmChildJoint(bodyCx, bodyCy, axWaist, ayWaist, bodyRot, bodySx, bodySy, axNeck, ayNeck, drawW, drawH)
+    let headRot = bodyRot + swayDelayed * 0.90 + breath * 0.35
+
+    let axEar = 292.0 / 720.0
+    let ayEar = 126.0 / 1020.0
+    let earPos = hmChildJoint(headPos.x, headPos.y, axNeck, ayNeck, headRot, 1.0, 1.0, axEar, ayEar, drawW, drawH)
+    let earRot = headRot + hmEarTwitchDeg(t + 1.7)
+
+    let axStL = 154.0 / 720.0
+    let ayStL = 256.0 / 1020.0
+    let stLBase = hmChildJoint(bodyCx, bodyCy, axWaist, ayWaist, bodyRot * 0.4, 1.0, 1.0, axStL, ayStL, drawW, drawH)
+    let stLDy = dSin(t * 1.95) * (drawH * 0.012)
+    let stLRot = dSin(t * 1.35) * 6.5
+
+    let axStR = 565.0 / 720.0
+    let ayStR = 175.0 / 1020.0
+    let stRBase = hmChildJoint(bodyCx, bodyCy, axWaist, ayWaist, bodyRot * 0.4, 1.0, 1.0, axStR, ayStR, drawW, drawH)
+    let stRDy = dCos(t * 1.85) * (drawH * 0.013)
+    let stRRot = -dSin(t * 1.28 + 0.7) * 6.5
+
+    let a = dClamp(alpha, 0.0, 1.0)
+    canvas.drawImage(
+        name: "hm2_hair_back",
+        cx: hairPos.x, cy: hairPos.y, width: drawW, height: drawH,
+        anchorX: axHair, anchorY: ayHair, rotationDeg: hairRot,
+        scaleX: hairSx, scaleY: 1.0, alpha: a, additive: false
+    )
+    canvas.drawImage(
+        name: "hm2_tail",
+        cx: tailPos.x, cy: tailPos.y, width: drawW, height: drawH,
+        anchorX: axTail, anchorY: ayTail, rotationDeg: tailRot,
+        scaleX: 1.0, scaleY: 1.0, alpha: a, additive: false
+    )
+    let headSprite = hmSelectT2HeadSprite(t, fx.warpSurge)
+    canvas.drawImage(
+        name: headSprite,
+        cx: headPos.x, cy: headPos.y, width: drawW, height: drawH,
+        anchorX: axNeck, anchorY: ayNeck, rotationDeg: headRot,
+        scaleX: 1.0, scaleY: 1.0, alpha: a, additive: false
+    )
+    canvas.drawImage(
+        name: "hm2_ear_l",
+        cx: earPos.x, cy: earPos.y, width: drawW, height: drawH,
+        anchorX: axEar, anchorY: ayEar, rotationDeg: earRot,
+        scaleX: 1.0, scaleY: 1.0, alpha: a, additive: false
+    )
+    canvas.drawImage(
+        name: "hm2_body",
+        cx: bodyCx, cy: bodyCy, width: drawW, height: drawH,
+        anchorX: axWaist, anchorY: ayWaist, rotationDeg: bodyRot,
+        scaleX: bodySx, scaleY: bodySy, alpha: a, additive: false
+    )
+    let gl2 = 0.5 + 0.5 * dSin(t * 2.2)
+    let stScaleL = 1.0 + 0.045 * gl2
+    let stScaleR = 1.0 + 0.045 * (1.0 - gl2)
+    canvas.drawRadialGlow(cx: stLBase.x, cy: stLBase.y + stLDy, radius: drawW * 0.055, innerColor: withAlpha(pal.tertiary, 0.42 * a * gl2), outerColor: withAlpha(pal.tertiary, 0.0))
+    canvas.drawRadialGlow(cx: stRBase.x, cy: stRBase.y + stRDy, radius: drawW * 0.065, innerColor: withAlpha(pal.secondary, 0.42 * a * (1.0 - 0.5 * gl2)), outerColor: withAlpha(pal.secondary, 0.0))
+    canvas.drawImage(
+        name: "hm2_star_l",
+        cx: stLBase.x, cy: stLBase.y + stLDy, width: drawW, height: drawH,
+        anchorX: axStL, anchorY: ayStL, rotationDeg: stLRot,
+        scaleX: stScaleL, scaleY: stScaleL, alpha: a, additive: false
+    )
+    canvas.drawImage(
+        name: "hm2_star_r",
+        cx: stRBase.x, cy: stRBase.y + stRDy, width: drawW, height: drawH,
+        anchorX: axStR, anchorY: ayStR, rotationDeg: stRRot,
+        scaleX: stScaleR, scaleY: stScaleR, alpha: a, additive: false
+    )
 }
-func vfForeground2(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.fillPath(path: vfPath091, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.25, 1, 0, rgba(152, 182, 252, 0.12), rgba(152, 182, 252, 1)))
-    canvas.fillPath(path: vfPath092, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.27380952380952, 1, 0, rgba(156, 179, 251, 0.12), rgba(156, 179, 251, 1)))
-    canvas.fillPath(path: vfPath093, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.29761904761905, 1, 0, rgba(160, 176, 251, 0.12), rgba(160, 176, 251, 1)))
-    canvas.fillPath(path: vfPath094, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.32142857142857, 1, 0, rgba(164, 173, 250, 0.12), rgba(164, 173, 250, 1)))
-    canvas.fillPath(path: vfPath095, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.3452380952381, 1, 0, rgba(167, 170, 250, 0.12), rgba(167, 170, 250, 1)))
-    canvas.fillPath(path: vfPath096, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.36904761904762, 1, 0, rgba(171, 167, 250, 0.12), rgba(171, 167, 250, 1)))
-    canvas.fillPath(path: vfPath097, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.39285714285714, 1, 0, rgba(175, 164, 249, 0.12), rgba(175, 164, 249, 1)))
-    canvas.fillPath(path: vfPath098, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.41666666666667, 1, 0, rgba(179, 161, 249, 0.12), rgba(179, 161, 249, 1)))
-    canvas.fillPath(path: vfPath099, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.44047619047619, 1, 0, rgba(182, 158, 249, 0.12), rgba(182, 158, 249, 1)))
-    canvas.fillPath(path: vfPath100, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.46428571428571, 1, 0, rgba(186, 156, 248, 0.12), rgba(186, 156, 248, 1)))
-    canvas.fillPath(path: vfPath101, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.48809523809524, 1, 0, rgba(190, 153, 248, 0.12), rgba(190, 153, 248, 1)))
-    canvas.fillPath(path: vfPath102, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.51190476190476, 1, 0, rgba(194, 150, 248, 0.12), rgba(194, 150, 248, 1)))
+
+private func hmDrawT3Live2DRig(
+    canvas: DashCanvas,
+    drawCx: Double,
+    drawTopY: Double,
+    drawW: Double,
+    drawH: Double,
+    alpha: Double,
+    ctx: DashThemeContext,
+    pal: HajimiaoPalette
+) {
+    let t = dMax(0.0, ctx.now - 1700000000.0)
+    let fx = ctx.fx
+    let wind = dClamp(fx.speedFrac * 0.85 + fx.warpSurge * 0.25, 0.0, 1.0)
+    let gLean = dClamp((fx.loadOutFrac - fx.loadRegenFrac) * 1.15, -1.3, 1.3)
+    let flutter = dSin(fx.ambientPhase * DASH_PI * 2.0)
+
+    let lev = dSin(t * 1.08)
+    let sw3 = dSin(t * 0.68)
+    let swDelayed = dSin(t * 0.68 - 0.65)
+    let sc3 = 1.0 + 0.0065 * dSin(t * 1.18)
+
+    let axWaist = 374.0 / 720.0
+    let ayWaist = 572.0 / 1020.0
+    let bodyCx = drawCx + sw3 * (drawW * 0.0055) + gLean * 1.0
+    let bodyCy = drawTopY + ayWaist * drawH - lev * (drawH * 0.0065)
+    let bodyRot = sw3 * 0.55 - gLean * 0.45
+
+    let axHair = 280.0 / 720.0
+    let ayHair = 620.0 / 1020.0
+    let hairPos = hmChildJoint(bodyCx, bodyCy, axWaist, ayWaist, bodyRot, sc3, sc3, axHair, ayHair, drawW, drawH)
+    let hairRot = bodyRot + dSin(t * 1.38) * (0.85 + 1.15 * wind) + flutter * (0.35 * wind)
+    let hairSx = sc3 * (1.0 + 0.024 * wind + 0.010 * dSin(t * 1.38 + 0.9))
+
+    let axNeck = 462.0 / 720.0
+    let ayNeck = 356.0 / 1020.0
+    let headPos = hmChildJoint(bodyCx, bodyCy, axWaist, ayWaist, bodyRot, sc3, sc3, axNeck, ayNeck, drawW, drawH)
+    let headRot = bodyRot + swDelayed * 0.85 + lev * 0.35
+
+    let axEar = 348.0 / 720.0
+    let ayEar = 206.0 / 1020.0
+    let earPos = hmChildJoint(headPos.x, headPos.y, axNeck, ayNeck, headRot, sc3, sc3, axEar, ayEar, drawW, drawH)
+    let earRot = headRot + hmEarTwitchDeg(t + 3.1) * 0.88
+
+    let axCh = 576.0 / 720.0
+    let ayCh = 198.0 / 1020.0
+    let chPos = hmChildJoint(headPos.x, headPos.y, axNeck, ayNeck, headRot, sc3, sc3, axCh, ayCh, drawW, drawH)
+    let chRot = headRot + dSin(t * 1.78 - 0.5) * (3.2 + 2.8 * wind)
+
+    let a = dClamp(alpha, 0.0, 1.0)
+    canvas.drawImage(
+        name: "hm3_hair_back",
+        cx: hairPos.x, cy: hairPos.y, width: drawW, height: drawH,
+        anchorX: axHair, anchorY: ayHair, rotationDeg: hairRot,
+        scaleX: hairSx, scaleY: sc3, alpha: a, additive: false
+    )
+    canvas.drawImage(
+        name: "hm3_body",
+        cx: bodyCx, cy: bodyCy, width: drawW, height: drawH,
+        anchorX: axWaist, anchorY: ayWaist, rotationDeg: bodyRot,
+        scaleX: sc3, scaleY: sc3, alpha: a, additive: false
+    )
+    let headSprite = hmSelectT3HeadSprite(t)
+    canvas.drawImage(
+        name: headSprite,
+        cx: headPos.x, cy: headPos.y, width: drawW, height: drawH,
+        anchorX: axNeck, anchorY: ayNeck, rotationDeg: headRot,
+        scaleX: sc3, scaleY: sc3, alpha: a, additive: false
+    )
+    canvas.drawImage(
+        name: "hm3_ear_l",
+        cx: earPos.x, cy: earPos.y, width: drawW, height: drawH,
+        anchorX: axEar, anchorY: ayEar, rotationDeg: earRot,
+        scaleX: sc3, scaleY: sc3, alpha: a, additive: false
+    )
+    canvas.drawImage(
+        name: "hm3_chains",
+        cx: chPos.x, cy: chPos.y, width: drawW, height: drawH,
+        anchorX: axCh, anchorY: ayCh, rotationDeg: chRot,
+        scaleX: sc3, scaleY: sc3, alpha: a, additive: false
+    )
+
+    let starBloom = 0.5 + 0.5 * dSin(t * 2.45)
+    let handStar = hmChildJoint(bodyCx, bodyCy, axWaist, ayWaist, bodyRot, sc3, sc3, 278.0 / 720.0, 392.0 / 1020.0, drawW, drawH)
+    let sr = drawW * (0.046 + 0.020 * starBloom)
+    canvas.drawRadialGlow(cx: handStar.x, cy: handStar.y, radius: sr * 2.6, innerColor: withAlpha(pal.gold, 0.46 * a), outerColor: withAlpha(pal.primary, 0.0))
+    hmDrawStar4(canvas, handStar.x, handStar.y, sr, sr * 1.18, withAlpha(pal.pearl, (0.55 + 0.35 * starBloom) * a))
 }
-func vfForeground3(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.fillPath(path: vfPath103, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.53571428571429, 1, 0, rgba(197, 147, 247, 0.12), rgba(197, 147, 247, 1)))
-    canvas.fillPath(path: vfPath104, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.55952380952381, 1, 0, rgba(201, 144, 247, 0.12), rgba(201, 144, 247, 1)))
-    canvas.fillPath(path: vfPath105, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.58333333333333, 1, 0, rgba(201, 144, 247, 0.12), rgba(201, 144, 247, 1)))
-    canvas.fillPath(path: vfPath106, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.60714285714286, 1, 0, rgba(201, 144, 247, 0.12), rgba(201, 144, 247, 1)))
-    canvas.fillPath(path: vfPath107, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.63095238095238, 1, 0, rgba(201, 144, 247, 0.12), rgba(201, 144, 247, 1)))
-    canvas.fillPath(path: vfPath108, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.6547619047619, 1, 0, rgba(201, 144, 247, 0.12), rgba(201, 144, 247, 1)))
-    canvas.fillPath(path: vfPath109, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.67857142857143, 1, 0, rgba(201, 144, 247, 0.12), rgba(201, 144, 247, 1)))
-    canvas.fillPath(path: vfPath110, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.70238095238095, 1, 0, rgba(201, 144, 247, 0.12), rgba(201, 144, 247, 1)))
-    canvas.fillPath(path: vfPath111, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.72619047619048, 1, 0, rgba(204, 141, 236, 0.12), rgba(204, 141, 236, 1)))
-    canvas.fillPath(path: vfPath112, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.75, 1, 0, rgba(210, 134, 212, 0.12), rgba(210, 134, 212, 1)))
-    canvas.fillPath(path: vfPath113, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.77380952380952, 1, 0, rgba(216, 127, 188, 0.12), rgba(216, 127, 188, 1)))
-    canvas.fillPath(path: vfPath114, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.79761904761905, 1, 0, rgba(222, 121, 164, 0.12), rgba(222, 121, 164, 1)))
-}
-func vfForeground4(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.fillPath(path: vfPath115, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.82142857142857, 1, 0, rgba(227, 114, 140, 0.12), rgba(227, 114, 140, 1)))
-    canvas.fillPath(path: vfPath116, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.8452380952381, 1, 0, rgba(232, 108, 126, 0.24), rgba(232, 108, 126, 1)))
-    canvas.fillPath(path: vfPath117, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.86904761904762, 1, 0, rgba(236, 101, 118, 0.24), rgba(236, 101, 118, 1)))
-    canvas.fillPath(path: vfPath118, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.89285714285714, 1, 0, rgba(240, 95, 110, 0.24), rgba(240, 95, 110, 1)))
-    canvas.fillPath(path: vfPath119, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.91666666666667, 1, 0, rgba(244, 89, 102, 0.24), rgba(244, 89, 102, 1)))
-    canvas.fillPath(path: vfPath120, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.94047619047619, 1, 0, rgba(247, 83, 95, 0.24), rgba(247, 83, 95, 1)))
-    canvas.fillPath(path: vfPath121, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.96428571428571, 1, 0, rgba(251, 77, 87, 0.24), rgba(251, 77, 87, 1)))
-    canvas.fillPath(path: vfPath122, color: vfSignalInk(s.speedKmh / dMax(1.0, s.maxScaleKmh), 0.98809523809524, 1, 0, rgba(255, 71, 79, 0.24), rgba(255, 71, 79, 1)))
-    canvas.drawLine(x1: 120.09497610084, y1: 289.42107649318, x2: 116.10215201697, y2: 284.46927766452, color: vfSignalInk(ctx.fx.loadOutFrac, 0.055555555555556, 1, 0, rgba(255, 216, 113, 0.16), rgba(255, 216, 113, 1)), width: 4)
-    canvas.drawLine(x1: 114.50512795, y1: 282.25924293627, x2: 111.05696230317, y2: 276.91386086608, color: vfSignalInk(ctx.fx.loadOutFrac, 0.11111111111111, 1, 0, rgba(255, 216, 113, 0.16), rgba(255, 216, 113, 1)), width: 4)
-    canvas.drawLine(x1: 109.70199210802, y1: 274.54768353951, x2: 106.83696591505, y2: 268.86837189831, color: vfSignalInk(ctx.fx.loadOutFrac, 0.16666666666667, 1, 0, rgba(255, 216, 113, 0.16), rgba(255, 216, 113, 1)), width: 4)
-    canvas.drawLine(x1: 105.73917085798, y1: 266.37245816118, x2: 103.48925738595, y2: 260.42259722392, color: vfSignalInk(ctx.fx.loadOutFrac, 0.22222222222222, 1, 0, rgba(255, 216, 113, 0.16), rgba(255, 216, 113, 1)), width: 4)
-}
-func vfForeground5(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.drawLine(x1: 102.66088869685, y1: 257.82480110308, x2: 101.05119664615, y2: 251.67079043473, color: vfSignalInk(ctx.fx.loadOutFrac, 0.27777777777778, 1, 0, rgba(255, 216, 113, 0.16), rgba(255, 216, 113, 1)), width: 4)
-    canvas.drawLine(x1: 100.50149879666, y1: 249.00010294931, x2: 99.549992091665, y2: 242.7106203955, color: vfSignalInk(ctx.fx.loadOutFrac, 0.33333333333333, 1, 0, rgba(255, 216, 113, 0.16), rgba(255, 216, 113, 1)), width: 4)
-    canvas.drawLine(x1: 99.285099628172, y1: 239.99684602144, x2: 99.002396942487, y2: 233.64208127396, color: vfSignalInk(ctx.fx.loadOutFrac, 0.38888888888889, 1, 0, rgba(255, 216, 113, 0.16), rgba(255, 216, 113, 1)), width: 4)
-    canvas.drawLine(x1: 99.025266025577, y1: 230.91550533048, x2: 99.414522279209, y2: 224.5663766207, color: vfSignalInk(ctx.fx.loadOutFrac, 0.44444444444444, 1, 0, rgba(255, 216, 113, 0.16), rgba(255, 216, 113, 1)), width: 4)
-    canvas.drawLine(x1: 99.72489769331, y1: 221.85742729064, x2: 100.78176884424, y2: 215.58478995259, color: vfSignalInk(ctx.fx.loadOutFrac, 0.5, 1, 0, rgba(255, 216, 113, 0.16), rgba(255, 216, 113, 1)), width: 4)
-    canvas.drawLine(x1: 101.3761868458, y1: 212.92369870839, x2: 103.08887836886, y2: 206.79755444375, color: vfSignalInk(ctx.fx.loadOutFrac, 0.55555555555556, 1, 0, rgba(255, 216, 113, 0.16), rgba(255, 216, 113, 1)), width: 4)
-    canvas.drawLine(x1: 103.9607053412, y1: 204.21401866873, x2: 106.31010385319, y2: 198.30273433822, color: vfSignalInk(ctx.fx.loadOutFrac, 0.61111111111111, 1, 0, rgba(255, 216, 113, 0.16), rgba(255, 216, 113, 1)), width: 4)
-    canvas.drawLine(x1: 107.44961033671, y1: 195.82558590816, x2: 110.40949689895, y2: 190.19513056752, color: vfSignalInk(ctx.fx.loadOutFrac, 0.66666666666667, 1, 0, rgba(255, 216, 113, 0.16), rgba(255, 216, 113, 1)), width: 4)
-    canvas.drawLine(x1: 111.80396617042, y1: 187.85201409123, x2: 115.3413088882, y2: 182.56522278635, color: vfSignalInk(ctx.fx.loadOutFrac, 0.72222222222222, 1, 0, rgba(255, 216, 113, 0.16), rgba(255, 216, 113, 1)), width: 4)
-    canvas.drawLine(x1: 116.97517887752, y1: 180.38228709593, x2: 121.05050153114, y2: 175.4981596331, color: vfSignalInk(ctx.fx.loadOutFrac, 0.77777777777778, 1, 0, rgba(255, 216, 113, 0.16), rgba(255, 216, 113, 1)), width: 4)
-    canvas.drawLine(x1: 122.90553849174, y1: 173.49976596685, x2: 127.47336108527, y2: 169.07280848361, color: vfSignalInk(ctx.fx.loadOutFrac, 0.83333333333333, 1, 0, rgba(255, 216, 113, 0.16), rgba(255, 216, 113, 1)), width: 4)
-    canvas.drawLine(x1: 129.52886308001, y1: 167.28125861823, x2: 134.53820939127, y2: 163.36087530302, color: vfSignalInk(ctx.fx.loadOutFrac, 0.88888888888889, 1, 0, rgba(255, 216, 113, 0.16), rgba(255, 216, 113, 1)), width: 4)
-}
-func vfForeground6(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.drawLine(x1: 136.77123732298, y1: 161.79616266911, x2: 142.16620379067, y2: 158.42610441785, color: vfSignalInk(ctx.fx.loadOutFrac, 0.94444444444444, 1, 0, rgba(255, 216, 113, 0.16), rgba(255, 216, 113, 1)), width: 4)
-    canvas.drawLine(x1: 144.55183739906, y1: 157.10569097615, x2: 150.27221699814, y2: 154.32356713872, color: vfSignalInk(ctx.fx.loadOutFrac, 1, 1, 0, rgba(255, 216, 113, 0.16), rgba(255, 216, 113, 1)), width: 4)
-    canvas.drawGradientText(text: dashboardSpeedText(s), x: 185, y: 224, size: dMin(96, 175 / (toDouble(strLen(dashboardSpeedText(s))) * 0.65 + 0)), colors: [vfCharacterColor(1, 1), mixColor(vfCharacterColor(1, 0), vfCharacterColor(1, 1), 0.44), vfCharacterColor(1, 2)], glowColor: withAlpha(vfCharacterColor(1, 0), 0.53), skew: 0.08, align: .center, kern: -1.6)
-    vfDrawText(canvas, "km/h", 185, 282, 15, 0, 0.65, 0, rgba(255, 216, 113, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, vfPower(s), 185, 314, 27, 162, 0.65, 0, rgba(255, 216, 113, 1), DashTextAlign.center, 0.06)
-    vfNitroArc(canvas, ctx, 185, 233, 148, 48, 132, 185, 393)
-    canvas.drawLine(x1: 622, y1: 279, x2: 831, y2: 279, color: rgba(255, 216, 113, 0.65), width: 1)
-    vfDrawText(canvas, "电量", 623, 297, 12, 0, 0.65, 0, rgba(250, 247, 235, 1), DashTextAlign.left, 0)
-    vfDrawText(canvas, ctx.battery.percentText, 623, 320, 21, 105, 0.65, 0, rgba(99, 242, 196, 1), DashTextAlign.left, 0)
-    vfDrawText(canvas, "电压", 831, 297, 12, 0, 0.65, 0, rgba(250, 247, 235, 1), DashTextAlign.right, 0)
-    vfDrawText(canvas, ctx.battery.voltageText ?? "", 831, 320, 19, 102, 0.65, 0, rgba(201, 144, 247, 1), DashTextAlign.right, 0)
-    canvas.drawLine(x1: 622, y1: 409, x2: 831, y2: 409, color: rgba(201, 144, 247, 0.2), width: 1.4)
-}
-func vfForeground7(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.save()
-    canvas.clipPath(path: vfPath123)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 18, y1: 423, x2: 830, y2: 423, colors: [vfPaint(ctx, rgba(201, 144, 247, 0.83), rgba(201, 144, 247, 0.83), rgba(201, 144, 247, 0.83)), vfPaint(ctx, rgba(255, 216, 113, 0.92), rgba(255, 216, 113, 0.92), rgba(255, 216, 113, 0.92)), vfPaint(ctx, rgba(201, 144, 247, 0.42), rgba(201, 144, 247, 0.42), rgba(201, 144, 247, 0.42))], locations: [0, 0.5, 1])
-    canvas.restore()
-    vfTires(canvas, ctx, DashRect(x: 18, y: 433, width: 261, height: 37), rgba(201, 144, 247, 1), false, ctx.metrics)
-    canvas.drawLine(x1: 287, y1: 435, x2: 279, y2: 469, color: rgba(201, 144, 247, 0.38), width: 1.5)
-    canvas.drawLine(x1: 464, y1: 435, x2: 456, y2: 469, color: rgba(201, 144, 247, 0.38), width: 1.5)
-    canvas.drawLine(x1: 647, y1: 435, x2: 639, y2: 469, color: rgba(201, 144, 247, 0.38), width: 1.5)
-    vfDrawText(canvas, "里程", 371, 438, 12, 0, 0.65, 0, rgba(201, 144, 247, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, "极速", 549, 438, 12, 0, 0.65, 0, rgba(201, 144, 247, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, "续航", 733, 438, 12, 0, 0.65, 0, rgba(201, 144, 247, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, fmt1(s.displayedTripDistanceKm) + " km", 371, 464, 20, 125, 0.65, 0, rgba(250, 247, 235, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, vfPeak(s, " km/h"), 549, 464, 20, 145, 0.65, 0, rgba(255, 216, 113, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, vfRange(s.vehicleRangeKm), 733, 464, 20, 124, 0.65, 0, rgba(99, 242, 196, 1), DashTextAlign.center, 0)
-    canvas.fillPath(path: vfPath124, color: vfSignalInk(vfCharge(ctx), 0.041666666666667, 0.01, 0, rgba(201, 144, 247, 0.22), rgba(99, 242, 196, 1)))
-}
-func vfForeground8(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.fillPath(path: vfPath125, color: vfSignalInk(vfCharge(ctx), 0.125, 0.01, 0, rgba(201, 144, 247, 0.22), rgba(99, 242, 196, 1)))
-    canvas.fillPath(path: vfPath126, color: vfSignalInk(vfCharge(ctx), 0.20833333333333, 0.01, 0, rgba(201, 144, 247, 0.22), rgba(99, 242, 196, 1)))
-    canvas.fillPath(path: vfPath127, color: vfSignalInk(vfCharge(ctx), 0.29166666666667, 0.01, 0, rgba(201, 144, 247, 0.22), rgba(99, 242, 196, 1)))
-    canvas.fillPath(path: vfPath128, color: vfSignalInk(vfCharge(ctx), 0.375, 0.01, 0, rgba(201, 144, 247, 0.22), rgba(99, 242, 196, 1)))
-    canvas.fillPath(path: vfPath129, color: vfSignalInk(vfCharge(ctx), 0.45833333333333, 0.01, 0, rgba(201, 144, 247, 0.22), rgba(99, 242, 196, 1)))
-    canvas.fillPath(path: vfPath130, color: vfSignalInk(vfCharge(ctx), 0.54166666666667, 0.01, 0, rgba(201, 144, 247, 0.22), rgba(99, 242, 196, 1)))
-    canvas.fillPath(path: vfPath131, color: vfSignalInk(vfCharge(ctx), 0.625, 0.01, 0, rgba(201, 144, 247, 0.22), rgba(99, 242, 196, 1)))
-    canvas.fillPath(path: vfPath132, color: vfSignalInk(vfCharge(ctx), 0.70833333333333, 0.01, 0, rgba(201, 144, 247, 0.22), rgba(99, 242, 196, 1)))
-    canvas.fillPath(path: vfPath133, color: vfSignalInk(vfCharge(ctx), 0.79166666666667, 0.01, 0, rgba(201, 144, 247, 0.22), rgba(99, 242, 196, 1)))
-    canvas.fillPath(path: vfPath134, color: vfSignalInk(vfCharge(ctx), 0.875, 0.01, 0, rgba(201, 144, 247, 0.22), rgba(99, 242, 196, 1)))
-    canvas.fillPath(path: vfPath135, color: vfSignalInk(vfCharge(ctx), 0.95833333333333, 0.01, 0, rgba(201, 144, 247, 0.22), rgba(99, 242, 196, 1)))
-    vfDrawText(canvas, "0", 116.11816563369, 306.86672386354, 11, 0, 0.65, 0, rgba(250, 247, 235, 1), DashTextAlign.center, 0)
-}
-func vfForeground9(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    vfDrawText(canvas, "20", 91.027825633816, 195.98337610085, 11, 0, 0.65, 0, rgba(250, 247, 235, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, "40", 185, 132, 11, 0, 0.65, 0, rgba(250, 247, 235, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, "60", 278.97217436618, 195.98337610085, 11, 0, 0.65, 0, rgba(250, 247, 235, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, "80", 253.88183436631, 306.86672386354, 11, 0, 0.65, 0, rgba(250, 247, 235, 1), DashTextAlign.center, 0)
-    vfCharacterHistory(canvas, ctx, 1)
-    vfCharacterIndicators(canvas, ctx, 1)
-}
-func drawDashXTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: ReactiveThemeState, s: TelemetrySnapshot) {
-    let ctx = beginReactiveThemeFrame(themeKey: "hajimiao", canvas: canvas, state: reactiveFX, powerFX: powerFX, s: s)
-    let stage = resolveResponsiveStage(ctx: ctx, policy: .swapUpperLeftWidget)
-    let screen = ctx.screen
-    let lowerCard = screen.floatingAnchor == KeepoutAnchor.bottomLeft || screen.floatingAnchor == KeepoutAnchor.bottomRight
-    let left = lowerCard ? stage.lowerLeftSlot.rect.minX : stage.workRect.minX
-    let right = lowerCard ? stage.lowerRightSlot.rect.maxX : stage.workRect.maxX
-    let sx = (right - left) / 848.0
-    let sy = stage.workRect.height / 432.0
-    canvas.fillRect(rect: DashRect(x: 0.0, y: 0.0, width: screen.width, height: screen.height), color: rgba(0, 0, 0))
-    vfStepCharacter(ctx)
-    canvas.drawCustomWallpaper(rect: DashRect(x: 0.0, y: 0.0, width: screen.width, height: screen.height))
-    canvas.save()
-    canvas.scale(sx: screen.width / 848.0, sy: screen.height / 480.0)
-    vfScene0(canvas, ctx, stage, left, sx)
-    vfScene1(canvas, ctx, stage, left, sx)
-    vfScene2(canvas, ctx, stage, left, sx)
-    vfScene3(canvas, ctx, stage, left, sx)
-    vfScene4(canvas, ctx, stage, left, sx)
-    vfScene5(canvas, ctx, stage, left, sx)
-    canvas.restore()
+
+public func drawHajimiaoTheme(
+    canvas: DashCanvas,
+    powerFX: PowerFXState,
+    reactiveFX: ReactiveThemeState,
+    s: TelemetrySnapshot
+) {
+    let ctx = beginReactiveThemeFrame(
+        themeKey: "hajimiao",
+        canvas: canvas,
+        state: reactiveFX,
+        powerFX: powerFX,
+        s: s
+    )
+    let pal = hmMakePalette(ctx.fx)
+    let themePal = hmMakeThemePalette(pal)
+    let stage = resolveResponsiveStage(ctx: ctx, policy: UpperLayoutPolicy.expandHeroWhenNoNav)
+    let sp = ctx.screen
+    let m = ctx.metrics
+
+    let wr = stage.workRect
+    let dockH = dClamp(wr.height * 0.138, mHy(m, 34.0), mHy(m, 58.0))
+    let dockTopY = wr.maxY - dockH
+    let headerH = mHy(m, 30.0)
+    let headerTopY = wr.minY + mHy(m, 6.5)
+    let stageTopY = headerTopY + headerH + mHy(m, 4.0)
+    let stageBotY = dockTopY - mHy(m, 6.0)
+    let breath = 0.5 + 0.5 * dSin(ctx.now * 2.0 * DASH_PI * 0.46)
+    let pulse = 0.5 + 0.5 * dSin(ctx.now * 2.0 * DASH_PI * 1.85)
+
+    // Coexisting Reactor Box + Tall Live2D Character Box (Character is NEVER occluded when Navigation mounts!)
+    let heroR = stage.upperHeroSlot.rect
+    let charRatio = dLerp(0.41, 0.43, stage.navMixEase)
+    var charX0 = heroR.maxX - heroR.width * charRatio
+    var charX1 = heroR.maxX
+    var dialX0 = heroR.minX
+    var dialX1 = charX0 - mWx(m, 6.0)
+
+    if !stage.navDockedLeft {
+        charX0 = heroR.minX
+        charX1 = heroR.minX + heroR.width * charRatio
+        dialX0 = charX1 + mWx(m, 6.0)
+        dialX1 = heroR.maxX
+    }
+
+    if sp.floatingAnchor == KeepoutAnchor.bottomRight {
+        if let fk = sp.floatingKeepout {
+            charX1 = dMin(charX1, fk.minX - mWx(m, 6.0))
+            dialX1 = dMin(dialX1, charX0 - mWx(m, 4.0))
+        }
+    }
+
+    let charBox = DashRect(x: charX0, y: stageTopY - mHy(m, 4.0), width: dMax(64.0, charX1 - charX0), height: dMax(80.0, stageBotY - (stageTopY - mHy(m, 4.0))))
+    let dialBox = DashRect(x: dialX0, y: stageTopY, width: dMax(80.0, dialX1 - dialX0), height: dMax(80.0, stageBotY - stageTopY))
+
+    // 1. Full-screen ambient scene + Unclipped Awakening Wings BEFORE clipOutKeepouts() (exact FireflyTheme Spec v3.3 §2.1 architecture!)
+    canvas.fillRect(rect: DashRect(x: 0.0, y: 0.0, width: sp.width, height: sp.height), color: pal.bgDeep)
+    hmDrawAmbientScene(canvas: canvas, dockTopY: dockTopY, dialBox: dialBox, charBox: charBox, navDockedLeft: stage.navDockedLeft, ctx: ctx, pal: pal, breath: breath, pulse: pulse)
+
+    // 2. Strictly clip all HUD elements, reactor, Live2D character, sparkline pod, dock & navigation outside keep-outs
     canvas.save()
     canvas.clipOutKeepouts()
-    canvas.translate(dx: left, dy: stage.workRect.y - 48.0 * sy)
-    canvas.scale(sx: sx, sy: sy)
-    vfForeground0(canvas, ctx, stage, left, sx)
-    vfForeground1(canvas, ctx, stage, left, sx)
-    vfForeground2(canvas, ctx, stage, left, sx)
-    vfForeground3(canvas, ctx, stage, left, sx)
-    vfForeground4(canvas, ctx, stage, left, sx)
-    vfForeground5(canvas, ctx, stage, left, sx)
-    vfForeground6(canvas, ctx, stage, left, sx)
-    vfForeground7(canvas, ctx, stage, left, sx)
-    vfForeground8(canvas, ctx, stage, left, sx)
-    vfForeground9(canvas, ctx, stage, left, sx)
+
+    // 3. Top Cockpit Header Strip
+    hmDrawTopHeader(canvas: canvas, heroR: heroR, topY: headerTopY, height: headerH, ctx: ctx, pal: pal)
+
+    // 4. Pluggable Amap Navigation Viewport + Under-Nav Telemetry Wing
+    drawNavViewportWidget(
+        canvas: canvas,
+        slot: stage.navSlot,
+        slideOffsetX: stage.navSlideOffsetX,
+        ctx: ctx,
+        pal: themePal,
+        frameStyle: NavFrameStyle.seamlessVignette
+    )
+    if stage.navSlot.isVisible {
+        let nr = stage.navSlot.rect
+        let underTop = nr.maxY + mHy(m, 8.0)
+        if stageBotY - underTop >= mHy(m, 46.0) {
+            let underRect = DashRect(x: nr.minX + mWx(m, 8.0), y: underTop, width: nr.width - mWx(m, 16.0), height: stageBotY - underTop)
+            hmDrawUnderOverlayTelemetry(canvas: canvas, rect: underRect, alpha: stage.navSlot.alpha, ctx: ctx, pal: pal)
+        }
+    }
+
+    // 5. Tall HD Multi-Part Live2D Character Stage (ALWAYS VISIBLE)
+    hmDrawCharacterStage(canvas: canvas, box: charBox, navDockedLeft: stage.navDockedLeft, ctx: ctx, pal: pal, breath: breath)
+
+    // 6. Grand Multi-Ring Speed + Power/G Reactor Dial
+    hmDrawReactorDial(canvas: canvas, box: dialBox, ctx: ctx, pal: pal, breath: breath, pulse: pulse)
+
+    // 7. Side Live Velocity Sparkline & Segmented Battery Pod
+    hmDrawSideSparklinePod(canvas: canvas, stageBotY: stageBotY, stage: stage, ctx: ctx, pal: pal)
+
+    // 8. Full-Width Frameless Bottom Telemetry Dock
+    let dockX0 = stage.lowerLeftSlot.rect.minX
+    let dockX1 = stage.lowerRightSlot.rect.maxX
+    let dockRect = DashRect(x: dockX0, y: dockTopY, width: dMax(140.0, dockX1 - dockX0), height: dockH - mHy(m, 3.0))
+    hmDrawBottomDock(canvas: canvas, rect: dockRect, ctx: ctx, pal: pal, themePal: themePal)
+
     canvas.restore()
-    drawNavViewportWidget(canvas: canvas, slot: stage.navSlot, slideOffsetX: stage.navSlideOffsetX, ctx: ctx, pal: vfPalette(rgba(118, 195, 255), false))
+}
+
+private func hmDrawAmbientScene(
+    canvas: DashCanvas,
+    dockTopY: Double,
+    dialBox: DashRect,
+    charBox: DashRect,
+    navDockedLeft: Bool,
+    ctx: DashThemeContext,
+    pal: HajimiaoPalette,
+    breath: Double,
+    pulse: Double
+) {
+    let sp = ctx.screen
+    let m = ctx.metrics
+    let fx = ctx.fx
+    let fullRect = DashRect(x: 0.0, y: 0.0, width: sp.width, height: sp.height)
+    let accent = hmReactiveAccent(fx, pal)
+
+    canvas.save()
+    canvas.clipRect(rect: fullRect)
+
+    canvas.fillLinearGradient(
+        rect: fullRect,
+        x1: 0.0, y1: 0.0, x2: sp.width, y2: sp.height,
+        colors: [pal.bgSkyA, pal.bgSkyB, pal.bgSkyC],
+        locations: [0.0, 0.48, 1.0]
+    )
+
+    for gIdx in 1..<6 {
+        let gy = sp.height * (toDouble(gIdx) / 6.0)
+        canvas.drawLine(x1: 0.0, y1: gy, x2: sp.width, y2: gy, color: withAlpha(pal.mist, 0.035), width: 1.0, cap: DashLineCap.butt)
+    }
+
+    let haloAlpha = 0.24 + 0.18 * fx.warpSurge + 0.06 * breath + 0.14 * fx.redlineGlow * pulse
+    canvas.drawRadialGradient(
+        cx: dialBox.midX, cy: dialBox.midY, radius: dMax(sp.width, sp.height) * 0.46,
+        colors: [
+            withAlpha(accent, dMin(0.38, haloAlpha)),
+            withAlpha(pal.primary, dMin(0.20, haloAlpha * 0.50)),
+            withAlpha(pal.bgDeep, 0.0)
+        ],
+        locations: [0.0, 0.45, 1.0]
+    )
+    canvas.drawRadialGlow(
+        cx: charBox.midX, cy: charBox.midY, radius: sp.height * 0.48,
+        innerColor: withAlpha(pal.secondary, 0.24 + 0.12 * fx.warpSurge),
+        outerColor: withAlpha(pal.secondary, 0.0)
+    )
+    canvas.drawRadialGlow(
+        cx: sp.width * 0.88, cy: sp.height * 0.14, radius: sp.width * 0.30,
+        innerColor: withAlpha(pal.primary, 0.18 + 0.08 * breath),
+        outerColor: withAlpha(pal.primary, 0.0)
+    )
+
+    let slashCos = 0.9205
+    let slashSin = -0.3907
+    let perpX = -slashSin
+    let perpY = slashCos
+    for i in 0..<8 {
+        let seedX = hashUnit(i, 23)
+        let seedY = hashUnit(i, 53)
+        let seedL = hashUnit(i, 89)
+        let travel = dRem(seedX + fx.starPhase * (0.55 + 0.55 * seedL), 1.0)
+        let sx = (travel * 1.30 - 0.15) * sp.width
+        let sy = (0.04 + seedY * 0.72) * sp.height
+        let halfLen = mPx(m, 30.0 + 68.0 * seedL) * (0.65 + 0.65 * fx.warpSurge)
+        let halfW = mPx(m, 1.1 + 1.6 * seedL)
+        let fade = dClamp(travel / 0.15, 0.0, 1.0) * dClamp((1.0 - travel) / 0.15, 0.0, 1.0)
+        let deckDim = sy > dockTopY ? 0.18 : 1.0
+        let streakCol = (i % 3 == 0) ? pal.tertiary : ((i % 3 == 1) ? pal.primary : pal.secondary)
+        let alpha = fade * (0.14 + 0.28 * fx.warpSurge) * deckDim
+
+        if alpha > 0.02 {
+            let p = DashPath()
+            p.moveTo(sx - slashCos * halfLen, sy - slashSin * halfLen)
+            p.lineTo(sx + perpX * halfW, sy + perpY * halfW)
+            p.lineTo(sx + slashCos * halfLen, sy + slashSin * halfLen)
+            p.lineTo(sx - perpX * halfW, sy - perpY * halfW)
+            p.close()
+            canvas.fillPath(path: p, color: withAlpha(streakCol, alpha))
+        }
+    }
+
+    // Floating pastel-pink hearts & prism stars across the starry night sky
+    for pIdx in 0..<14 {
+        let u0 = hashUnit(pIdx, 131)
+        let v0 = hashUnit(pIdx, 257)
+        let sz = hashUnit(pIdx, 389)
+        let spdK = 0.25 + 0.50 * hashUnit(pIdx, 461)
+        let px = dRem(u0 + fx.starPhase * spdK * 0.45 + dRem(ctx.now * 0.03 * spdK, 1.0), 1.0) * sp.width
+        let py = (1.0 - dRem(v0 + dRem(ctx.now * 0.042 * spdK, 1.0), 1.0)) * sp.height
+        let r = mPx(m, 3.8 + 4.4 * sz)
+        let dim = py > dockTopY ? 0.18 : 1.0
+        let hCol = (pIdx % 2 == 0) ? pal.secondary : pal.primary
+        hmDrawMiniHeart(canvas, px, py, r, withAlpha(hCol, (0.24 + 0.28 * sz) * dim), mLine(m, 1.4))
+    }
+
+    for sIdx in 0..<20 {
+        let sx = (0.03 + 0.94 * hashUnit(sIdx, 503)) * sp.width
+        let sy = (0.03 + 0.92 * hashUnit(sIdx, 607)) * sp.height
+        let twinkle = 0.35 + 0.65 * (0.5 + 0.5 * dSin(ctx.now * (2.1 + 2.2 * hashUnit(sIdx, 709)) + toDouble(sIdx) * 1.7))
+        let rStar = mPx(m, 2.5 + 4.8 * hashUnit(sIdx, 809)) * (0.72 + 0.38 * twinkle)
+        let deckDim = sy > dockTopY ? 0.18 : 1.0
+        let col = (sIdx % 3 == 0) ? pal.pearl : ((sIdx % 3 == 1) ? pal.secondary : pal.gold)
+        hmDrawStar4(canvas, sx, sy, rStar, rStar * 1.16, withAlpha(col, (0.26 + 0.52 * twinkle) * deckDim))
+    }
+
+    let scrimTop = dockTopY - mHy(m, 10.0)
+    canvas.fillLinearGradient(
+        rect: DashRect(x: 0.0, y: scrimTop, width: sp.width, height: sp.height - scrimTop),
+        x1: sp.width * 0.5, y1: scrimTop, x2: sp.width * 0.5, y2: sp.height,
+        colors: [withAlpha(pal.bgDeep, 0.0), withAlpha(pal.bgDeep, 0.78), withAlpha(pal.bgDeep, 0.92)],
+        locations: [0.0, 0.35, 1.0]
+    )
+
+    // --- dsh-theme-rheostat 3-Tier Heating & Sacred Starry Sanctuary Evolution ---
+    let w2 = fx.rheoW2
+    let w3 = fx.rheoW3
+    let sacredHeat = dClamp(w2 * 0.42 + w3, 0.0, 1.0)
+    let tLoc = dMax(0.0, ctx.now - 1700000000.0)
+
+    // 1) Tier 2 & Tier 3 Expanding Ambient Aura (14px -> 24px -> 34px equivalent spread) + Astral Ribbons!
+    if sacredHeat > 0.02 {
+        let warmCol = mixColor(pal.primary, pal.gold, w3 * 0.72)
+        canvas.drawRadialGlow(
+            cx: charBox.midX, cy: charBox.minY + charBox.height * 0.52,
+            radius: charBox.height * (0.50 + 0.36 * sacredHeat),
+            innerColor: withAlpha(warmCol, 0.14 + 0.26 * sacredHeat + 0.05 * pulse),
+            outerColor: withAlpha(warmCol, 0.0)
+        )
+        let ribbonSway = dSin(tLoc * 1.18) * mWx(m, 10.0)
+        for rIdx in 0..<3 {
+            let off = toDouble(rIdx) * mWx(m, 22.0)
+            let ph = tLoc * 1.25 + toDouble(rIdx) * 1.1
+            let rp = DashPath()
+            let rx0 = charBox.midX - charBox.width * 0.42 + off * 0.7
+            let ry0 = dockTopY - mHy(m, 4.0)
+            let rcx = charBox.midX - charBox.width * 0.10 + ribbonSway + dSin(ph) * mWx(m, 10.0)
+            let rcy = charBox.midY - off * 0.35
+            let rx1 = charBox.midX + charBox.width * 0.48 - off * 0.4
+            let ry1 = charBox.minY + mHy(m, 20.0) + off * 0.65 + dCos(ph) * mHy(m, 7.0)
+            rp.moveTo(rx0, ry0)
+            rp.quadTo(rcx, rcy, rx1, ry1)
+            let rCol = rIdx == 2 ? pal.gold : mixColor(pal.primary, pal.tertiary, 0.45)
+            canvas.strokePath(
+                path: rp,
+                color: withAlpha(rCol, (0.05 + 0.20 * sacredHeat) * (1.0 - toDouble(rIdx) * 0.22)),
+                lineWidth: mLine(m, 5.5 + 5.0 * sacredHeat - toDouble(rIdx) * 1.4),
+                cap: DashLineCap.round, join: DashLineJoin.round, dash: nil
+            )
+        }
+    }
+
+    // 2) Tier 3 Volumetric Celestial God-Rays + Rising Sacred Stardust Motes!
+    if w3 > 0.02 {
+        for bIdx in 0..<4 {
+            let bxTop = charBox.minX + charBox.width * (0.15 + 0.26 * toDouble(bIdx)) + dSin(tLoc * 0.55 + toDouble(bIdx)) * mWx(m, 8.0)
+            let bxBot = bxTop - sp.width * 0.18
+            let bwTop = mWx(m, 18.0 + 8.0 * toDouble(bIdx % 2))
+            let bwBot = bwTop * 2.4
+            let ray = DashPath()
+            ray.moveTo(bxTop - bwTop * 0.5, 0.0)
+            ray.lineTo(bxTop + bwTop * 0.5, 0.0)
+            ray.lineTo(bxBot + bwBot * 0.5, dockTopY)
+            ray.lineTo(bxBot - bwBot * 0.5, dockTopY)
+            ray.close()
+            let rayCol = bIdx % 2 == 0 ? pal.gold : pal.primary
+            canvas.fillPath(path: ray, color: withAlpha(rayCol, w3 * (0.055 + 0.025 * breath)))
+        }
+    }
+
+    if sacredHeat > 0.12 {
+        let fk = (sacredHeat - 0.12) / 0.88
+        for fIdx in 0..<10 {
+            let fu = hashUnit(fIdx, 911)
+            let fv = hashUnit(fIdx, 977)
+            let rise = dRem(fv + fx.warpPhase * (0.36 + 0.30 * fu) + dRem(tLoc * 0.065, 1.0), 1.0)
+            let fxPos = (0.08 + 0.86 * fu) * sp.width + dSin(tLoc * 1.4 + toDouble(fIdx)) * mWx(m, 8.0)
+            let fyPos = (1.0 - rise) * sp.height
+            let fLen = mPx(m, 6.5 + 7.5 * fu) * (0.75 + 0.45 * fk)
+            let fFade = dClamp(rise / 0.15, 0.0, 1.0) * dClamp((1.0 - rise) / 0.15, 0.0, 1.0)
+            let fCol = (fIdx % 2 == 0) ? pal.gold : pal.tertiary
+            hmDrawStar4(canvas, fxPos, fyPos, fLen * 0.72, fLen, withAlpha(fCol, fFade * (0.18 + 0.44 * fk) * (fyPos > dockTopY ? 0.20 : 1.0)))
+        }
+    }
+
+    // 3) Tier 3 Sacred Sanctuary Edge Illumination
+    let edgeStr = dMax(w3 * 0.85, dClamp(fx.redlineGlow, 0.0, 1.0))
+    if edgeStr > 0.01 {
+        let eAlpha = edgeStr * (0.14 + 0.10 * pulse)
+        let eCol = mixColor(mixColor(pal.primary, pal.gold, w3 * 0.75), pal.crimson, fx.redlineGlow * 0.55)
+        let ew = mWx(m, 52.0)
+        let eh = mHy(m, 38.0)
+        canvas.fillLinearGradient(rect: DashRect(x: 0.0, y: 0.0, width: ew, height: sp.height), x1: 0.0, y1: 0.0, x2: ew, y2: 0.0, colors: [withAlpha(eCol, eAlpha), withAlpha(eCol, 0.0)])
+        canvas.fillLinearGradient(rect: DashRect(x: sp.width - ew, y: 0.0, width: ew, height: sp.height), x1: sp.width, y1: 0.0, x2: sp.width - ew, y2: 0.0, colors: [withAlpha(eCol, eAlpha), withAlpha(eCol, 0.0)])
+        canvas.fillLinearGradient(rect: DashRect(x: 0.0, y: 0.0, width: sp.width, height: eh), x1: 0.0, y1: 0.0, x2: 0.0, y2: eh, colors: [withAlpha(eCol, eAlpha * 0.76), withAlpha(eCol, 0.0)])
+        canvas.fillLinearGradient(rect: DashRect(x: 0.0, y: sp.height - eh, width: sp.width, height: eh), x1: 0.0, y1: sp.height, x2: 0.0, y2: sp.height - eh, colors: [withAlpha(eCol, eAlpha * 0.85), withAlpha(eCol, 0.0)])
+    }
+
+    canvas.restore()
+}
+
+private func hmDrawTopHeader(
+    canvas: DashCanvas,
+    heroR: DashRect,
+    topY: Double,
+    height: Double,
+    ctx: DashThemeContext,
+    pal: HajimiaoPalette
+) {
+    let m = ctx.metrics
+    let s = ctx.s
+    let cy = topY + height * 0.48
+    let x0 = heroR.minX + mWx(m, 4.0)
+    let x1 = heroR.maxX - mWx(m, 4.0)
+    let spanW = x1 - x0
+
+    // Left: Official Brand Icon (Gemini Sparkle / DeepSeek Whale / Claude Sunburst) + Crisp Brand Wordmark!
+    let iconSz = mHy(m, 19.0)
+    let iconCx = x0 + iconSz * 0.52
+    canvas.drawRadialGlow(
+        cx: iconCx, cy: cy, radius: iconSz * 0.85,
+        innerColor: withAlpha(pal.primary, 0.36),
+        outerColor: withAlpha(pal.primary, 0.0)
+    )
+    canvas.drawImage(
+        name: "logo_gemini",
+        cx: iconCx, cy: cy, width: iconSz, height: iconSz,
+        anchorX: 0.5, anchorY: 0.5, rotationDeg: 0.0,
+        scaleX: 1.0, scaleY: 1.0, alpha: 1.0, additive: false
+    )
+
+    if spanW >= mWx(m, 168.0) {
+        canvas.drawText(
+            text: "GEMINI",
+            x: x0 + iconSz + mWx(m, 7.5),
+            y: cy,
+            size: mSp(m, 14.0),
+            weight: DashFontWeight.heavy,
+            color: pal.pearl,
+            align: DashTextAlign.left,
+            glowColor: withAlpha(pal.primary, 0.40),
+            kern: 1.2
+        )
+    }
+
+    let clockStr = snapshotClockText(s)
+    canvas.drawText(
+        text: clockStr,
+        x: x1,
+        y: cy,
+        size: mSp(m, 18.5),
+        weight: DashFontWeight.heavy,
+        color: pal.pearl,
+        align: DashTextAlign.right,
+        monoDigits: true,
+        glowColor: withAlpha(pal.primary, 0.36)
+    )
+    let clockW = mWx(m, 56.0)
+    hmDrawStar4(canvas, x1 - clockW, cy, mPx(m, 3.8), mPx(m, 3.8), pal.gold)
+
+    if spanW >= mWx(m, 252.0) {
+        let src = sourceIndicator(s: s, darkStyle: true)
+        let srcRight = x1 - clockW - mWx(m, 10.0)
+        canvas.drawText(
+            text: src.label,
+            x: srcRight,
+            y: cy,
+            size: mSp(m, 12.0),
+            weight: DashFontWeight.bold,
+            color: pal.mist,
+            align: DashTextAlign.right,
+            monoDigits: true
+        )
+        let srcSz = mSp(m, 12.0)
+        var estEm = 4.45
+        if s.telemetrySource == TelemetrySource.externalController && s.bleConnected {
+            estEm = 4.20
+        } else if s.telemetrySource == TelemetrySource.vehicleBLE && s.bleConnected {
+            estEm = 4.45
+        } else if s.isSimulated {
+            estEm = 4.20
+        } else if s.hasGPSFix {
+            estEm = toDouble(strLen(src.label)) * 0.68
+        } else {
+            estEm = 5.50
+        }
+        let approxLblW = estEm * srcSz
+        canvas.fillCircle(cx: srcRight - approxLblW - mWx(m, 7.5), cy: cy, radius: mPx(m, 3.3), color: src.color)
+    }
+
+    let lineY = topY + height
+    canvas.fillLinearGradient(
+        rect: DashRect(x: x0, y: lineY - 1.0, width: dMax(40.0, spanW), height: mLine(m, 1.6)),
+        x1: x0, y1: lineY, x2: x1, y2: lineY,
+        colors: [withAlpha(pal.primary, 0.78), withAlpha(pal.secondary, 0.45), withAlpha(pal.tertiary, 0.12)],
+        locations: [0.0, 0.55, 1.0]
+    )
+}
+
+private func hmDrawReactorDial(
+    canvas: DashCanvas,
+    box: DashRect,
+    ctx: DashThemeContext,
+    pal: HajimiaoPalette,
+    breath: Double,
+    pulse: Double
+) {
+    let m = ctx.metrics
+    let fx = ctx.fx
+    let s = ctx.s
+    let cx = box.midX
+    let cy = box.minY + box.height * 0.462
+    let maxR = dMax(mPx(m, 40.0), dMin(box.width * 0.45, box.height * 0.418))
+    let ringR = maxR * 0.90
+    dashXDrawRideNOSArc(canvas, s, cx, cy, maxR + mPx(m, 5.0), mLine(m, 2.1), pal.secondary)
+    let startDeg = 132.0
+    let sweep = 276.0
+    let maxScale = dMax(25.0, s.maxScaleKmh)
+    let frac = dClamp(fx.speedFrac, 0.0, 1.0)
+
+    canvas.drawRadialGradient(
+        cx: cx, cy: cy, radius: maxR * 1.06,
+        colors: [pal.dialCore, withAlpha(pal.bgSkyA, 0.76), withAlpha(pal.bgDeep, 0.0)],
+        locations: [0.0, 0.74, 1.0]
+    )
+
+    canvas.drawArc(
+        cx: cx, cy: cy, radius: maxR,
+        startDeg: startDeg, endDeg: startDeg + sweep,
+        color: withAlpha(pal.primary, 0.28), lineWidth: mLine(m, 1.6), cap: DashLineCap.round
+    )
+    let locks: [Double] = [132.0, 224.0, 316.0, 408.0]
+    for bDeg in locks {
+        canvas.drawArc(
+            cx: cx, cy: cy, radius: maxR,
+            startDeg: bDeg - 4.5, endDeg: bDeg + 4.5,
+            color: withAlpha(pal.secondary, 0.88), lineWidth: mLine(m, 3.0), cap: DashLineCap.butt
+        )
+    }
+
+    let segments = 42
+    let segSpan = sweep / toDouble(segments)
+    let exactLit = frac * toDouble(segments)
+    let fullLit = floorInt(exactLit)
+    let partial = exactLit - toDouble(fullLit)
+    let ringW = dMax(mLine(m, 8.0), ringR * 0.118)
+
+    for i in 0..<segments {
+        let a0 = startDeg + toDouble(i) * segSpan + 0.9
+        let a1 = startDeg + toDouble(i + 1) * segSpan - 0.9
+        let t = toDouble(i + 1) / toDouble(segments)
+        let col = hmHeatColor(t, pal, 1.0)
+
+        if i < fullLit {
+            let headBoost = toDouble(iMax(0, 5 - (fullLit - 1 - i))) / 5.0
+            canvas.drawArc(cx: cx, cy: cy, radius: ringR, startDeg: a0, endDeg: a1, color: withAlpha(col, 0.18 + 0.18 * headBoost), lineWidth: ringW * 1.75, cap: DashLineCap.butt)
+            canvas.drawArc(cx: cx, cy: cy, radius: ringR, startDeg: a0, endDeg: a1, color: lightenColor(col, headBoost * 0.42), lineWidth: ringW, cap: DashLineCap.butt)
+        } else if i == fullLit && partial > 0.02 {
+            canvas.drawArc(cx: cx, cy: cy, radius: ringR, startDeg: a0, endDeg: a1, color: withAlpha(pal.mist, 0.10), lineWidth: ringW, cap: DashLineCap.butt)
+            canvas.drawArc(cx: cx, cy: cy, radius: ringR, startDeg: a0, endDeg: a1, color: withAlpha(lightenColor(col, 0.35), partial), lineWidth: ringW, cap: DashLineCap.butt)
+        } else {
+            let isRed = t > 0.85
+            canvas.drawArc(cx: cx, cy: cy, radius: ringR, startDeg: a0, endDeg: a1, color: isRed ? withAlpha(pal.crimson, 0.24) : withAlpha(pal.mist, 0.10), lineWidth: ringW, cap: DashLineCap.butt)
+        }
+    }
+
+    if s.speedKmh > 0.3 {
+        let tipRad = (startDeg + frac * sweep) * DASH_PI / 180.0
+        let tx = cx + dCos(tipRad) * ringR
+        let ty = cy + dSin(tipRad) * ringR
+        let tipCol = hmHeatColor(frac, pal, 1.0)
+        canvas.drawRadialGlow(cx: tx, cy: ty, radius: ringW * 1.9, innerColor: withAlpha(tipCol, 0.85), outerColor: withAlpha(tipCol, 0.0))
+        hmDrawStar4(canvas, tx, ty, ringW * 0.56, ringW * 0.56, pal.pearl)
+    }
+
+    let maxInt = toInt(maxScale)
+    let stepVal = maxInt == 25 ? 5 : (maxInt > 85 ? 20 : 10)
+    let showScaleNums = ringR >= mPx(m, 88.0)
+    var v = 0
+    while v <= maxInt {
+        let t = toDouble(v) / toDouble(iMax(1, maxInt))
+        let deg = startDeg + t * sweep
+        let rad = deg * DASH_PI / 180.0
+        let ca = dCos(rad)
+        let sa = dSin(rad)
+        let lit = v <= roundInt(s.speedKmh)
+        let rOuter = ringR - ringW * 0.68
+        let rInner = rOuter - (v % 20 == 0 ? mPx(m, 6.5) : mPx(m, 3.8))
+        canvas.drawLine(
+            x1: cx + ca * rOuter, y1: cy + sa * rOuter,
+            x2: cx + ca * rInner, y2: cy + sa * rInner,
+            color: lit ? pal.secondary : withAlpha(pal.mist, 0.32),
+            width: v % 20 == 0 ? mLine(m, 1.8) : mLine(m, 1.3),
+            cap: DashLineCap.round
+        )
+        if showScaleNums && (v % 20 == 0 || v == maxInt) {
+            let rNum = rInner - mPx(m, 9.5)
+            canvas.drawText(
+                text: "\(v)",
+                x: cx + ca * rNum,
+                y: cy + sa * rNum,
+                size: mSp(m, 11.0),
+                weight: DashFontWeight.bold,
+                color: lit ? pal.pearl : withAlpha(pal.mist, 0.52),
+                align: DashTextAlign.center,
+                monoDigits: true
+            )
+        }
+        v += stepVal
+    }
+
+    let innerR = ringR * 0.68
+    let innerStart = 148.0
+    let innerSweep = 244.0
+    canvas.drawArc(
+        cx: cx, cy: cy, radius: innerR,
+        startDeg: innerStart, endDeg: innerStart + innerSweep,
+        color: withAlpha(pal.mist, 0.12), lineWidth: mLine(m, 4.0), cap: DashLineCap.round
+    )
+
+    let pm = fx.powerMix
+    let gm = 1.0 - pm
+    if pm > 0.02 {
+        if fx.loadRegenFrac > 0.02 {
+            let span = dMax(4.0, fx.loadRegenFrac * innerSweep * 0.78)
+            canvas.drawArc(cx: cx, cy: cy, radius: innerR, startDeg: innerStart, endDeg: innerStart + span, color: withAlpha(pal.mint, 0.90 * pm), lineWidth: mLine(m, 4.2), cap: DashLineCap.round)
+        } else if fx.loadOutFrac > 0.02 {
+            let span = dMax(4.0, fx.loadOutFrac * innerSweep)
+            let pCol = fx.loadOutFrac > 0.78 ? pal.crimson : pal.gold
+            canvas.drawArc(cx: cx, cy: cy, radius: innerR, startDeg: innerStart, endDeg: innerStart + span, color: withAlpha(pCol, 0.90 * pm), lineWidth: mLine(m, 4.2), cap: DashLineCap.round)
+        }
+    }
+    if gm > 0.02 {
+        let midDeg = 270.0
+        let gNorm = dClamp(s.longitudinalG / 0.45, -1.0, 1.0)
+        if dAbs(gNorm) > 0.03 {
+            let span = gNorm * (innerSweep * 0.46)
+            let a0 = span >= 0.0 ? midDeg : (midDeg + span)
+            let a1 = span >= 0.0 ? (midDeg + span) : midDeg
+            let gCol = gNorm >= 0.0 ? pal.tertiary : pal.crimson
+            canvas.drawArc(cx: cx, cy: cy, radius: innerR, startDeg: a0, endDeg: a1, color: withAlpha(gCol, 0.92 * gm), lineWidth: mLine(m, 4.2), cap: DashLineCap.round)
+        }
+    }
+
+    let rotRing = dRem(ctx.now * (14.0 + 36.0 * frac), 360.0)
+    canvas.drawArc(cx: cx, cy: cy, radius: innerR * 0.88, startDeg: rotRing, endDeg: rotRing + 54.0, color: withAlpha(pal.secondary, 0.34), lineWidth: mLine(m, 1.4), cap: DashLineCap.round)
+    canvas.drawArc(cx: cx, cy: cy, radius: innerR * 0.88, startDeg: rotRing + 180.0, endDeg: rotRing + 234.0, color: withAlpha(pal.primary, 0.34), lineWidth: mLine(m, 1.4), cap: DashLineCap.round)
+
+    let spdInt = iMax(0, roundInt(s.speedKmh))
+    let spdStr = "\(spdInt)"
+    let digits = strLen(spdStr)
+    let baseHero = ringR * (digits >= 3 ? 0.64 : 0.76)
+    let heroSize = dClamp(baseHero, mSp(m, 46.0), mSp(m, 96.0))
+    let speedY = cy - ringR * 0.08
+    let glowCol = fx.redlineGlow > 0.28 ? pal.crimson : pal.primary
+    let gradTop = pal.pearl
+    let gradMid = fx.redlineGlow > 0.35 ? lightenColor(pal.gold, 0.30) : lightenColor(pal.tertiary, 0.48)
+    let gradBot = fx.redlineGlow > 0.35 ? pal.crimson : pal.secondary
+
+    canvas.drawGradientText(
+        text: spdStr,
+        x: cx,
+        y: speedY,
+        size: heroSize,
+        colors: [gradTop, gradMid, gradBot],
+        glowColor: withAlpha(glowCol, 0.56 + 0.24 * fx.warpSurge),
+        skew: 0.08,
+        align: DashTextAlign.center,
+        kern: -1.6
+    )
+
+    canvas.drawText(
+        text: "km/h",
+        x: cx,
+        y: speedY + heroSize * 0.55,
+        size: dClamp(ringR * 0.135, mSp(m, 12.0), mSp(m, 15.5)),
+        weight: DashFontWeight.heavy,
+        color: pal.secondary,
+        align: DashTextAlign.center,
+        skew: 0.06,
+        kern: 1.2
+    )
+
+    let portalY = cy + ringR * 0.60
+
+    if pm > 0.02 {
+        let wVal = s.vehiclePowerWatts ?? fx.lastValidPowerWatts
+        let wInt = roundInt(wVal)
+        let wText = "\(wInt)"
+        let pCol = fx.loadRegenFrac > 0.04 ? pal.mint : (fx.loadOutFrac > 0.78 ? lightenColor(pal.crimson, 0.22) : pal.gold)
+        let pSz = dClamp(ringR * 0.23, mSp(m, 18.0), mSp(m, 27.0))
+        let uSz = dClamp(pSz * 0.52, mSp(m, 11.0), mSp(m, 14.5))
+        let valW = toDouble(strLen(wText)) * pSz * 0.56
+        let gapW = mPx(m, 4.5)
+        let anchorX = cx - (valW + gapW + uSz * 0.90) * 0.5 + valW
+
+        canvas.drawText(text: wText, x: anchorX, y: portalY, size: pSz, weight: DashFontWeight.heavy, color: withAlpha(pCol, pm), align: DashTextAlign.right, monoDigits: true, skew: 0.06)
+        canvas.drawText(text: "W", x: anchorX + gapW, y: portalY + pSz * 0.12, size: uSz, weight: DashFontWeight.heavy, color: withAlpha(pal.mist, pm), align: DashTextAlign.left)
+    }
+
+    if gm > 0.02 {
+        let g = s.longitudinalG
+        let gText = dAbs(g) < 0.03 ? "0.00" : fmtSigned2(g)
+        let gCol = g < -0.04 ? lightenColor(pal.crimson, 0.22) : pal.pearl
+        let pSz = dClamp(ringR * 0.23, mSp(m, 18.0), mSp(m, 27.0))
+        let uSz = dClamp(pSz * 0.52, mSp(m, 11.0), mSp(m, 14.5))
+        let valW = toDouble(strLen(gText)) * pSz * 0.55
+        let gapW = mPx(m, 4.5)
+        let anchorX = cx - (valW + gapW + uSz * 0.78) * 0.5 + valW
+
+        canvas.drawText(text: gText, x: anchorX, y: portalY, size: pSz, weight: DashFontWeight.heavy, color: withAlpha(gCol, gm), align: DashTextAlign.right, monoDigits: true, skew: 0.06)
+        canvas.drawText(text: "G", x: anchorX + gapW, y: portalY + pSz * 0.12, size: uSz, weight: DashFontWeight.heavy, color: withAlpha(pal.tertiary, gm), align: DashTextAlign.left)
+    }
+
+    // dsh-theme-rheostat 3-Gear Sliding Rheostat Bar (0-25 | 25-50 | 50+ MAX)
+    let rheoW = dClamp(ringR * 1.68, mWx(m, 140.0), box.width * 0.90)
+    let rheoX0 = cx - rheoW * 0.5
+    let barH = mHy(m, 7.2)
+    let barY = box.maxY - barH - mHy(m, 4.0)
+    let segGap = mWx(m, 4.0)
+    let segW = (rheoW - segGap * 2.0) / 3.0
+    let activeT = fx.rheoActiveTier
+    let cZone1 = rgba(168.0, 98.0, 255.0)
+    let cZone2 = rgba(98.0, 214.0, 255.0)
+    let cZone3 = rgba(255.0, 214.0, 102.0)
+
+    for z in 0..<3 {
+        let zx = rheoX0 + toDouble(z) * (segW + segGap)
+        let zCol = z == 0 ? cZone1 : (z == 1 ? cZone2 : cZone3)
+        let isLit = (z + 1) <= activeT
+        let isCur = (z + 1) == activeT
+        let skew = mPx(m, 2.2)
+        if isCur {
+            canvas.drawRadialGlow(cx: zx + segW * 0.5, cy: barY + barH * 0.5, radius: segW * 0.58, innerColor: withAlpha(zCol, 0.34 + 0.14 * pulse), outerColor: withAlpha(zCol, 0.0))
+        }
+        let segP = DashPath()
+        segP.moveTo(zx + skew, barY)
+        segP.lineTo(zx + segW + skew, barY)
+        segP.lineTo(zx + segW, barY + barH)
+        segP.lineTo(zx, barY + barH)
+        segP.close()
+        canvas.fillPath(path: segP, color: isCur ? lightenColor(zCol, 0.18) : withAlpha(zCol, isLit ? 0.54 : 0.16))
+        // Precision rheostat coil windings
+        for tk in 1..<4 {
+            let tx = zx + segW * (toDouble(tk) / 4.0)
+            canvas.drawLine(x1: tx, y1: barY + 1.0, x2: tx, y2: barY + barH - 1.0, color: withAlpha(pal.bgDeep, 0.36), width: 1.0, cap: DashLineCap.butt)
+        }
+    }
+
+    let wiperX = rheoX0 + dClamp(fx.rheoSliderPos, 0.0, 1.0) * rheoW
+    let wiperY = barY + barH * 0.5
+    let wiperCol = activeT == 3 ? cZone3 : (activeT == 2 ? cZone2 : cZone1)
+    canvas.drawRadialGlow(cx: wiperX, cy: wiperY, radius: barH * 2.4, innerColor: withAlpha(wiperCol, 0.88), outerColor: withAlpha(wiperCol, 0.0))
+    hmDrawDiamond(canvas, wiperX, wiperY, mPx(m, 5.2), mPx(m, 6.4), pal.pearl)
+}
+
+private func hmDrawCharacterStage(
+    canvas: DashCanvas,
+    box: DashRect,
+    navDockedLeft: Bool,
+    ctx: DashThemeContext,
+    pal: HajimiaoPalette,
+    breath: Double
+) {
+    let m = ctx.metrics
+    let fx = ctx.fx
+
+    // Wide wing-safe clip inside outer clipOutKeepouts() so unfurling Awakening Wings spread freely!
+    let stageClip = DashRect(x: 0.0, y: 0.0, width: ctx.screen.width, height: box.maxY)
+    canvas.save()
+    canvas.clipRect(rect: stageClip)
+
+    let fitScale = dMin((box.width * 1.04) / 480.0, (box.height * 0.97) / 680.0)
+    let drawW = 480.0 * fitScale
+    let drawH = 680.0 * fitScale
+    let drawCx = box.midX
+    let drawTopY = box.maxY - drawH + mHy(m, 2.0)
+    let sashTopY = dMax(box.minY, drawTopY - mHy(m, 18.0))
+    let sashH = dMax(40.0, box.maxY - sashTopY)
+
+    // 1. Slanted 2.5D Anime Key-Visual Sash + Sacred Character Halo!
+    let slant = box.width * 0.13 * (navDockedLeft ? 1.0 : -1.0)
+    let banX0 = box.midX - box.width * 0.28
+    let banX1 = box.midX + box.width * 0.28
+    let banner = DashPath()
+    banner.moveTo(banX0 + slant, sashTopY)
+    banner.lineTo(banX1 + slant, sashTopY)
+    banner.lineTo(banX1 - slant, box.maxY)
+    banner.lineTo(banX0 - slant, box.maxY)
+    banner.close()
+
+    canvas.save()
+    canvas.clipPath(path: banner, evenOdd: false)
+    canvas.fillLinearGradient(
+        rect: DashRect(x: box.x, y: sashTopY, width: box.width, height: sashH),
+        x1: box.midX, y1: sashTopY, x2: box.midX, y2: box.maxY,
+        colors: [withAlpha(pal.primary, 0.44), withAlpha(pal.secondary, 0.24), withAlpha(pal.primary, 0.0)],
+        locations: [0.0, 0.58, 1.0]
+    )
+    canvas.restore()
+
+    let tapeX = navDockedLeft ? (banX0 - mWx(m, 6.0)) : (banX1 + mWx(m, 6.0))
+    let tapeW = mWx(m, 4.0)
+    let tape = DashPath()
+    tape.moveTo(tapeX + slant, sashTopY + mHy(m, 6.0))
+    tape.lineTo(tapeX + tapeW + slant, sashTopY + mHy(m, 6.0))
+    tape.lineTo(tapeX + tapeW - slant, box.maxY)
+    tape.lineTo(tapeX - slant, box.maxY)
+    tape.close()
+    canvas.fillPath(path: tape, color: withAlpha(pal.pearl, 0.68))
+
+    let w1 = fx.rheoW1
+    let w2 = fx.rheoW2
+    let w3 = fx.rheoW3
+    let sacredBoost = w2 * 0.45 + w3
+    let haloCx = box.midX
+    let haloCy = drawTopY + drawH * (0.32 - 0.04 * w3)
+    let haloR = dMin(box.width * 0.44, drawH * 0.28) * (1.0 + 0.16 * sacredBoost)
+    let haloCol = mixColor(pal.secondary, pal.gold, w3 * 0.75)
+    var maxLocalGlowR = haloR * (1.35 + 0.15 * sacredBoost)
+    if navDockedLeft {
+        if let fk = ctx.screen.floatingKeepout {
+            if fk.minX > haloCx {
+                maxLocalGlowR = dMin(maxLocalGlowR, fk.minX - haloCx)
+            }
+        }
+    }
+    canvas.drawRadialGlow(
+        cx: haloCx, cy: haloCy, radius: dMax(mPx(m, 36.0), maxLocalGlowR),
+        innerColor: withAlpha(haloCol, 0.28 + 0.16 * sacredBoost + 0.06 * breath),
+        outerColor: withAlpha(haloCol, 0.0)
+    )
+
+    // Rotating Sacred Astrolabe behind Hajimiao (expands into 12-spoke Golden Starlight Crown in Tier 3!)
+    let rotH = dRem(ctx.now * 0.32, DASH_PI * 2.0)
+    canvas.drawArc(cx: haloCx, cy: haloCy, radius: haloR, startDeg: 0.0, endDeg: 360.0, color: withAlpha(haloCol, 0.34 + 0.28 * sacredBoost), lineWidth: mLine(m, 1.6 + 0.6 * w3), cap: DashLineCap.butt)
+    canvas.drawArc(cx: haloCx, cy: haloCy, radius: haloR * 0.82, startDeg: 0.0, endDeg: 360.0, color: withAlpha(pal.tertiary, 0.24 + 0.20 * sacredBoost), lineWidth: mLine(m, 1.4), cap: DashLineCap.butt)
+    for k in 0..<8 {
+        let ang = rotH + toDouble(k) * (DASH_PI * 0.25)
+        let hx = haloCx + dCos(ang) * haloR
+        let hy = haloCy + dSin(ang) * haloR
+        hmDrawDiamond(canvas, hx, hy, mPx(m, 3.2 + 1.4 * w3), mPx(m, 3.2 + 1.4 * w3), withAlpha(k % 2 == 0 ? pal.gold : haloCol, 0.78))
+    }
+    if sacredBoost > 0.05 {
+        let outerR = haloR * 1.16
+        canvas.drawArc(cx: haloCx, cy: haloCy, radius: outerR, startDeg: 0.0, endDeg: 360.0, color: withAlpha(pal.gold, 0.42 * sacredBoost), lineWidth: mLine(m, 1.5), cap: DashLineCap.butt)
+        for sIdx in 0..<12 {
+            let sAng = -rotH * 0.75 + toDouble(sIdx) * (DASH_PI / 6.0)
+            let r0 = outerR * 0.93
+            let r1 = outerR * (sIdx % 3 == 0 ? 1.12 : 1.04)
+            canvas.drawLine(
+                x1: haloCx + dCos(sAng) * r0, y1: haloCy + dSin(sAng) * r0,
+                x2: haloCx + dCos(sAng) * r1, y2: haloCy + dSin(sAng) * r1,
+                color: withAlpha(pal.gold, 0.55 * sacredBoost), width: mLine(m, 1.5), cap: DashLineCap.round
+            )
+        }
+    }
+
+    // 2. 3-Tier Smooth Cross-Faded Multi-Bone Live2D Character Forms
+    if w1 > 0.008 {
+        let a1 = dClamp(w1 * (1.36 - 0.36 * w1), 0.0, 1.0)
+        hmDrawLive2DRig(canvas: canvas, drawCx: drawCx, drawTopY: drawTopY, drawW: drawW, drawH: drawH, alpha: a1, ctx: ctx, pal: pal)
+    }
+
+    if w2 > 0.008 {
+        let a2 = dClamp(w2 * (1.36 - 0.36 * w2), 0.0, 1.0)
+        hmDrawT2Live2DRig(canvas: canvas, drawCx: drawCx, drawTopY: drawTopY, drawW: drawW, drawH: drawH, alpha: a2, ctx: ctx, pal: pal)
+    }
+
+    if w3 > 0.008 {
+        let a3 = dClamp(w3 * (1.36 - 0.36 * w3), 0.0, 1.0)
+        hmDrawT3Live2DRig(canvas: canvas, drawCx: drawCx, drawTopY: drawTopY + mHy(m, 6.0), drawW: drawW * 1.03, drawH: drawH * 1.03, alpha: a3, ctx: ctx, pal: pal)
+    }
+
+    // Ascension Metamorphosis Shimmer Flash during Tier Cross-Fade!
+    let transFlash = dMin(1.0, 3.8 * dMax(w1 * w2, dMax(w2 * w3, w1 * w3)))
+    if transFlash > 0.02 {
+        canvas.drawRadialGlow(
+            cx: box.midX, cy: drawTopY + drawH * 0.42, radius: drawW * 0.62,
+            innerColor: withAlpha(pal.gold, 0.28 * transFlash),
+            outerColor: withAlpha(pal.primary, 0.0)
+        )
+    }
+
+    // Subtle bottom seam blend into dock (zero heavy shadow band across legs/gown!)
+    let fadeH = box.height * 0.04
+    let fadePad = mWx(m, 10.0)
+    canvas.fillLinearGradient(
+        rect: DashRect(x: box.x - fadePad, y: box.maxY - fadeH, width: box.width + fadePad * 2.0, height: fadeH),
+        x1: box.midX, y1: box.maxY - fadeH, x2: box.midX, y2: box.maxY,
+        colors: [withAlpha(pal.bgDeep, 0.0), withAlpha(pal.bgDeep, 0.22)],
+        locations: [0.0, 1.0]
+    )
+
+    canvas.restore()
+}
+
+private func hmDrawUnderOverlayTelemetry(
+    canvas: DashCanvas,
+    rect: DashRect,
+    alpha: Double,
+    ctx: DashThemeContext,
+    pal: HajimiaoPalette
+) {
+    let m = ctx.metrics
+    let s = ctx.s
+    let a = dClamp(alpha, 0.0, 1.0)
+    canvas.drawLine(x1: rect.minX, y1: rect.minY, x2: rect.maxX, y2: rect.minY, color: withAlpha(pal.primary, 0.36 * a), width: mLine(m, 1.5), cap: DashLineCap.round)
+
+    let deg = iMax(0, roundInt(s.headingDegrees)) % 360
+    canvas.drawText(text: "航向方位", x: rect.minX, y: rect.minY + rect.height * 0.28, size: mSp(m, 11.8), weight: DashFontWeight.bold, color: withAlpha(pal.mist, a), align: DashTextAlign.left)
+    canvas.drawText(text: "\(s.compassLabel) \(fmtDeg3(toDouble(deg)))°", x: rect.maxX, y: rect.minY + rect.height * 0.28, size: mSp(m, 15.5), weight: DashFontWeight.heavy, color: withAlpha(pal.pearl, a), align: DashTextAlign.right, monoDigits: true)
+
+    canvas.drawText(text: "本次均速", x: rect.minX, y: rect.minY + rect.height * 0.72, size: mSp(m, 11.8), weight: DashFontWeight.bold, color: withAlpha(pal.mist, a), align: DashTextAlign.left)
+    canvas.drawText(text: "\(fmt1(dMax(0.0, s.avgSpeedKmh))) km/h", x: rect.maxX, y: rect.minY + rect.height * 0.72, size: mSp(m, 15.5), weight: DashFontWeight.heavy, color: withAlpha(pal.tertiary, a), align: DashTextAlign.right, monoDigits: true)
+}
+
+private func hmDrawSideSparklinePod(
+    canvas: DashCanvas,
+    stageBotY: Double,
+    stage: ResponsiveStage,
+    ctx: DashThemeContext,
+    pal: HajimiaoPalette
+) {
+    let sp = ctx.screen
+    let m = ctx.metrics
+    let s = ctx.s
+    let fx = ctx.fx
+    let bat = ctx.battery
+
+    if let fk = sp.floatingKeepout {
+        if sp.floatingAnchor == KeepoutAnchor.topRight || sp.floatingAnchor == KeepoutAnchor.topLeft {
+            let podTop = fk.maxY + mHy(m, 10.0)
+            let podH = stageBotY - podTop
+            if podH >= mHy(m, 72.0) {
+                var podX0 = fk.minX + mWx(m, 6.0)
+                var podX1 = stage.workRect.maxX - mWx(m, 16.0)
+                if sp.floatingAnchor == KeepoutAnchor.topLeft {
+                    podX0 = stage.workRect.minX + mWx(m, 16.0)
+                    podX1 = fk.maxX - mWx(m, 6.0)
+                }
+                let podW = podX1 - podX0
+                if podW >= mWx(m, 120.0) {
+                    let podRect = DashRect(x: podX0, y: podTop, width: podW, height: podH)
+                    hmDrawSparklinePodContents(canvas: canvas, podRect: podRect, ctx: ctx, pal: pal, bat: bat, fx: fx, s: s)
+                }
+            }
+        }
+    }
+}
+
+private func hmDrawSparklinePodContents(
+    canvas: DashCanvas,
+    podRect: DashRect,
+    ctx: DashThemeContext,
+    pal: HajimiaoPalette,
+    bat: BatteryPresentation,
+    fx: ReactiveThemeState,
+    s: TelemetrySnapshot
+) {
+    let m = ctx.metrics
+
+    canvas.fillLinearGradient(
+        rect: DashRect(x: podRect.minX, y: podRect.minY, width: podRect.width, height: mLine(m, 1.8)),
+        x1: podRect.minX, y1: podRect.minY, x2: podRect.maxX, y2: podRect.minY,
+        colors: [pal.primary, pal.secondary, withAlpha(pal.tertiary, 0.25)],
+        locations: [0.0, 0.55, 1.0]
+    )
+
+    let row1Y = podRect.minY + podRect.height * 0.21
+    var leftTag = "均速"
+    var leftVal = "\(fmt1(dMax(0.0, s.avgSpeedKmh)))"
+    var leftCol = pal.mint
+    var hasBatCells = false
+
+    if bat.hasData {
+        leftTag = bat.tag
+        if let pct = bat.percent {
+            leftVal = bat.percentText
+            leftCol = pct <= 20 ? pal.crimson : (pct <= 40 ? pal.gold : pal.mint)
+            hasBatCells = true
+        } else {
+            if let vt = bat.voltageText {
+                leftVal = vt
+                leftCol = pal.tertiary
+            }
+        }
+    }
+
+    canvas.drawText(text: leftTag, x: podRect.minX, y: row1Y - podRect.height * 0.08, size: mSp(m, 11.0), weight: DashFontWeight.bold, color: pal.mist, align: DashTextAlign.left)
+    canvas.drawText(text: leftVal, x: podRect.minX, y: row1Y + podRect.height * 0.10, size: mSp(m, 20.5), weight: DashFontWeight.heavy, color: leftCol, align: DashTextAlign.left, monoDigits: true)
+
+    var rightTag = "量程"
+    var rightVal = "\(roundInt(dMax(25.0, s.maxScaleKmh))) km/h"
+    var rightCol = pal.pearl
+    if let vt = bat.voltageText {
+        rightTag = "电压"
+        rightVal = vt
+        rightCol = pal.tertiary
+    } else if bat.hasData {
+        rightTag = "均速"
+        rightVal = "\(fmt1(dMax(0.0, s.avgSpeedKmh))) km/h"
+        rightCol = pal.tertiary
+    }
+    canvas.drawText(text: rightTag, x: podRect.maxX, y: row1Y - podRect.height * 0.08, size: mSp(m, 11.0), weight: DashFontWeight.bold, color: pal.mist, align: DashTextAlign.right)
+    canvas.drawText(text: rightVal, x: podRect.maxX, y: row1Y + podRect.height * 0.10, size: mSp(m, 17.5), weight: DashFontWeight.heavy, color: rightCol, align: DashTextAlign.right, monoDigits: true)
+
+    let cellY = podRect.minY + podRect.height * 0.45
+    let cells = 12
+    let cGap = mWx(m, 2.4)
+    let cW = dMax(2.5, (podRect.width - cGap * toDouble(cells - 1)) / toDouble(cells))
+    let cH = mHy(m, 5.5)
+    let cSkew = mPx(m, 2.0)
+    let litCells = hasBatCells ? (fx.batFrac > 0.01 ? iMin(cells, iMax(1, roundInt(fx.batFrac * toDouble(cells)))) : 0) : roundInt(fx.speedFrac * toDouble(cells))
+    let activeBarCol = hasBatCells ? leftCol : pal.secondary
+    for ci in 0..<cells {
+        let cx0 = podRect.minX + toDouble(ci) * (cW + cGap)
+        let cx1 = cx0 + cW
+        let p = DashPath()
+        p.moveTo(cx0 + cSkew, cellY - cH * 0.5)
+        p.lineTo(cx1 + cSkew, cellY - cH * 0.5)
+        p.lineTo(cx1, cellY + cH * 0.5)
+        p.lineTo(cx0, cellY + cH * 0.5)
+        p.close()
+        canvas.fillPath(path: p, color: ci < litCells ? activeBarCol : withAlpha(pal.mist, 0.14))
+    }
+
+    let chartTop = podRect.minY + podRect.height * 0.56
+    let chartBot = podRect.maxY - mHy(m, 4.0)
+    let chartH = dMax(14.0, chartBot - chartTop)
+    let hist = s.speedHistory
+    let n = hist.count
+    let maxS = dMax(25.0, s.maxScaleKmh)
+
+    canvas.drawLine(x1: podRect.minX, y1: chartBot, x2: podRect.maxX, y2: chartBot, color: withAlpha(pal.mist, 0.20), width: mLine(m, 1.4), cap: DashLineCap.round)
+
+    if n >= 2 {
+        let avgY = chartBot - dClamp(s.avgSpeedKmh / maxS, 0.0, 1.0) * chartH
+        let guide = DashPath()
+        guide.moveTo(podRect.minX, avgY)
+        guide.lineTo(podRect.maxX, avgY)
+        canvas.strokePath(path: guide, color: withAlpha(pal.tertiary, 0.26), lineWidth: mLine(m, 1.4), cap: DashLineCap.butt, join: DashLineJoin.miter, dash: [4.0, 4.0])
+
+        let spark = DashPath()
+        let area = DashPath()
+        var lastX = podRect.minX
+        var lastY = chartBot
+        for idx in 0..<n {
+            let u = toDouble(idx) / toDouble(n - 1)
+            let px = podRect.minX + podRect.width * u
+            let py = chartBot - dClamp(hist[idx] / maxS, 0.0, 1.0) * chartH
+            if idx == 0 {
+                spark.moveTo(px, py)
+                area.moveTo(px, chartBot)
+                area.lineTo(px, py)
+            } else {
+                spark.lineTo(px, py)
+                area.lineTo(px, py)
+            }
+            lastX = px
+            lastY = py
+        }
+        area.lineTo(lastX, chartBot)
+        area.close()
+
+        canvas.save()
+        canvas.clipPath(path: area, evenOdd: false)
+        canvas.fillLinearGradient(
+            rect: DashRect(x: podRect.minX, y: chartTop, width: podRect.width, height: chartH + 2.0),
+            x1: podRect.midX, y1: chartTop, x2: podRect.midX, y2: chartBot,
+            colors: [withAlpha(pal.primary, 0.36), withAlpha(pal.primary, 0.0)],
+            locations: [0.0, 1.0]
+        )
+        canvas.restore()
+
+        canvas.strokePath(path: spark, color: pal.secondary, lineWidth: mLine(m, 2.2), cap: DashLineCap.round, join: DashLineJoin.round, dash: nil)
+        canvas.drawRadialGlow(cx: lastX, cy: lastY, radius: mPx(m, 8.0), innerColor: withAlpha(pal.gold, 0.85), outerColor: withAlpha(pal.gold, 0.0))
+        canvas.fillCircle(cx: lastX, cy: lastY, radius: mPx(m, 2.8), color: pal.pearl)
+    }
+}
+
+private func hmDrawBottomDock(
+    canvas: DashCanvas,
+    rect: DashRect,
+    ctx: DashThemeContext,
+    pal: HajimiaoPalette,
+    themePal: DashThemePalette
+) {
+    let m = ctx.metrics
+    let s = ctx.s
+    let bat = ctx.battery
+    let hasTPMS = hasPriorityTirePressure(ctx)
+
+    canvas.fillLinearGradient(
+        rect: DashRect(x: rect.minX, y: rect.minY, width: rect.width, height: mLine(m, 1.8)),
+        x1: rect.minX, y1: rect.minY, x2: rect.maxX, y2: rect.minY,
+        colors: [pal.primary, pal.secondary, pal.gold, withAlpha(pal.primary, 0.45)],
+        locations: [0.0, 0.38, 0.72, 1.0]
+    )
+
+    let innerTop = rect.minY + mHy(m, 4.0)
+    let innerH = dMax(24.0, rect.maxY - innerTop)
+    let midY = innerTop + innerH * 0.52
+
+    let leftW = dMin(rect.width * 0.35, dMax(mWx(m, 232.0), rect.width * 0.32))
+    if hasTPMS {
+        let tpRect = DashRect(x: rect.minX, y: innerTop, width: leftW, height: innerH)
+        drawTirePressureWidget(canvas: canvas, rect: tpRect, ctx: ctx, pal: themePal, showFrame: false)
+    } else {
+        canvas.drawText(text: "本次均速", x: rect.minX, y: midY, size: mSp(m, 12.5), weight: DashFontWeight.bold, color: pal.mist, align: DashTextAlign.left)
+        canvas.drawText(text: "\(fmt1(dMax(0.0, s.avgSpeedKmh))) km/h", x: rect.minX + leftW - mWx(m, 8.0), y: midY, size: mSp(m, 19.0), weight: DashFontWeight.heavy, color: pal.tertiary, align: DashTextAlign.right, monoDigits: true)
+    }
+
+    let remX0 = rect.minX + leftW + mWx(m, 10.0)
+    let remW = dMax(100.0, rect.maxX - remX0)
+    let colW = remW / 3.0
+
+    for dIdx in 0..<3 {
+        let sx = (dIdx == 0) ? (remX0 - mWx(m, 5.0)) : (remX0 + colW * toDouble(dIdx))
+        canvas.drawLine(
+            x1: sx + mWx(m, 4.0), y1: innerTop + innerH * 0.18,
+            x2: sx - mWx(m, 4.0), y2: innerTop + innerH * 0.84,
+            color: withAlpha(pal.primary, 0.38), width: mLine(m, 1.5), cap: DashLineCap.round
+        )
+    }
+
+    let c1Cx = remX0 + colW * 0.5
+    canvas.drawText(text: "里程", x: c1Cx, y: innerTop + innerH * 0.24, size: mSp(m, 11.2), weight: DashFontWeight.bold, color: pal.mist, align: DashTextAlign.center)
+    canvas.drawText(text: "\(fmt1(dMax(0.0, s.displayedTripDistanceKm))) km", x: c1Cx, y: innerTop + innerH * 0.72, size: mSp(m, 19.0), weight: DashFontWeight.heavy, color: pal.pearl, align: DashTextAlign.center, monoDigits: true)
+
+    let c2Cx = remX0 + colW * 1.5
+    let sidePodHidden = (ctx.screen.floatingKeepout == nil)
+    if sidePodHidden && bat.hasData {
+        let bVal = bat.percent != nil ? bat.percentText : (bat.voltageText ?? "--")
+        let bCol = (bat.percent ?? 80) <= 20 ? pal.crimson : pal.mint
+        canvas.drawText(text: bat.tag, x: c2Cx, y: innerTop + innerH * 0.24, size: mSp(m, 11.2), weight: DashFontWeight.bold, color: pal.mist, align: DashTextAlign.center)
+        canvas.drawText(text: bVal, x: c2Cx, y: innerTop + innerH * 0.72, size: mSp(m, 19.5), weight: DashFontWeight.heavy, color: bCol, align: DashTextAlign.center, monoDigits: true)
+    } else {
+        canvas.drawText(text: "极速", x: c2Cx, y: innerTop + innerH * 0.24, size: mSp(m, 11.2), weight: DashFontWeight.bold, color: pal.mist, align: DashTextAlign.center)
+        canvas.drawText(text: "\(fmt1(dMax(0.0, s.maxSpeedKmh))) km/h", x: c2Cx, y: innerTop + innerH * 0.72, size: mSp(m, 19.0), weight: DashFontWeight.heavy, color: pal.gold, align: DashTextAlign.center, monoDigits: true)
+    }
+
+    let c3Cx = remX0 + colW * 2.5
+    var c3Lbl = "航向"
+    var c3Val = "\(s.compassLabel) \(fmtDeg3(s.headingDegrees))°"
+    var c3Col = pal.secondary
+    if sidePodHidden {
+        if let vt = bat.voltageText {
+            c3Lbl = "电压"
+            c3Val = vt
+            c3Col = pal.tertiary
+        } else {
+            if let rng = s.vehicleRangeKm {
+                c3Lbl = "续航"
+                c3Val = "\(fmt1(dMax(0.0, rng))) km"
+                c3Col = pal.mint
+            }
+        }
+    } else {
+        if let rng = s.vehicleRangeKm {
+            c3Lbl = "续航"
+            c3Val = "\(fmt1(dMax(0.0, rng))) km"
+            c3Col = pal.mint
+        } else {
+            if let vt = bat.voltageText {
+                c3Lbl = bat.isEstimated ? "估算电压" : "电池电压"
+                c3Val = vt
+                c3Col = pal.tertiary
+            }
+        }
+    }
+    canvas.drawText(text: c3Lbl, x: c3Cx, y: innerTop + innerH * 0.24, size: mSp(m, 11.2), weight: DashFontWeight.bold, color: pal.mist, align: DashTextAlign.center)
+    canvas.drawText(text: c3Val, x: c3Cx, y: innerTop + innerH * 0.72, size: mSp(m, 19.0), weight: DashFontWeight.heavy, color: c3Col, align: DashTextAlign.center, monoDigits: true)
+}
+
+private func dashXDrawRideNOSArc(_ c: DashCanvas, _ s: TelemetrySnapshot,
+                                 _ cx: Double, _ cy: Double, _ radius: Double,
+                                 _ line: Double, _ color: DashColor) {
+    if !s.nitro.hasTank { return }
+    let charge = dClamp(s.nitro.levelPercent / 100.0, 0.0, 1.0)
+    c.drawArc(cx: cx, cy: cy, radius: radius, startDeg: 50.0, endDeg: 130.0,
+              color: withAlpha(color, 0.24), lineWidth: line, cap: DashLineCap.round)
+    if charge > 0.0 {
+        c.drawArc(cx: cx, cy: cy, radius: radius, startDeg: 50.0, endDeg: 50.0 + 80.0 * charge,
+                  color: color, lineWidth: line, cap: DashLineCap.round)
+    }
+    c.drawText(text: "NOS", x: cx, y: cy + radius + 3.0 * line, size: 4.0 * line,
+               weight: DashFontWeight.bold, color: withAlpha(color, 0.88), align: DashTextAlign.center)
 }

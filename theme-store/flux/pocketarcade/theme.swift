@@ -1,17 +1,17 @@
 // Copyright (c) 2026 cixiangtao
 // SPDX-License-Identifier: GPL-3.0-only
 // Licensed under the GNU General Public License v3.0 with additional terms under Section 7 (see NOTICE).
-// Modified for NinebotDashX on 2026-12-02.
-// Upstream source: https://github.com/zyfzsi/NinebotDash/blob/771f4c41aad1ae7668686652c7421bb48d45919b/Sources/NinebotDashCore/Themes/Community/PocketArcadeTheme.swift
+// Modified for NinebotDashX on 2026-12-11.
+// Upstream source: https://github.com/zyfzsi/NinebotDash/blob/e8b05309e01ca6d458b884eb2ce18e13ceb24b24/Sources/NinebotDashCore/Themes/Community/PocketArcadeTheme.swift
 
-
+import Foundation
 
 // @ninebot-theme
 // id: dashx_pocketarcade
 // swiftCase: pocketArcade
 // kotlinCase: POCKET_ARCADE
 // tier: community
-// order: 1060
+// order: 1070
 // name: 掌上街机
 // shortTag: 口袋骑手
 // subtitle: 街机时速 · 本次极速 · 24 小时时钟
@@ -21,6 +21,7 @@
 // appearance: dark
 // brands: all
 // screens: all
+// tags: pixel
 // entry: drawPocketArcadeTheme
 // reactive: true
 // navigation: true
@@ -448,47 +449,46 @@ private func pocketVehicleReadings(_ canvas: DashCanvas, _ bounds: DashRect, _ c
     let cell = dMin(box.width / 36.0, box.height / 27.0)
     let body = DashRect(x: box.x + box.width * 0.08, y: box.y + box.height * 0.36 - 3.0 * cell, width: 12.0 * cell, height: 6.0 * cell)
     let muted = pocketPalette.textMuted
-    canvas.fillRect(rect: body, color: muted)
-    canvas.fillRect(rect: DashRect(x: body.maxX, y: body.y + 2.0 * cell, width: cell, height: 2.0 * cell), color: muted)
-    canvas.fillRect(rect: body.insetBy(dx: cell, dy: cell), color: pocketRail)
-    let pct = ctx.battery.percent ?? 0
-    let color = pct <= 15 ? pocketPalette.accentDanger : pocketMint
-    for i in 0..<4 {
-        if pct > i * 25 {
-            canvas.fillRect(rect: DashRect(x: body.x + (1.5 + 2.5 * toDouble(i)) * cell, y: body.y + cell * 1.5,
-                                           width: cell * 1.75, height: cell * 3.0), color: color)
-        }
-    }
     let voltage = ctx.battery.voltageText
-    let percentBox = voltage == nil ? pocketBox(box, 0.35, 0.25, 0.60, 0.22) : pocketBox(box, 0.31, 0.25, 0.34, 0.22)
-    pocketLabel(canvas, ctx.battery.percentText, percentBox, muted)
+    if let pct = ctx.battery.percent {
+        canvas.fillRect(rect: body, color: muted)
+        canvas.fillRect(rect: DashRect(x: body.maxX, y: body.y + 2.0 * cell, width: cell, height: 2.0 * cell), color: muted)
+        canvas.fillRect(rect: body.insetBy(dx: cell, dy: cell), color: pocketRail)
+        let color = pct <= 15 ? pocketPalette.accentDanger : pocketMint
+        for i in 0..<4 {
+            if pct > i * 25 {
+                canvas.fillRect(rect: DashRect(x: body.x + (1.5 + 2.5 * toDouble(i)) * cell, y: body.y + cell * 1.5,
+                                               width: cell * 1.75, height: cell * 3.0), color: color)
+            }
+        }
+        let percentBox = voltage == nil ? pocketBox(box, 0.35, 0.25, 0.60, 0.22) : pocketBox(box, 0.31, 0.25, 0.34, 0.22)
+        pocketLabel(canvas, ctx.battery.percentText, percentBox, muted)
+    }
     if let volts = voltage {
-        canvas.drawText(text: volts, x: box.x + box.width * 0.83, y: box.y + box.height * 0.36,
+        let x = ctx.battery.percent == nil ? box.midX : box.x + box.width * 0.83
+        canvas.drawText(text: volts, x: x, y: box.y + box.height * 0.36,
                         size: dMin(box.height * 0.17, box.width * 0.10), weight: DashFontWeight.semibold,
                         color: muted, align: DashTextAlign.center, monoDigits: true)
     }
     let range = ctx.s.vehicleRangeKm ?? -1.0
-    let value = range >= 0.0 && range < 6553.5 ? "\(fmt0(range)) KM" : "-- KM"
-    canvas.drawText(text: "续航", x: body.midX, y: box.y + box.height * 0.74, size: box.height * 0.18,
-                    weight: DashFontWeight.semibold, color: muted, align: DashTextAlign.center)
-    pocketLabel(canvas, value, pocketBox(box, 0.34, 0.63, 0.62, 0.22), muted)
+    if range >= 0.0 && range < 6553.5 {
+        canvas.drawText(text: "续航", x: body.midX, y: box.y + box.height * 0.74, size: box.height * 0.18,
+                        weight: DashFontWeight.semibold, color: muted, align: DashTextAlign.center)
+        pocketLabel(canvas, "\(fmt0(range)) KM", pocketBox(box, 0.34, 0.63, 0.62, 0.22), muted)
+    }
 }
 
-func drawPocketArcadeTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: ReactiveThemeState, s: TelemetrySnapshot) {
-    let ctx = beginReactiveThemeFrame(themeKey: "dashx_pocketarcade", canvas: canvas, state: reactiveFX, powerFX: powerFX, s: s)
+public func drawPocketArcadeTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: ReactiveThemeState, s: TelemetrySnapshot) {
+    let ctx = beginReactiveThemeFrame(themeKey: "pocketarcade", canvas: canvas, state: reactiveFX, powerFX: powerFX, s: s)
     let stage = resolveResponsiveStage(ctx: ctx, policy: UpperLayoutPolicy.expandHeroWhenNoNav)
     let work = stage.workRect
     let footer = pocketBox(work, 0.0, 0.824, 1.0, 0.176)
     let rider = pocketSideSlot(work, footer, ctx.screen, stage.navDockedLeft)
     let readings = pocketSideSlot(work, footer, ctx.screen, !stage.navDockedLeft)
     canvas.fillRect(rect: DashRect(x: 0.0, y: 0.0, width: ctx.screen.width, height: ctx.screen.height), color: rgba(0.0, 0.0, 0.0))
-    if !canvas.hasCustomWallpaper {
-        pocketBackdrop(canvas, work, footer, dMax(3.0, toDouble(roundInt(mPx(ctx.metrics, 7.0)))))
-    }
-    // DASHX-ANDROID-WALLPAPER
+    pocketBackdrop(canvas, work, footer, dMax(3.0, toDouble(roundInt(mPx(ctx.metrics, 7.0)))))
     canvas.save()
     canvas.clipOutKeepouts()
-
 
     let screen = pocketArcadeCabinet(canvas, pocketBox(work, 1.0 / 3.0, 0.014, 1.0 / 3.0, 0.798))
     let speedAvailable = s.isSimulated || s.telemetrySource == TelemetrySource.demo || (s.telemetrySource == TelemetrySource.gpsIMU ? s.hasGPSFix : s.bleConnected)
@@ -509,14 +509,14 @@ func drawPocketArcadeTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX
         pocketArcadeRider(canvas, pocketBox(rider, 0.10, 0.08, 0.79, 0.83))
     }
     let nav = SlotPlacement(rect: pocketBox(rider, 0.035, 0.025, 0.93, 0.95), alpha: ctx.fx.navMix, scale: 1.0)
-    drawNavViewportWidget(canvas: canvas, slot: nav, slideOffsetX: 0.0, ctx: ctx, pal: pocketPalette)
+    drawNavViewportWidget(canvas: canvas, slot: nav, slideOffsetX: 0.0, ctx: ctx, pal: pocketPalette, frameStyle: NavFrameStyle.seamlessVignette)
     // A lower native window can leave a wide, shallow strip above it. Use that
     // strip horizontally so the trip digits retain their height.
     let shallow = readings.height < work.height * 0.18
     let badge = shallow ? pocketBox(readings, 0.04, 0.10, 0.42, 0.80) : pocketBox(readings, 0.06, 0.03, 0.88, 0.43)
     let trip = shallow ? pocketBox(readings, 0.49, 0.50, 0.47, 0.43) : pocketBox(readings, 0.09, 0.66, 0.82, 0.25)
     if hasPriorityTirePressure(ctx) {
-        drawTirePressureWidget(canvas: canvas, rect: badge, ctx: ctx, pal: pocketPalette)
+        drawTirePressureWidget(canvas: canvas, rect: badge, ctx: ctx, pal: pocketPalette, showFrame: false)
     } else {
         pocketArcadeFlag(canvas, badge)
     }
@@ -525,7 +525,7 @@ func drawPocketArcadeTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX
                     weight: DashFontWeight.semibold, color: pocketPalette.textSecondary, align: DashTextAlign.center)
     let tripHeight = dMin(trip.height, footer.height * 0.34)
     let tripDigits = DashRect(x: trip.x, y: trip.midY - tripHeight * 0.5, width: trip.width, height: tripHeight)
-    pocketLabel(canvas, "\(fmt1(s.tripDistanceKm)) KM", tripDigits, pocketCream)
+    pocketLabel(canvas, "\(fmt1(s.displayedTripDistanceKm)) KM", tripDigits, pocketCream)
 
     // The footer paint is edge-to-edge; its text follows the solver's usable width on
     // panels whose native floating window is docked in a lower corner.
@@ -535,10 +535,10 @@ func drawPocketArcadeTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX
     let peakText = peak > 0.0 || (hasSpeed && peak == 0.0) ? fmt1(peak) : "--"
     pocketFooterReading(canvas, pocketBox(safe, 0.0, 0.0, 0.32, 1.0), "极速 · km/h", peakText)
     pocketVehicleReadings(canvas, pocketBox(safe, 0.33, 0.0, 0.34, 1.0), ctx)
-    pocketFooterReading(canvas, pocketBox(safe, 0.68, 0.0, 0.32, 1.0), "骑行时长", s.formattedDuration)
+    pocketFooterReading(canvas, pocketBox(safe, 0.68, 0.0, 0.32, 1.0), "骑行时长", snapshotClockText(s))
     canvas.restore()
+    drawWeatherAlertBanner(canvas: canvas, s: s)
 }
-
 
 private func drawNOSTrack(canvas: DashCanvas, ctx: DashThemeContext, x1: Double, y1: Double,
                           x2: Double, y2: Double, labelX: Double, labelY: Double,

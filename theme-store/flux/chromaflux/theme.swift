@@ -2,11 +2,10 @@
 // The shared NinebotDash Nitro overlay is by Fancy (zyfzsi).
 // SPDX-License-Identifier: GPL-3.0-only
 // Licensed under the GNU General Public License v3.0 with additional terms under Section 7 (see NOTICE).
+// Modified for NinebotDashX on 2026-12-11.
+// Upstream source: https://github.com/zyfzsi/NinebotDash/blob/e8b05309e01ca6d458b884eb2ce18e13ceb24b24/Sources/NinebotDashCore/Themes/Community/ChromaFluxTheme.swift
 
-// Modified for NinebotDashX on 2026-12-06.
-// Upstream source: https://github.com/zyfzsi/NinebotDash/blob/b0044cc011259a944f7d490f93c77542aedfb5b4/Sources/NinebotDashCore/Themes/Community/ChromaFluxTheme.swift
-
-
+import Foundation
 
 // @ninebot-theme
 // id: dashx_chromaflux
@@ -38,8 +37,8 @@ private struct ChromaPair {
 
 private func chromaSpectrumColor(_ speed: Double, _ limit: Double) -> DashColor {
     let sp = dClamp(speed, 0.0, limit)
-    let first = 25.0
-    let middle = (25.0 + limit) * 0.5
+    let first = limit < 40.0 ? limit * 0.42 : 25.0
+    let middle = (first + limit) * 0.5
     let span12 = dMax(1.0, middle - first)
     let span23 = dMax(1.0, limit - middle)
 
@@ -345,7 +344,6 @@ private func drawChromaPowerIcon(canvas: DashCanvas, x: Double, y: Double, r: Do
     }
 }
 
-// Weather icon adaptation: NinebotDash v1.6.8 (2de45ec), same upstream author and license.
 private func drawChromaWeatherIcon(
     canvas: DashCanvas,
     cx: Double,
@@ -521,13 +519,12 @@ private struct ChromaLayout {
     let clock: DashRect
     let tires: DashRect
     let trip: DashRect
-    let weatherAlert: DashRect
     let weather: DashRect
     let battery: DashRect
     let deckY: Double
 }
 
-private func chromaLayout(_ ctx: DashThemeContext, _ stage: ResponsiveStage, _ alertAlpha: Double) -> ChromaLayout {
+private func chromaLayout(_ ctx: DashThemeContext, _ stage: ResponsiveStage) -> ChromaLayout {
     let screen = ctx.screen
     let scale = dMin(screen.width / 480.0, screen.height / 272.0)
     let full = DashRect(x: 0.0, y: 0.0, width: screen.width / scale, height: screen.height / scale)
@@ -558,15 +555,11 @@ private func chromaLayout(_ ctx: DashThemeContext, _ stage: ResponsiveStage, _ a
     let tireW = dMin(sideWidth - 15.0, 95.0)
     let tires = DashRect(x: clock.midX - tireW * 0.5, y: tireY, width: tireW, height: 28.0)
 
-    let alertHeight = dClamp(screen.height * 0.096, 30.0, 52.0)
-    let alertGap = dMax(6.0, alertHeight * 0.18) / scale
-    let alertTop = work.minY + alertGap
-    let alertWidth = dMin(upper.width - 20.0 / scale, alertHeight * 11.0 / scale)
-    let showsAlert = alertAlpha > 0.01 && alertWidth >= alertHeight * 4.0 / scale
-    let alert = DashRect(x: upper.midX - alertWidth * 0.5, y: alertTop,
-                         width: alertWidth, height: showsAlert ? alertHeight / scale : 0.0)
-    let alertRoom = showsAlert ? alertGap + alert.height : 0.0
-    let bladeY = work.minY + alertRoom + 20.0
+    var bladeY = work.minY + 20.0
+    if weatherAlertBannerAlpha(s: ctx.s) > 0.0 {
+        let bannerH = dClamp(screen.height * 0.096, 30.0, 52.0)
+        bladeY = work.minY + (dMax(6.0, bannerH * 0.18) + bannerH) / scale + 20.0
+    }
     var bodyLeft = upper.minX
     var bodyRight = upperCard ? upper.maxX : sideX - 4.0
     var navBottom = deckY - 25.0
@@ -614,7 +607,7 @@ private func chromaLayout(_ ctx: DashThemeContext, _ stage: ResponsiveStage, _ a
     }
     // All theme strokes use local coordinates inside canvas.scale; apply the physical pixel floor once.
     return ChromaLayout(scale: scale, minLine: mLine(ctx.metrics, 0.0) / scale, full: full, hero: hero, blade: blade, nav: nav,
-                        clock: clock, tires: tires, trip: trip, weatherAlert: alert, weather: weather, battery: battery, deckY: deckY)
+                        clock: clock, tires: tires, trip: trip, weather: weather, battery: battery, deckY: deckY)
 }
 
 private func drawChromaBlade(_ c: DashCanvas, _ box: DashRect, _ speed: Double, _ limit: Double, _ lead: DashColor, _ minLine: Double) {
@@ -740,7 +733,7 @@ private func drawChromaPowerArcs(_ c: DashCanvas, _ hero: DashRect, _ cy: Double
 
 private func drawChromaReadout(_ c: DashCanvas, _ hero: DashRect, _ ctx: DashThemeContext, _ pal: DashThemePalette,
                                _ field: ChromaPair, _ speed: Double, _ minLine: Double) {
-    let live = ctx.s.isSimulated || ctx.s.telemetrySource == TelemetrySource.vehicleBLE || ctx.s.hasGPSFix
+    let live = ctx.s.isSimulated || ctx.s.telemetrySource == TelemetrySource.demo || ctx.s.bleConnected || ctx.s.hasGPSFix
     let digits = live ? "\(roundInt(speed))" : "--"
     let count = toDouble(strLen(digits))
     let pt = dMin(113.0, dMin(hero.height * 0.66, hero.width * 0.65 / (count * 0.67 + 0.10)))
@@ -753,13 +746,12 @@ private func drawChromaReadout(_ c: DashCanvas, _ hero: DashRect, _ ctx: DashThe
                        glowColor: withAlpha(field.lead, 0.0), skew: 0.10, align: DashTextAlign.center, kern: 0.0, horizontal: false)
 
     let y = hero.minY + hero.height * 0.78
-    let power = splitPowerValue(ctx.s.vehiclePowerWatts ?? ctx.fx.lastValidPowerWatts)
-    let watts = power.value + power.unit
+    let watts = "\(roundInt(ctx.s.vehiclePowerWatts ?? ctx.fx.lastValidPowerWatts))W"
     let acceleration = "\(fmtSigned2(ctx.s.longitudinalG)) G"
     let mix = ctx.fx.powerMix
     // The proportional W is wider than a monospaced digit. Size the actual unit
     // separately so a short wattage or a long signed reading fits during a source change.
-    let wattWidth = (toDouble(strLen(power.value)) * 0.67 + (power.unit == "W%" ? 1.85 : 1.05)) * 17.0
+    let wattWidth = (toDouble(strLen(watts) - 1) * 0.67 + 1.05) * 17.0
     let gWidth = (toDouble(strLen(acceleration) - 2) * 0.67 + 1.12) * 16.0
     let valueWidth = dMax(gWidth, wattWidth)
     let fit = dMin(1.0, (hero.width - 8.0) / (90.0 + valueWidth))
@@ -803,63 +795,19 @@ private func drawChromaClock(_ c: DashCanvas, _ box: DashRect, _ ctx: DashThemeC
                              colors: [withAlpha(cyan, 0.0), withAlpha(cyan, 0.87), withAlpha(field.lead, 0.86), withAlpha(field.lead, 0.0)],
                              locations: [0.0, 0.24, 0.76, 1.0])
     }
-    c.drawText(text: ctx.s.formattedDuration, x: box.midX, y: box.midY, size: pt, weight: DashFontWeight.heavy,
+    c.drawText(text: snapshotClockText(ctx.s), x: box.midX, y: box.midY, size: pt, weight: DashFontWeight.heavy,
                color: rgba(255.0, 255.0, 255.0), align: DashTextAlign.center, monoDigits: true)
 }
 
-private func chromaWeatherAlertAlpha(_ snapshot: TelemetrySnapshot) -> Double {
-    let age = snapshot.weather.alertSinceSec > 0.0 ? snapshotClockSec(snapshot) - snapshot.weather.alertSinceSec : -1.0
-    if age < 0.0 || snapshot.weather.alertText.isEmpty {
-        return 0.0
-    }
-    let cycle = dRem(age, 600.0)
-    return dMin(dClamp(cycle / 0.35, 0.0, 1.0), dClamp((12.0 - cycle) / 0.60, 0.0, 1.0))
-}
-
-private func drawChromaWeatherDrop(_ c: DashCanvas, _ x: Double, _ y: Double, _ r: Double, _ color: DashColor) {
-    let path = DashPath()
-    path.moveTo(x, y - r * 2.1)
-    path.quadTo(x + r * 0.35, y - r * 0.9, x + r, y)
-    path.lineTo(x - r, y)
-    path.quadTo(x - r * 0.35, y - r * 0.9, x, y - r * 2.1)
-    path.close()
-    c.fillPath(path: path, color: color)
-    c.fillCircle(cx: x, cy: y, radius: r, color: color)
-}
-
-private func drawChromaWeatherAlert(_ c: DashCanvas, _ box: DashRect, _ snapshot: TelemetrySnapshot, _ alpha: Double) {
-    if box.height <= 0.0 {
-        return
-    }
-    let h = box.height
-    let accent = snapshot.weather.conditionText.contains("雨") ? rgba(255.0, 150.0, 40.0, alpha) : rgba(80.0, 170.0, 255.0, alpha)
-    c.fillRect(rect: box, color: rgba(8.0, 12.0, 22.0, 0.88 * alpha))
-    c.fillRect(rect: DashRect(x: box.x, y: box.y, width: h * 0.10, height: h), color: accent)
-    let dropRadius = h * 0.12
-    let iconX = box.x + h * 0.62
-    let iconY = box.y + h * 0.64
-    drawChromaWeatherDrop(c, iconX - dropRadius * 1.5, iconY - dropRadius * 0.6, dropRadius * 0.8, accent)
-    drawChromaWeatherDrop(c, iconX + dropRadius * 0.9, iconY, dropRadius, accent)
-
-    let text = snapshot.weather.alertText
-    let textX = box.x + h * 1.12
-    let textWidth = box.maxX - textX - h * 0.42
-    let textSize = dMin(h * 0.46, textWidth / dMax(1.0, toDouble(strLen(text))))
-    c.save()
-    c.clipRect(rect: box)
-    c.drawText(text: text, x: textX, y: box.midY, size: textSize, weight: DashFontWeight.bold,
-               color: rgba(255.0, 255.0, 255.0, alpha), align: DashTextAlign.left)
-    c.restore()
-}
-
 private func drawChromaWeather(_ c: DashCanvas, _ box: DashRect, _ ctx: DashThemeContext, _ color: DashColor, _ minLine: Double) {
-    let hasIcon = !ctx.s.weather.conditionText.isEmpty
-    var text = ""
-    if let temperature = ctx.s.weather.temperatureC {
-        text = "\(fmt0(temperature))°"
-    }
-    if (!hasIcon && text.isEmpty) || box.width <= 3.0 {
+    let reading = ctx.s.weather
+    if !reading.hasData {
         return
+    }
+    let hasIcon = !reading.conditionText.isEmpty
+    var text = ""
+    if let temp = reading.temperatureC {
+        text = "\(fmt0(temp))°"
     }
     let iconWidth = hasIcon ? 17.0 : 0.0
     let width = iconWidth + toDouble(strLen(text)) * 8.3
@@ -867,7 +815,7 @@ private func drawChromaWeather(_ c: DashCanvas, _ box: DashRect, _ ctx: DashThem
     let x = box.midX - width * fit * 0.5
     if hasIcon {
         drawChromaWeatherIcon(canvas: c, cx: x + 7.5 * fit, cy: box.midY, unit: 6.0 * fit,
-                              condition: ctx.s.weather.conditionText, phase: ctx.fx.ambientPhase, minLine: minLine)
+                              condition: reading.conditionText, phase: ctx.fx.ambientPhase, minLine: minLine)
     }
     if !text.isEmpty {
         c.drawText(text: text, x: x + iconWidth * fit, y: box.midY, size: 12.0 * fit, weight: DashFontWeight.heavy,
@@ -879,7 +827,7 @@ private func drawChromaFooter(_ c: DashCanvas, _ layout: ChromaLayout, _ ctx: Da
                               _ pal: DashThemePalette, _ field: ChromaPair, _ cyan: DashColor) {
     let deck = layout.trip
     let y = deck.midY + 1.0
-    let values = [fmt1(ctx.s.tripDistanceKm), fmt1(ctx.s.avgSpeedKmh), fmt1(ctx.s.maxSpeedKmh)]
+    let values = [fmt1(ctx.s.displayedTripDistanceKm), fmt1(ctx.s.avgSpeedKmh), fmt1(ctx.s.maxSpeedKmh)]
     let activePeak = ctx.s.speedKmh > 5.0 && ctx.s.speedKmh >= ctx.s.maxSpeedKmh - 0.5
     let span = deck.width / 3.0
     let pt = ctx.metrics.isCompactScreen ? 13.0 : 13.6
@@ -903,6 +851,7 @@ private func drawChromaFooter(_ c: DashCanvas, _ layout: ChromaLayout, _ ctx: Da
                                 pt: pt, unitPt: 9.0, valueColor: valueColor, unitColor: i == 0 ? field.lead : pal.textMuted,
                                 maxWidth: span - 19.0)
     }
+    let hasWeather = ctx.s.weather.hasData && (!ctx.s.weather.conditionText.isEmpty || ctx.s.weather.temperatureC != nil)
     let box = layout.battery
     let fiveInch = ctx.screen.id == "5inch"
     let rowFont = mSp(ctx.metrics, 18.0) / layout.scale
@@ -911,8 +860,7 @@ private func drawChromaFooter(_ c: DashCanvas, _ layout: ChromaLayout, _ ctx: Da
     var status = ctx.battery.percent != nil ? ctx.battery.percentText : ""
     let range = ctx.s.vehicleRangeKm ?? -1.0
     let hasRange = (ctx.signals.hasBLEMode || ctx.battery.hasData) && range >= 0.0 && range < 6553.5
-    let hasWeather = !ctx.s.weather.conditionText.isEmpty || ctx.s.weather.temperatureC != nil
-    let weatherBox = fiveInch && !hasRange
+    let weatherBox = (fiveInch && !hasRange)
         ? DashRect(x: layout.weather.x, y: layout.weather.y, width: layout.weather.width, height: box.height)
         : layout.weather
     drawChromaWeather(c, weatherBox, ctx, pal.textPrimary, layout.minLine)
@@ -944,26 +892,20 @@ private func drawChromaFooter(_ c: DashCanvas, _ layout: ChromaLayout, _ ctx: Da
     }
 }
 
-func drawChromaFluxTheme(
+public func drawChromaFluxTheme(
     canvas: DashCanvas,
     powerFX: PowerFXState,
     reactiveFX: ReactiveThemeState,
     s: TelemetrySnapshot
 ) {
-    let advancesFrame = reactiveFX.lastStamp != snapshotClockSec(s)
-        || reactiveFX.activeThemeKey != "dashx_chromaflux"
-        || reactiveFX.activeScreenId != canvas.screen.id
     let previousThrottle = reactiveFX.loadHoldFrac
     let previousFlow = reactiveFX.warpPhase
     let previousStars = reactiveFX.starPhase
-    let ctx = beginReactiveThemeFrame(themeKey: "dashx_chromaflux", canvas: canvas, state: reactiveFX, powerFX: powerFX, s: s)
-    if advancesFrame {
-        advanceChromaMotion(ctx, previousThrottle, previousFlow, previousStars)
-    }
+    let ctx = beginReactiveThemeFrame(themeKey: "chromaflux", canvas: canvas, state: reactiveFX, powerFX: powerFX, s: s)
+    advanceChromaMotion(ctx, previousThrottle, previousFlow, previousStars)
     let stage = resolveResponsiveStage(ctx: ctx, policy: UpperLayoutPolicy.expandHeroWhenNoNav)
-    let alertAlpha = chromaWeatherAlertAlpha(s)
-    let layout = chromaLayout(ctx, stage, alertAlpha)
-    let limit = dMax(40.0, s.maxScaleKmh)
+    let layout = chromaLayout(ctx, stage)
+    let limit = dMax(25.0, s.maxScaleKmh)
     let speed = dMax(0.0, s.speedKmh)
     // Keep the original saturated magenta sky throughout the highest speed band.
     let highBandStart = 25.0 + (limit - 25.0) * 0.5
@@ -993,8 +935,6 @@ func drawChromaFluxTheme(
                     color: rgba(255.0, 255.0, 255.0, 0.96))
     canvas.restore()
 
-
-
     canvas.save()
     canvas.clipOutKeepouts()
     canvas.save()
@@ -1005,7 +945,6 @@ func drawChromaFluxTheme(
     drawChromaReadout(canvas, layout.hero, ctx, pal, field, speed, layout.minLine)
     drawChromaClock(canvas, layout.clock, ctx, field, cyan, layout.minLine)
     drawChromaFooter(canvas, layout, ctx, pal, field, cyan)
-    drawChromaWeatherAlert(canvas, layout.weatherAlert, s, alertAlpha)
     canvas.restore()
 
     if stage.navSlot.isVisible {
@@ -1015,7 +954,7 @@ func drawChromaFluxTheme(
         canvas.save()
         canvas.clipRect(rect: DashRect(x: x, y: nav.y, width: reveal, height: nav.height))
         drawNavViewportWidget(canvas: canvas, slot: SlotPlacement(rect: nav, alpha: stage.navSlot.alpha, scale: stage.navSlot.scale),
-                              slideOffsetX: stage.navSlideOffsetX, ctx: ctx, pal: pal)
+                              slideOffsetX: stage.navSlideOffsetX, ctx: ctx, pal: pal, frameStyle: NavFrameStyle.seamlessVignette)
         canvas.restore()
     }
     let isFiveInch = ctx.screen.id == "5inch"
@@ -1027,11 +966,11 @@ func drawChromaFluxTheme(
                  x2: (nosCenterX + 32.0) * layout.scale, y2: nosTrackY * layout.scale,
                  labelX: nosCenterX * layout.scale, labelY: nosTextY * layout.scale)
     if hasPriorityTirePressure(ctx) {
-        drawTirePressureWidget(canvas: canvas, rect: chromaScaleRect(layout.tires, layout.scale), ctx: ctx, pal: pal)
+        drawTirePressureWidget(canvas: canvas, rect: chromaScaleRect(layout.tires, layout.scale), ctx: ctx, pal: pal, showFrame: false)
     }
     canvas.restore()
+    drawWeatherAlertBanner(canvas: canvas, s: s)
 }
-
 
 private func drawNOSTrack(canvas: DashCanvas, ctx: DashThemeContext, x1: Double, y1: Double,
                           x2: Double, y2: Double, labelX: Double, labelY: Double,

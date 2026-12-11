@@ -1,10 +1,11 @@
 // Copyright (c) 2026 shaun071212-cell <https://github.com/shaun071212-cell>
+// Copyright (c) 2026 Fancy (zyfzsi) <https://github.com/zyfzsi/NinebotDash>
 // SPDX-License-Identifier: GPL-3.0-only
 // Licensed under the GNU General Public License v3.0 with additional terms under Section 7 (see NOTICE).
-// Modified for NinebotDashX on 2026-12-02.
-// Upstream source: https://github.com/zyfzsi/NinebotDash/blob/771f4c41aad1ae7668686652c7421bb48d45919b/Sources/NinebotDashCore/Themes/Community/LightDotsTheme.swift
+// Modified for NinebotDashX on 2026-12-11.
+// Upstream source: https://github.com/zyfzsi/NinebotDash/blob/e8b05309e01ca6d458b884eb2ce18e13ceb24b24/Sources/NinebotDashCore/Themes/Community/LightDotsTheme.swift
 
-
+import Foundation
 
 // @ninebot-theme
 // id: dashx_lightdots
@@ -15,12 +16,13 @@
 // name: 光点
 // shortTag: 金色光点环
 // subtitle: 光点阵列 · 0.32 秒恒定脉冲 · 整瓦功率
-// description: 黑底点阵画布上，居中的金色光点环以固定 0.32 秒节拍向外扩散冲击波，静止待命显示 READY，起步后切换为大车速；下方整瓦功率/纵向 G 共用读数，底部无框排布时间、电压、里程、电量与续航，导航时地图自动让位。
+// description: 黑底点阵画布上，始终居中的金色光点环以固定 0.32 秒节拍向外扩散全屏冲击波，静止待命显示 READY，起步后切换为居中放大车速；正下方中轴对齐整瓦功率/纵向 G 共用读数，开启导航时左侧挂载地图且车速保持居中，无导航时左侧留空。
 // author: @shaun071212-cell
 // authorUrl: https://github.com/shaun071212-cell
 // appearance: dark
 // brands: all
 // screens: all
+// tags: minimal, pixel
 // entry: drawLightDotsTheme
 // reactive: true
 // navigation: true
@@ -43,8 +45,8 @@ private func makeDotsPalette() -> DashThemePalette {
         textMuted: rgba(170.0, 168.0, 196.0),
         accentPrimary: rgba(255.0, 196.0, 60.0),
         accentSecondary: rgba(197.0, 139.0, 255.0),
-        accentWarn: rgba(255.0, 248.0, 223.0),
-        accentDanger: rgba(255.0, 240.0, 209.0),
+        accentWarn: rgba(255.0, 150.0, 40.0),
+        accentDanger: rgba(255.0, 80.0, 80.0),
         accentRegen: rgba(87.0, 214.0, 64.0)
     )
 }
@@ -223,68 +225,106 @@ private func drawDotsMetric(
     }
 }
 
-// Keep the whole number-and-unit group on the speed axis as the digits change.
-private func drawDotsCenteredLoadValue(
-    canvas: DashCanvas, cx: Double, cy: Double, m: DashScaleMetrics,
-    value: String, unit: String, valueSize: Double, valueWidth: Double, unitWidth: Double,
-    color: DashColor, glow: DashColor, unitColor: DashColor, opacity: Double, kern: Double
-) {
-    let gap = mPx(m, 6.5)
-    let anchorX = cx + (valueWidth - gap - unitWidth) * 0.5
-    canvas.drawText(text: value, x: anchorX, y: cy, size: valueSize, weight: DashFontWeight.heavy,
-                    color: withAlpha(color, opacity), align: DashTextAlign.right, monoDigits: true,
-                    glowColor: glow, kern: kern)
-    canvas.drawText(text: unit, x: anchorX + gap, y: cy + valueSize * 0.16, size: mSp(m, 19.0),
-                    weight: DashFontWeight.bold, color: withAlpha(unitColor, opacity), align: DashTextAlign.left)
-}
-
 private func drawDotsCenteredLoad(
-    canvas: DashCanvas, cx: Double, cy: Double, ctx: DashThemeContext, pal: DashThemePalette
+    canvas: DashCanvas,
+    cx: Double,
+    valY: Double,
+    ctx: DashThemeContext,
+    pal: DashThemePalette
 ) {
     let m = ctx.metrics
-    let powerMix = dClamp(ctx.fx.powerMix, 0.0, 1.0)
-    let gMix = 1.0 - powerMix
-    let regenerating = ctx.fx.loadRegenFrac > 0.02 && ctx.fx.loadRegenFrac >= ctx.fx.loadOutFrac
-    let fill = regenerating ? ctx.fx.loadRegenFrac : ctx.fx.loadOutFrac
-    let heat = regenerating ? 0.0 : dClamp((fill - 0.72) / 0.28, 0.0, 1.0)
-    let unitSize = mSp(m, 19.0)
-    if powerMix > 0.02 {
-        let watts = ctx.s.vehiclePowerWatts ?? ctx.fx.lastValidPowerWatts
-        let reading = splitPowerValue(watts)
-        let count = strLen(reading.value)
-        let valueSize = mSp(m, count >= 4 ? 48.0 : 52.0)
-        let warm = mixColor(pal.textPrimary, pal.accentWarn, dClamp((fill - 0.48) / 0.30, 0.0, 1.0))
-        let color = watts < -40.0 ? lightenColor(pal.accentRegen, 0.22) : mixColor(warm, pal.accentDanger, heat)
-        let glow = watts < -40.0 ? pal.accentRegen : mixColor(pal.accentPrimary, pal.accentDanger, heat)
-        drawDotsCenteredLoadValue(canvas: canvas, cx: cx, cy: cy, m: m,
-                                  value: reading.value, unit: reading.unit, valueSize: valueSize,
-                                  valueWidth: toDouble(count) * valueSize * 0.58,
-                                  unitWidth: toDouble(strLen(reading.unit)) * unitSize * 0.90,
-                                  color: color, glow: withAlpha(glow, 0.38 * powerMix),
-                                  unitColor: pal.textSecondary, opacity: powerMix, kern: -1.0)
+    let pm = dClamp(ctx.fx.powerMix, 0.0, 1.0)
+    let gm = dClamp(1.0 - ctx.fx.powerMix, 0.0, 1.0)
+    let isRegen = ctx.fx.loadRegenFrac > 0.02 && ctx.fx.loadRegenFrac >= ctx.fx.loadOutFrac
+    let fill = isRegen ? ctx.fx.loadRegenFrac : ctx.fx.loadOutFrac
+    let redHot = isRegen ? 0.0 : dClamp((fill - 0.72) / 0.28, 0.0, 1.0)
+
+    if pm > 0.02 {
+        let w = ctx.s.vehiclePowerWatts ?? ctx.fx.lastValidPowerWatts
+        let rw = roundInt(w)
+        let valText = "\(rw)"
+        let valColor = w < -40.0
+            ? lightenColor(pal.accentRegen, 0.22)
+            : mixColor(mixColor(pal.textPrimary, pal.accentWarn, dClamp((fill - 0.48) / 0.30, 0.0, 1.0)), pal.accentDanger, redHot)
+        let glowCol = w < -40.0 ? pal.accentRegen : mixColor(pal.accentPrimary, pal.accentDanger, redHot)
+
+        let isWide = (rw >= 1000) || (rw <= -100)
+        let fontSz = mSp(m, isWide ? 48.0 : 52.0)
+        let unitSz = mSp(m, 19.0)
+        let valW = toDouble(strLen(valText)) * fontSz * 0.58
+        let gapW = mPx(m, 6.5)
+        let unitW = unitSz * 0.90
+        let anchorX = cx - (valW + gapW + unitW) * 0.5 + valW
+
+        canvas.drawText(
+            text: valText,
+            x: anchorX,
+            y: valY,
+            size: fontSz,
+            weight: DashFontWeight.heavy,
+            color: withAlpha(valColor, pm),
+            align: DashTextAlign.right,
+            monoDigits: true,
+            glowColor: withAlpha(glowCol, 0.38 * pm),
+            kern: -1.0
+        )
+        canvas.drawText(
+            text: "W",
+            x: anchorX + gapW,
+            y: valY + fontSz * 0.16,
+            size: unitSz,
+            weight: DashFontWeight.bold,
+            color: withAlpha(pal.textSecondary, pm),
+            align: DashTextAlign.left
+        )
     }
-    if gMix > 0.02 {
+
+    if gm > 0.02 {
         let g = ctx.s.longitudinalG
-        let value = dAbs(g) < 0.03 ? "0.00" : fmtSigned2(g)
-        let color = g < -0.04 ? lightenColor(pal.accentDanger, 0.20)
+        let gText = dAbs(g) < 0.03 ? "0.00" : fmtSigned2(g)
+        let gColor = g < -0.04
+            ? lightenColor(pal.accentDanger, 0.20)
             : mixColor(pal.textPrimary, pal.accentWarn, dClamp((fill - 0.5) / 0.5, 0.0, 1.0))
-        let glow = g < -0.04 ? pal.accentDanger : pal.accentPrimary
-        let valueSize = mSp(m, 46.0)
-        drawDotsCenteredLoadValue(canvas: canvas, cx: cx, cy: cy, m: m, value: value, unit: "G",
-                                  valueSize: valueSize, valueWidth: (toDouble(strLen(value) - 1) * 0.58 + 0.28) * valueSize,
-                                  unitWidth: unitSize * 0.74, color: color, glow: withAlpha(glow, 0.36 * gMix),
-                                  unitColor: pal.textSecondary, opacity: gMix, kern: -0.8)
+        let gGlow = g < -0.04 ? pal.accentDanger : pal.accentPrimary
+        let fontSz = mSp(m, 46.0)
+        let unitSz = mSp(m, 19.0)
+        let valW = (toDouble(strLen(gText) - 1) * 0.58 + 0.28) * fontSz
+        let gapW = mPx(m, 6.5)
+        let unitW = unitSz * 0.74
+        let anchorX = cx - (valW + gapW + unitW) * 0.5 + valW
+
+        canvas.drawText(
+            text: gText,
+            x: anchorX,
+            y: valY,
+            size: fontSz,
+            weight: DashFontWeight.heavy,
+            color: withAlpha(gColor, gm),
+            align: DashTextAlign.right,
+            monoDigits: true,
+            glowColor: withAlpha(gGlow, 0.36 * gm),
+            kern: -0.8
+        )
+        canvas.drawText(
+            text: "G",
+            x: anchorX + gapW,
+            y: valY + fontSz * 0.16,
+            size: unitSz,
+            weight: DashFontWeight.bold,
+            color: withAlpha(pal.textSecondary, gm),
+            align: DashTextAlign.left
+        )
     }
 }
 
-func drawLightDotsTheme(
+public func drawLightDotsTheme(
     canvas: DashCanvas,
     powerFX: PowerFXState,
     reactiveFX: ReactiveThemeState,
     s: TelemetrySnapshot
 ) {
     let ctx = beginReactiveThemeFrame(
-        themeKey: "dashx_lightdots",
+        themeKey: "lightdots",
         canvas: canvas,
         state: reactiveFX,
         powerFX: powerFX,
@@ -294,21 +334,25 @@ func drawLightDotsTheme(
     let stage = resolveResponsiveStage(ctx: ctx, policy: UpperLayoutPolicy.expandHeroWhenNoNav)
     let m = ctx.metrics
     let sp = ctx.screen
+    let wr = stage.workRect
 
     canvas.fillRect(rect: DashRect(x: 0.0, y: 0.0, width: sp.width, height: sp.height), color: pal.bgPrimary)
-    // DASHX-ANDROID-WALLPAPER
-    let work = stage.workRect
-    let heroHeight = stage.upperHeroSlot.rect.height
-    let cx = work.midX
-    let cy = work.minY + heroHeight * 0.54
-    let ringR = dMax(mPx(m, 54.0), dMin(heroHeight * 0.49, mPx(m, 108.0)))
+
+    // Always lock speed ring & power readout to the true horizontal center regardless of navigation state;
+    // when navigation is inactive, the left slot simply stays empty; when navigation is active, `drawNavViewportWidget` mounts cleanly.
+    let heroH = stage.upperHeroSlot.rect.height
+    let cx = wr.midX
+    let cy = wr.minY + heroH * 0.54
+    let ringR = dMax(mPx(m, 54.0), dMin(heroH * 0.49, mPx(m, 108.0)))
+
+    // 1. Full-screen expanding shockwave & dot field centered at `cx` (ignores keep-outs per Spec v3.3)
     drawDotsField(canvas: canvas, ctx: ctx, stage: stage, cx: cx, cy: cy, ringR: ringR)
 
+    // 2. Clip all readable HUD numbers, metrics & navigation strictly outside vehicle keep-outs
     canvas.save()
     canvas.clipOutKeepouts()
 
-
-    var halfClear = dMin(cx - work.minX, work.maxX - cx) - mWx(m, 14.0)
+    var halfClear = dMin(cx - wr.minX, wr.maxX - cx) - mWx(m, 14.0)
     if let fk = sp.floatingKeepout {
         if cy + mHy(m, 56.0) >= fk.minY && cy - mHy(m, 56.0) <= fk.maxY {
             if fk.minX > cx {
@@ -351,18 +395,22 @@ func drawLightDotsTheme(
         )
     }
 
-    // Navigation viewport (collapses to zero pixels when not navigating).
+    // Navigation viewport: mounts on the left (or mirrored right) when navigating; collapses to 0 pixels when not navigating (left stays empty).
     drawNavViewportWidget(
         canvas: canvas,
         slot: stage.navSlot,
-        slideOffsetX: stage.navSlideOffsetX, ctx: ctx, pal: pal)
+        slideOffsetX: stage.navSlideOffsetX,
+        ctx: ctx,
+        pal: pal,
+        frameStyle: NavFrameStyle.seamlessVignette
+    )
 
-    // Shared motor power (integer W) <-> longitudinal G readout.
+    // Shared motor power (integer W) <-> longitudinal G readout, horizontally centered on the exact same `cx` axis.
     let loadRect = stage.midLoadSlot.rect
     drawNOSTrack(canvas: canvas, ctx: ctx, x1: loadRect.minX + mWx(m, 30.0), y1: loadRect.midY + mHy(m, 14.0),
                  x2: loadRect.minX + mWx(m, 136.0), y2: loadRect.midY + mHy(m, 14.0),
                  labelX: loadRect.minX + mWx(m, 83.0), labelY: loadRect.midY - mHy(m, 2.0))
-    drawDotsCenteredLoad(canvas: canvas, cx: cx, cy: loadRect.midY, ctx: ctx, pal: pal)
+    drawDotsCenteredLoad(canvas: canvas, cx: cx, valY: stage.midLoadSlot.rect.midY, ctx: ctx, pal: pal)
 
     // Bottom row: clock, voltage, trip, battery, range, with compact frameless tire pressure above.
     let bx0 = stage.lowerLeftSlot.rect.minX
@@ -372,7 +420,7 @@ func drawLightDotsTheme(
     if hasPriorityTirePressure(ctx) {
         let tpW = dMin(span, mWx(m, 300.0))
         let tpRect = DashRect(x: bx0 + (span - tpW) * 0.5, y: rowTop, width: tpW, height: mHy(m, 24.0))
-        drawTirePressureWidget(canvas: canvas, rect: tpRect, ctx: ctx, pal: pal)
+        drawTirePressureWidget(canvas: canvas, rect: tpRect, ctx: ctx, pal: pal, showFrame: false)
         rowTop += mHy(m, 28.0)
     }
 
@@ -415,8 +463,8 @@ func drawLightDotsTheme(
     }
 
     canvas.restore()
+    drawWeatherAlertBanner(canvas: canvas, s: s)
 }
-
 
 private func drawNOSTrack(canvas: DashCanvas, ctx: DashThemeContext, x1: Double, y1: Double,
                           x2: Double, y2: Double, labelX: Double, labelY: Double,

@@ -1,17 +1,17 @@
 // Copyright (c) 2026 cixiangtao
 // SPDX-License-Identifier: GPL-3.0-only
 // See NOTICE for the NinebotDash engine attribution.
-// Modified for NinebotDashX on 2026-12-02.
-// Upstream source: https://github.com/zyfzsi/NinebotDash/blob/771f4c41aad1ae7668686652c7421bb48d45919b/Sources/NinebotDashCore/Themes/Community/CoinOpTheme.swift
+// Modified for NinebotDashX on 2026-12-11.
+// Upstream source: https://github.com/zyfzsi/NinebotDash/blob/e8b05309e01ca6d458b884eb2ce18e13ceb24b24/Sources/NinebotDashCore/Themes/Community/CoinOpTheme.swift
 
-
+import Foundation
 
 // @ninebot-theme
 // id: dashx_coinop
 // swiftCase: coinOp
 // kotlinCase: COIN_OP
 // tier: community
-// order: 1070
+// order: 1080
 // name: 投币乐园
 // shortTag: 紫晶游乐厅
 // subtitle: 投币街机 · 像素道具 · 棋盘计分
@@ -21,6 +21,7 @@
 // appearance: dark
 // brands: all
 // screens: all
+// tags: pixel
 // entry: drawCoinOpTheme
 // reactive: true
 // navigation: true
@@ -503,8 +504,7 @@ private func coinLoad(_ c: DashCanvas, _ face: DashRect, _ ctx: DashThemeContext
     let powerMix = ctx.fx.powerMix
     if powerMix > 0.02 {
         let watts = ctx.s.vehiclePowerWatts ?? ctx.fx.lastValidPowerWatts
-        let parts = splitPowerValue(watts)
-        c.drawText(text: "\(parts.value) \(parts.unit)", x: r.midX, y: r.midY, size: r.height * 0.94,
+        c.drawText(text: "\(roundInt(watts)) W", x: r.midX, y: r.midY, size: r.height * 0.94,
                    weight: DashFontWeight.bold, color: withAlpha(coinWhite, powerMix), align: DashTextAlign.center, monoDigits: true)
     }
     if powerMix < 0.98 {
@@ -526,55 +526,54 @@ private func coinScores(_ c: DashCanvas, _ left: DashRect, _ right: DashRect, _ 
     let toys = coinBox(right, 0.08, 0.025, 0.84, 0.22)
     if hasPriorityTirePressure(ctx) {
         drawTirePressureWidget(canvas: c, rect: coinBox(right, 0.015, 0.01, 0.97, 0.25),
-                               ctx: ctx, pal: coinPalette)
+                               ctx: ctx, pal: coinPalette, showFrame: false)
     } else {
         coinFleet(c, toys)
     }
     c.drawText(text: "骑行时长", x: right.midX, y: right.y + right.height * 0.40, size: titleSize,
                weight: DashFontWeight.bold, color: coinWhite, align: DashTextAlign.center)
     coinBrackets(c, coinBox(right, 0.03, 0.48, 0.94, 0.42))
-    coinPixelText(c, ctx.s.formattedDuration, coinBox(right, 0.11, 0.50, 0.78, 0.31), coinWhite)
+    coinPixelText(c, snapshotClockText(ctx.s), coinBox(right, 0.11, 0.50, 0.78, 0.31), coinWhite)
 }
 
 private func coinBattery(_ c: DashCanvas, _ box: DashRect, _ ctx: DashThemeContext) {
-    let p = dMin(box.height / 17.5, box.width / 43.0)
-    let body = DashRect(x: box.minX + box.width * 0.045, y: box.midY - 3.0 * p, width: 15.0 * p, height: 6.0 * p)
-    c.fillRect(rect: body, color: coinInk)
-    c.fillRect(rect: DashRect(x: body.maxX, y: body.y + p, width: p, height: 4.0 * p), color: coinInk)
-    c.fillRect(rect: body.insetBy(dx: p, dy: p), color: coinWhite)
-    c.fillRect(rect: body.insetBy(dx: 1.5 * p, dy: 1.5 * p), color: coinInk)
-    let pct = ctx.battery.percent ?? 0
-    let color = pct <= 15 ? coinPalette.accentDanger : coinMint
-    for i in 0..<6 {
-        if pct * 6 > i * 100 {
-            c.fillRect(rect: DashRect(x: body.x + (1.9 + toDouble(i) * 1.95) * p, y: body.y + 1.75 * p,
-                                      width: 1.5 * p, height: 2.5 * p), color: color)
-        }
-    }
     let volts = ctx.battery.voltageText
     let center = box.x + box.width * 0.65
-    let y = volts == nil ? box.midY : box.y + box.height * 0.35
-    c.drawText(text: ctx.battery.percentText, x: center, y: y, size: dMin(box.height * 0.42, box.width * 0.19),
-               weight: DashFontWeight.bold, color: coinSoftWhite, align: DashTextAlign.center, monoDigits: true)
+    if let pct = ctx.battery.percent {
+        let p = dMin(box.height / 17.5, box.width / 43.0)
+        let body = DashRect(x: box.minX + box.width * 0.045, y: box.midY - 3.0 * p, width: 15.0 * p, height: 6.0 * p)
+        c.fillRect(rect: body, color: coinInk)
+        c.fillRect(rect: DashRect(x: body.maxX, y: body.y + p, width: p, height: 4.0 * p), color: coinInk)
+        c.fillRect(rect: body.insetBy(dx: p, dy: p), color: coinWhite)
+        c.fillRect(rect: body.insetBy(dx: 1.5 * p, dy: 1.5 * p), color: coinInk)
+        let color = pct <= 15 ? coinPalette.accentDanger : coinMint
+        for i in 0..<6 {
+            if pct * 6 > i * 100 {
+                c.fillRect(rect: DashRect(x: body.x + (1.9 + toDouble(i) * 1.95) * p, y: body.y + 1.75 * p,
+                                          width: 1.5 * p, height: 2.5 * p), color: color)
+            }
+        }
+        let y = volts == nil ? box.midY : box.y + box.height * 0.35
+        c.drawText(text: ctx.battery.percentText, x: center, y: y, size: dMin(box.height * 0.42, box.width * 0.19),
+                   weight: DashFontWeight.bold, color: coinSoftWhite, align: DashTextAlign.center, monoDigits: true)
+    }
     if let label = volts {
-        c.drawText(text: label, x: center, y: box.y + box.height * 0.74, size: dMin(mSp(ctx.metrics, 16.0), box.height * 0.25),
+        let x = ctx.battery.percent == nil ? box.midX : center
+        let y = ctx.battery.percent == nil ? box.midY : box.y + box.height * 0.74
+        c.drawText(text: label, x: x, y: y, size: dMin(mSp(ctx.metrics, 16.0), box.height * 0.25),
                    weight: DashFontWeight.semibold, color: coinSoftWhite, align: DashTextAlign.center, monoDigits: true)
     }
 }
 
-func drawCoinOpTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: ReactiveThemeState, s: TelemetrySnapshot) {
-    let ctx = beginReactiveThemeFrame(themeKey: "dashx_coinop", canvas: canvas, state: reactiveFX, powerFX: powerFX, s: s)
+public func drawCoinOpTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: ReactiveThemeState, s: TelemetrySnapshot) {
+    let ctx = beginReactiveThemeFrame(themeKey: "coinop", canvas: canvas, state: reactiveFX, powerFX: powerFX, s: s)
     let stage = resolveResponsiveStage(ctx: ctx, policy: UpperLayoutPolicy.expandHeroWhenNoNav)
     let work = stage.workRect
     let footer = coinBox(work, 0.0, 0.86, 1.0, 0.14)
     canvas.fillRect(rect: DashRect(x: 0.0, y: 0.0, width: ctx.screen.width, height: ctx.screen.height), color: rgba(0.0, 0.0, 0.0))
-    if !canvas.hasCustomWallpaper {
-        coinBackdrop(canvas, work, footer, dMax(3.0, toDouble(roundInt(mPx(ctx.metrics, 6.0)))))
-    }
-    // DASHX-ANDROID-WALLPAPER
+    coinBackdrop(canvas, work, footer, dMax(3.0, toDouble(roundInt(mPx(ctx.metrics, 6.0)))))
     canvas.save()
     canvas.clipOutKeepouts()
-
     let face = coinCabinet(canvas, coinBox(work, 0.286, 0.012, 0.428, 0.827))
     let validSpeed = s.isSimulated || s.telemetrySource == TelemetrySource.demo || (s.telemetrySource == TelemetrySource.gpsIMU ? s.hasGPSFix : s.bleConnected)
     let hasSpeed = validSpeed && s.speedKmh >= 0.0
@@ -595,14 +594,15 @@ func drawCoinOpTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: Reac
 
     let safe = DashRect(x: stage.lowerLeftSlot.rect.minX, y: footer.y, width: stage.lowerRightSlot.rect.maxX - stage.lowerLeftSlot.rect.minX, height: footer.height)
     coinBattery(canvas, coinBox(safe, 0.0, 0.03, 0.267, 0.94), ctx)
-    let distance = "单程  \(fmt1(s.tripDistanceKm)) km"
+    let distance = "单程  \(fmt1(s.displayedTripDistanceKm)) km"
     let tripSize = dMin(mSp(ctx.metrics, 34.0), safe.width * 0.55 / toDouble(strLen(distance)))
     canvas.drawText(text: distance, x: safe.midX, y: safe.midY, size: tripSize,
                     weight: DashFontWeight.bold, color: coinWhite, align: DashTextAlign.center, monoDigits: true)
     let range = s.vehicleRangeKm ?? -1.0
-    let rangeText = range >= 0.0 && range < 6553.5 ? "续航  \(fmt0(range)) km" : "续航  -- km"
-    canvas.drawText(text: rangeText, x: safe.maxX - safe.width * 0.005, y: safe.midY, size: dMin(mSp(ctx.metrics, 23.0), safe.width * 0.036),
-                    weight: DashFontWeight.semibold, color: coinSoftWhite, align: DashTextAlign.right, monoDigits: true)
+    if range >= 0.0 && range < 6553.5 {
+        canvas.drawText(text: "续航  \(fmt0(range)) km", x: safe.maxX - safe.width * 0.005, y: safe.midY, size: dMin(mSp(ctx.metrics, 23.0), safe.width * 0.036),
+                        weight: DashFontWeight.semibold, color: coinSoftWhite, align: DashTextAlign.right, monoDigits: true)
+    }
 
     // A lower native window on the navigation side raises the score. Keep the
     // standard dock and animation, shortening the map to the free height above it.
@@ -611,10 +611,11 @@ func drawCoinOpTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: Reac
     let navRect = DashRect(x: dock.rect.x, y: dock.rect.y, width: dock.rect.width,
                            height: dMax(0.0, dMin(dock.rect.height, navWing.y - dock.rect.y)))
     let nav = SlotPlacement(rect: navRect, alpha: dock.alpha, scale: dock.scale)
-    drawNavViewportWidget(canvas: canvas, slot: nav, slideOffsetX: stage.navSlideOffsetX, ctx: ctx, pal: coinPalette)
+    drawNavViewportWidget(canvas: canvas, slot: nav, slideOffsetX: stage.navSlideOffsetX, ctx: ctx,
+                          pal: coinPalette, frameStyle: NavFrameStyle.seamlessVignette)
     canvas.restore()
+    drawWeatherAlertBanner(canvas: canvas, s: s)
 }
-
 
 private func drawNOSTrack(canvas: DashCanvas, ctx: DashThemeContext, x1: Double, y1: Double,
                           x2: Double, y2: Double, labelX: Double, labelY: Double,

@@ -1,1226 +1,303 @@
+// DashX adaptation, 2026-12-11. Original rendering at e8b05309e01ca6d458b884eb2ce18e13ceb24b24.
+// Copyright (c) 2026 @chang797
 // SPDX-License-Identifier: GPL-3.0-only
-// @chang797 · https://github.com/zyfzsi/NinebotDash/blob/2de45ec838c373c1806227d4888041cf60fc8836/Sources/NinebotDashCore/Themes/Community/Papaya720Theme.swift
-// Adapted by NinebotDashX from the corresponding vector layout.
+// Licensed under the GNU General Public License v3.0 with additional terms under Section 7 (see NOTICE).
 
-// Runtime adapters for the DashX vector-to-Flux migration.
-func vfDrawText(_ canvas: DashCanvas, _ text: String, _ x: Double, _ y: Double,
-                _ size: Double, _ width: Double, _ scale: Double, _ padding: Double,
-                _ color: DashColor, _ align: DashTextAlign, _ skew: Double) {
-    if strLen(text) == 0 { return }
-    let fitted = width > 0.0 ? dMin(size, width / (toDouble(strLen(text)) * scale + padding)) : size
-    canvas.drawText(text: text, x: x, y: y, size: fitted, weight: .heavy, color: color,
-                    align: align, monoDigits: true, skew: skew)
-}
+// @ninebot-theme
+// id: papaya720
+// swiftCase: papaya720
+// kotlinCase: PAPAYA_720
+// tier: community
+// order: 1150
+// name: McLaren 720S
+// shortTag: 720S
+// subtitle: Silver dial · papaya gear · split telemetry gauge
+// description: A silver open dial frames speed and a papaya virtual gear. Live watts drive the needle in 1,000 W ranges. The side wings show trip and tyre telemetry and make room for navigation.
+// author: @chang797
+// authorUrl: https://github.com/chang797
+// appearance: dark
+// brands: all
+// screens: all
+// tags: racing, mechanical
+// entry: drawPapaya720Theme
+// reactive: true
+// navigation: true
+// mapBackdrop: true
+// continuousDynamic: false
+// usesGear: true
 
-func vfRange(_ value: Double?) -> String {
-    if let value = value { return fmt1(value) + " km" }
-    return "—"
-}
+import Foundation
 
-func vfPeak(_ s: TelemetrySnapshot, _ unit: String) -> String {
-    let value = dMax(s.maxSpeedKmh, s.speedKmh)
-    return fmt1(value) + unit
-}
-
-func vfGear(_ s: TelemetrySnapshot) -> String {
-    if s.vehicleGear.hasData { return s.vehicleGear.label }
-    return ""
-}
-
-func vfVirtualGear(_ ctx: DashThemeContext, _ mechanical: Bool) -> String {
-    if let watts = ctx.s.vehiclePowerWatts {
-        if watts < 0.0 { return "REG" }
-        if mechanical { return fmt0(toDouble(ctx.fx.virtualPowerGear)) }
-        return fmt0(toDouble(floorInt(watts / 1000.0)) + 1.0)
-    }
-    return fmtSigned2(ctx.s.longitudinalG) + " G"
-}
-
-func vfPower(_ s: TelemetrySnapshot) -> String {
-    if let watts = s.vehiclePowerWatts {
-        let part = splitPowerValue(watts)
-        return part.value + " " + part.unit
-    }
-    return fmtSigned2(s.longitudinalG) + " G"
-}
-
-func vfPowerMagnitude(_ s: TelemetrySnapshot) -> String {
-    if let watts = s.vehiclePowerWatts { return fmt0(dAbs(watts)) }
-    return fmt2(dAbs(s.longitudinalG))
-}
-
-func vfPowerSign(_ s: TelemetrySnapshot) -> String {
-    if let watts = s.vehiclePowerWatts { return watts < 0.0 ? "−" : (watts > 0.0 ? "+" : "") }
-    if dAbs(s.longitudinalG) < 0.03 { return "" }
-    return s.longitudinalG < 0.0 ? "−" : "+"
-}
-
-func vfSignalInk(_ value: Double?, _ threshold: Double, _ scale: Double, _ offset: Double,
-                 _ base: DashColor, _ active: DashColor) -> DashColor {
-    if let value = value {
-        return value * scale + offset > threshold ? active : base
-    }
-    return base
-}
-
-func vfCharge(_ ctx: DashThemeContext) -> Double? {
-    if let percent = ctx.battery.percent { return toDouble(percent) }
-    return nil
-}
-
-func vfGearInk(_ ctx: DashThemeContext, _ threshold: Double, _ base: DashColor,
-               _ active: DashColor) -> DashColor {
-    if let gear = ctx.s.vehicleGear.rawValue {
-        return dAbs(toDouble(gear) / 15.0 - threshold) < 0.0001 ? active : base
-    }
-    return base
-}
-
-func vfPaint(_ ctx: DashThemeContext, _ normal: DashColor, _ regen: DashColor, _ nos: DashColor) -> DashColor {
-    let watts = ctx.s.vehiclePowerWatts ?? 0.0
-    let base = watts < 0.0 ? regen : normal
-    let activation = ctx.s.nitro.isActive ? dClamp(ctx.s.nitro.intensity, 0.0, 1.0) : 0.0
-    return mixColor(base, nos, activation)
-}
-
-func vfBar(_ canvas: DashCanvas, _ r: DashRect, _ percent: Double, _ ink: DashColor, _ track: DashColor) {
-    let radius = dMin(r.width, r.height) * 0.5
-    canvas.drawPill(rect: r, fill: track, stroke: track, radius: radius)
-    let progress = r.width * dClamp(percent * 0.01, 0.0, 1.0)
-    if progress > 0.0 {
-        canvas.drawPill(rect: DashRect(x: r.x, y: r.y, width: progress, height: r.height),
-                        fill: ink, stroke: ink, radius: dMin(radius, progress * 0.5))
-    }
-}
-
-func vfBatteryBar(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ r: DashRect,
-                  _ ink: DashColor, _ track: DashColor) {
-    if let charge = ctx.battery.percent { vfBar(canvas, r, toDouble(charge), ink, track) }
-}
-
-func vfNitroBar(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ r: DashRect, _ lx: Double, _ ly: Double,
-                _ label: Double, _ base: DashColor, _ active: DashColor) {
-    if !ctx.s.nitro.hasTank { return }
-    let fill = mixColor(base, active, ctx.s.nitro.isActive ? ctx.s.nitro.intensity : 0.0)
-    canvas.drawText(text: "NOS", x: lx, y: ly, size: label, weight: .heavy, color: rgba(247, 251, 255), align: .left)
-    vfBar(canvas, r, ctx.s.nitro.levelPercent, fill, rgba(22, 32, 44))
-}
-
-func vfNitroArc(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ cx: Double, _ cy: Double,
-                _ radius: Double, _ start: Double, _ end: Double, _ lx: Double, _ ly: Double) {
-    if !ctx.s.nitro.hasTank { return }
-    let filled = start + (end - start) * dClamp(ctx.s.nitro.levelPercent * 0.01, 0.0, 1.0)
-    canvas.drawArc(cx: cx, cy: cy, radius: radius, startDeg: start, endDeg: end,
-                   color: rgba(22, 32, 44), lineWidth: 4.0)
-    if filled > start {
-        canvas.drawArc(cx: cx, cy: cy, radius: radius, startDeg: start, endDeg: filled,
-                       color: rgba(156, 174, 233), lineWidth: 4.0)
-    }
-    canvas.drawText(text: "NOS", x: lx, y: ly, size: 10.0, weight: .heavy,
-                    color: rgba(247, 251, 255), align: .center)
-}
-
-func vfPalette(_ accent: DashColor, _ light: Bool) -> DashThemePalette {
-    let fg = light ? rgba(24, 41, 65) : rgba(247, 249, 253)
-    let detail = light ? rgba(36, 55, 82) : rgba(193, 208, 229)
-    return DashThemePalette(isDark: !light, bgPrimary: rgba(0, 0, 0),
-                            surfaceFill: rgba(0, 0, 0, 0), surfaceStroke: accent,
-                            trackFill: rgba(0, 0, 0, 0), textPrimary: fg,
-                            textSecondary: detail, textMuted: detail, accentPrimary: accent,
-                            accentSecondary: accent, accentWarn: rgba(255, 187, 64),
-                            accentDanger: rgba(255, 75, 70), accentRegen: accent)
-}
-
-func vfTires(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ r: DashRect,
-             _ accent: DashColor, _ light: Bool, _ metric: DashScaleMetrics) {
-    drawTirePressureWidget(canvas: canvas, rect: r, ctx: ctx, pal: vfPalette(accent, light))
-}
-
-func vfEllipse(_ canvas: DashCanvas, _ r: DashRect, _ ink: DashColor, _ start: Double,
-               _ sweep: Double, _ stroke: Double, _ fill: Bool) {
-    canvas.save()
-    canvas.translate(dx: r.x + r.width / 2.0, dy: r.y + r.height / 2.0)
-    canvas.scale(sx: 1.0, sy: r.height / r.width)
-    if fill {
-        canvas.fillCircle(cx: 0.0, cy: 0.0, radius: r.width / 2.0, color: ink)
-    } else if sweep > 0.0 {
-        canvas.drawArc(cx: 0.0, cy: 0.0, radius: dMax(0.1, (r.width - stroke) / 2.0),
-                       startDeg: start, endDeg: start + sweep, color: ink, lineWidth: stroke)
-    }
-    canvas.restore()
-}
-
-func vfSpeedPaths(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ box: DashRect,
-                  _ color: DashColor, _ digits: [DashPath], _ advance: Double, _ tail: Double, _ stretch: Double,
-                  _ from: Double, _ to: Double) {
-    if to <= from { return }
-    let number = iClamp(roundInt(ctx.s.speedKmh), 0, 999)
-    let count = number >= 100 ? 3 : (number >= 10 ? 2 : 1)
-    let w = advance * toDouble(count - 1) + tail
-    let sy = box.height / 100.0
-    let sx = dMin((to - from) / w, sy * stretch)
-    var x = (from + to - w * sx) / 2.0
-    var digit = number
-    var divisor = count == 3 ? 100 : (count == 2 ? 10 : 1)
-    for step in 0..<count {
-        let index = digit / divisor
-        canvas.save()
-        canvas.translate(dx: x, dy: box.y)
-        canvas.scale(sx: sx, sy: sy)
-        canvas.fillPath(path: digits[index], color: color)
-        canvas.restore()
-        digit = digit % divisor
-        divisor = divisor / 10
-        x += sx * advance
-    }
-}
-
-func vfNeedle(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ x: Double, _ y: Double,
-              _ r: Double, _ start: Double, _ sweep: Double, _ span: Double, _ width: Double,
-              _ ink: DashColor, _ mechanical: Bool, _ ferrari: Bool) {
-    var fraction = dClamp(dAbs(ctx.s.longitudinalG), 0.0, 1.0)
-    if mechanical {
-        fraction = ctx.fx.powerDialNeedleFrac
-    } else if let watts = ctx.s.vehiclePowerWatts {
-        fraction = dRem(dMax(0.0, watts), span) / span
-    }
-    let rad = (start + sweep * fraction) * DASH_PI / 180.0
-    let dx = dCos(rad)
-    let dy = dSin(rad)
-    if ferrari {
-        let blade = DashPath()
-        let heel = r * 62.0 / 99.0
-        let shoulder = r * 67.0 / 99.0
-        let half = width * 0.5
-        blade.moveTo(x + dx * r, y + dy * r)
-        blade.lineTo(x + dx * shoulder - dy * half, y + dy * shoulder + dx * half)
-        blade.lineTo(x + dx * heel, y + dy * heel)
-        blade.lineTo(x + dx * shoulder + dy * half, y + dy * shoulder - dx * half)
-        blade.close()
-        canvas.fillPath(path: blade, color: ink)
-    } else {
-        canvas.drawLine(x1: x, y1: y, x2: x + r * dx, y2: y + r * dy, color: ink, width: width)
-    }
-}
-
-func vfPath000Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(0, 0)
-    path.lineTo(848, 0)
-    path.quadTo(848, 0, 848, 0)
-    path.lineTo(848, 480)
-    path.quadTo(848, 480, 848, 480)
-    path.lineTo(0, 480)
-    path.quadTo(0, 480, 0, 480)
-    path.lineTo(0, 0)
-    path.quadTo(0, 0, 0, 0)
-    path.close()
-    return path
-}
-let vfPath000 = vfPath000Init()
-func vfPath001Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(614, 264)
-    path.lineTo(613.544, 277.044)
-    path.lineTo(612.18, 290.025)
-    path.lineTo(609.914, 302.879)
-    path.lineTo(606.756, 315.544)
-    path.lineTo(602.723, 327.958)
-    path.lineTo(597.833, 340.06)
-    path.lineTo(592.111, 351.791)
-    path.lineTo(585.585, 363.095)
-    path.lineTo(578.286, 373.916)
-    path.lineTo(570.25, 384.201)
-    path.lineTo(561.517, 393.901)
-    path.lineTo(552.127, 402.968)
-    path.lineTo(542.129, 411.358)
-    path.lineTo(531.569, 419.03)
-    path.lineTo(520.5, 425.947)
-    path.lineTo(508.975, 432.074)
-    path.lineTo(497.051, 437.383)
-    path.lineTo(484.786, 441.848)
-    path.lineTo(472.239, 445.445)
-    path.lineTo(459.472, 448.159)
-    path.lineTo(446.547, 449.976)
-    path.lineTo(433.526, 450.886)
-    path.lineTo(420.474, 450.886)
-    path.lineTo(407.453, 449.976)
-    path.lineTo(394.528, 448.159)
-    path.lineTo(381.761, 445.445)
-    path.lineTo(369.214, 441.848)
-    path.lineTo(356.949, 437.383)
-    path.lineTo(345.025, 432.074)
-    path.lineTo(333.5, 425.947)
-    path.lineTo(322.431, 419.03)
-    path.lineTo(311.871, 411.358)
-    path.lineTo(301.873, 402.968)
-    path.lineTo(292.483, 393.901)
-    path.lineTo(283.75, 384.201)
-    path.lineTo(275.714, 373.916)
-    path.lineTo(268.415, 363.095)
-    path.lineTo(261.889, 351.791)
-    path.lineTo(256.167, 340.06)
-    path.lineTo(251.277, 327.958)
-    path.lineTo(247.244, 315.544)
-    path.lineTo(244.086, 302.879)
-    path.lineTo(241.82, 290.025)
-    path.lineTo(240.456, 277.044)
-    path.lineTo(240, 264)
-    path.lineTo(240.456, 250.956)
-    path.lineTo(241.82, 237.975)
-    path.lineTo(244.086, 225.121)
-    path.lineTo(247.244, 212.456)
-    path.lineTo(251.277, 200.042)
-    path.lineTo(256.167, 187.94)
-    path.lineTo(261.889, 176.209)
-    path.lineTo(268.415, 164.905)
-    path.lineTo(275.714, 154.084)
-    path.lineTo(283.75, 143.799)
-    path.lineTo(292.483, 134.099)
-    path.lineTo(301.873, 125.032)
-    path.lineTo(311.871, 116.642)
-    path.lineTo(322.431, 108.97)
-    path.lineTo(333.5, 102.053)
-    path.lineTo(345.025, 95.926)
-    path.lineTo(356.949, 90.617)
-    path.lineTo(369.214, 86.152)
-    path.lineTo(381.761, 82.555)
-    path.lineTo(394.528, 79.841)
-    path.lineTo(407.453, 78.024)
-    path.lineTo(420.474, 77.114)
-    path.lineTo(433.526, 77.114)
-    path.lineTo(446.547, 78.024)
-    path.lineTo(459.472, 79.841)
-    path.lineTo(472.239, 82.555)
-    path.lineTo(484.786, 86.152)
-    path.lineTo(497.051, 90.617)
-    path.lineTo(508.975, 95.926)
-    path.lineTo(520.5, 102.053)
-    path.lineTo(531.569, 108.97)
-    path.lineTo(542.129, 116.642)
-    path.lineTo(552.127, 125.032)
-    path.lineTo(561.517, 134.099)
-    path.lineTo(570.25, 143.799)
-    path.lineTo(578.286, 154.084)
-    path.lineTo(585.585, 164.905)
-    path.lineTo(592.111, 176.209)
-    path.lineTo(597.833, 187.94)
-    path.lineTo(602.723, 200.042)
-    path.lineTo(606.756, 212.456)
-    path.lineTo(609.914, 225.121)
-    path.lineTo(612.18, 237.975)
-    path.lineTo(613.544, 250.956)
-    path.close()
-    return path
-}
-let vfPath001 = vfPath001Init()
-func vfPath002Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(378.033, 434.768)
-    path.lineTo(372.125, 432.962)
-    path.lineTo(366.284, 430.952)
-    path.lineTo(360.516, 428.741)
-    path.lineTo(354.829, 426.33)
-    path.lineTo(349.229, 423.722)
-    path.lineTo(343.723, 420.922)
-    path.lineTo(338.317, 417.932)
-    path.lineTo(333.019, 414.755)
-    path.lineTo(327.835, 411.397)
-    path.lineTo(322.77, 407.86)
-    path.lineTo(317.831, 404.149)
-    path.lineTo(313.025, 400.269)
-    path.lineTo(308.356, 396.224)
-    path.lineTo(303.831, 392.019)
-    path.lineTo(299.454, 387.659)
-    path.lineTo(295.232, 383.15)
-    path.lineTo(291.169, 378.497)
-    path.lineTo(287.271, 373.705)
-    path.lineTo(283.541, 368.781)
-    path.lineTo(279.985, 363.73)
-    path.lineTo(276.606, 358.558)
-    path.lineTo(273.41, 353.272)
-    path.lineTo(270.399, 347.878)
-    path.lineTo(267.577, 342.383)
-    path.lineTo(264.948, 336.793)
-    path.lineTo(262.516, 331.115)
-    path.lineTo(260.282, 325.355)
-    path.lineTo(258.249, 319.522)
-    path.lineTo(256.421, 313.621)
-    path.lineTo(254.799, 307.661)
-    path.lineTo(253.385, 301.647)
-    path.lineTo(252.181, 295.589)
-    path.lineTo(251.188, 289.491)
-    path.lineTo(250.408, 283.364)
-    path.lineTo(249.842, 277.212)
-    path.lineTo(249.49, 271.045)
-    path.lineTo(249.352, 264.869)
-    path.lineTo(249.429, 258.692)
-    path.lineTo(249.721, 252.522)
-    path.lineTo(250.227, 246.365)
-    path.lineTo(250.947, 240.23)
-    path.lineTo(251.88, 234.123)
-    path.lineTo(253.025, 228.053)
-    path.lineTo(254.38, 222.026)
-    path.lineTo(255.944, 216.05)
-    path.lineTo(257.714, 210.132)
-    path.lineTo(259.689, 204.279)
-    path.lineTo(261.867, 198.498)
-    path.lineTo(264.244, 192.796)
-    path.lineTo(266.818, 187.181)
-    path.lineTo(269.586, 181.658)
-    path.lineTo(272.544, 176.235)
-    path.lineTo(275.688, 170.918)
-    path.lineTo(279.016, 165.713)
-    path.lineTo(282.523, 160.628)
-    path.lineTo(286.204, 155.667)
-    path.lineTo(290.055, 150.838)
-    path.lineTo(294.073, 146.145)
-    path.lineTo(298.25, 141.595)
-    path.lineTo(302.584, 137.192)
-    path.lineTo(307.068, 132.943)
-    path.lineTo(311.697, 128.853)
-    path.lineTo(316.465, 124.926)
-    path.lineTo(321.367, 121.167)
-    path.lineTo(326.397, 117.581)
-    path.lineTo(331.549, 114.172)
-    path.lineTo(336.816, 110.944)
-    path.lineTo(342.191, 107.901)
-    path.lineTo(347.67, 105.046)
-    path.lineTo(353.244, 102.384)
-    path.lineTo(358.908, 99.918)
-    path.lineTo(364.654, 97.65)
-    path.lineTo(370.475, 95.583)
-    path.lineTo(376.365, 93.719)
-    path.lineTo(382.315, 92.062)
-    path.lineTo(388.32, 90.612)
-    path.lineTo(394.372, 89.372)
-    path.lineTo(400.463, 88.343)
-    path.lineTo(406.586, 87.527)
-    path.lineTo(412.734, 86.924)
-    path.lineTo(418.899, 86.535)
-    path.lineTo(425.074, 86.36)
-    path.lineTo(431.251, 86.401)
-    path.lineTo(437.423, 86.656)
-    path.lineTo(443.583, 87.126)
-    path.lineTo(449.722, 87.809)
-    path.lineTo(455.834, 88.706)
-    path.lineTo(461.911, 89.814)
-    path.lineTo(467.946, 91.133)
-    path.lineTo(473.931, 92.661)
-    path.lineTo(479.86, 94.397)
-    path.lineTo(485.725, 96.337)
-    path.lineTo(491.518, 98.48)
-    path.lineTo(497.234, 100.823)
-    path.lineTo(502.865, 103.364)
-    path.lineTo(508.404, 106.098)
-    path.lineTo(513.845, 109.024)
-    path.lineTo(519.18, 112.137)
-    path.lineTo(524.404, 115.434)
-    path.lineTo(529.511, 118.91)
-    path.lineTo(534.493, 122.562)
-    path.lineTo(539.346, 126.385)
-    path.lineTo(544.062, 130.374)
-    path.lineTo(548.637, 134.524)
-    path.lineTo(553.065, 138.832)
-    path.lineTo(557.341, 143.29)
-    path.lineTo(561.459, 147.895)
-    path.lineTo(565.414, 152.64)
-    path.lineTo(569.202, 157.52)
-    path.lineTo(572.818, 162.528)
-    path.lineTo(576.258, 167.659)
-    path.lineTo(579.517, 172.906)
-    path.lineTo(582.592, 178.264)
-    path.lineTo(585.479, 183.726)
-    path.lineTo(588.174, 189.284)
-    path.lineTo(590.674, 194.933)
-    path.lineTo(592.977, 200.665)
-    path.lineTo(595.078, 206.474)
-    path.lineTo(596.977, 212.352)
-    path.lineTo(598.669, 218.293)
-    path.lineTo(600.155, 224.289)
-    path.lineTo(601.431, 230.333)
-    path.lineTo(602.496, 236.418)
-    path.lineTo(603.349, 242.536)
-    path.lineTo(603.988, 248.681)
-    path.lineTo(604.414, 254.843)
-    path.lineTo(604.625, 261.017)
-    path.lineTo(604.621, 267.194)
-    path.lineTo(604.403, 273.368)
-    path.lineTo(603.97, 279.53)
-    path.lineTo(603.323, 285.673)
-    path.lineTo(602.463, 291.791)
-    return path
-}
-let vfPath002 = vfPath002Init()
-func vfPath003Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(376.641, 439.622)
-    path.lineTo(370.566, 437.765)
-    path.lineTo(364.559, 435.697)
-    path.lineTo(358.627, 433.423)
-    path.lineTo(352.778, 430.943)
-    path.lineTo(347.019, 428.262)
-    path.lineTo(341.356, 425.382)
-    path.lineTo(335.797, 422.306)
-    path.lineTo(330.348, 419.04)
-    path.lineTo(325.016, 415.586)
-    path.lineTo(319.808, 411.948)
-    path.lineTo(314.729, 408.132)
-    path.lineTo(309.786, 404.142)
-    path.lineTo(304.984, 399.982)
-    path.lineTo(300.33, 395.657)
-    path.lineTo(295.829, 391.174)
-    path.lineTo(291.487, 386.536)
-    path.lineTo(287.309, 381.751)
-    path.lineTo(283.299, 376.823)
-    path.lineTo(279.464, 371.759)
-    path.lineTo(275.806, 366.564)
-    path.lineTo(272.332, 361.246)
-    path.lineTo(269.044, 355.809)
-    path.lineTo(265.948, 350.262)
-    path.lineTo(263.046, 344.611)
-    path.lineTo(260.343, 338.862)
-    path.lineTo(257.841, 333.022)
-    path.lineTo(255.543, 327.099)
-    path.lineTo(253.453, 321.1)
-    path.lineTo(251.573, 315.032)
-    path.lineTo(249.905, 308.902)
-    path.lineTo(248.451, 302.717)
-    path.lineTo(247.212, 296.486)
-    path.lineTo(246.192, 290.216)
-    path.lineTo(245.39, 283.914)
-    path.lineTo(244.807, 277.588)
-    path.lineTo(244.445, 271.245)
-    path.lineTo(244.303, 264.894)
-    path.lineTo(244.383, 258.541)
-    path.lineTo(244.683, 252.196)
-    path.lineTo(245.203, 245.864)
-    path.lineTo(245.944, 239.554)
-    path.lineTo(246.903, 233.274)
-    path.lineTo(248.08, 227.031)
-    path.lineTo(249.474, 220.833)
-    path.lineTo(251.082, 214.687)
-    path.lineTo(252.903, 208.601)
-    path.lineTo(254.934, 202.581)
-    path.lineTo(257.173, 196.636)
-    path.lineTo(259.618, 190.773)
-    path.lineTo(262.265, 184.997)
-    path.lineTo(265.112, 179.318)
-    path.lineTo(268.154, 173.741)
-    path.lineTo(271.388, 168.272)
-    path.lineTo(274.81, 162.92)
-    path.lineTo(278.416, 157.69)
-    path.lineTo(282.202, 152.588)
-    path.lineTo(286.163, 147.621)
-    path.lineTo(290.295, 142.795)
-    path.lineTo(294.591, 138.116)
-    path.lineTo(299.048, 133.588)
-    path.lineTo(303.659, 129.219)
-    path.lineTo(308.42, 125.012)
-    path.lineTo(313.324, 120.973)
-    path.lineTo(318.365, 117.107)
-    path.lineTo(323.538, 113.419)
-    path.lineTo(328.836, 109.913)
-    path.lineTo(334.252, 106.593)
-    path.lineTo(339.781, 103.464)
-    path.lineTo(345.415, 100.529)
-    path.lineTo(351.148, 97.791)
-    path.lineTo(356.973, 95.254)
-    path.lineTo(362.882, 92.922)
-    path.lineTo(368.868, 90.796)
-    path.lineTo(374.925, 88.88)
-    path.lineTo(381.045, 87.175)
-    path.lineTo(387.221, 85.684)
-    path.lineTo(393.445, 84.409)
-    path.lineTo(399.709, 83.351)
-    path.lineTo(406.006, 82.511)
-    path.lineTo(412.328, 81.891)
-    path.lineTo(418.669, 81.491)
-    path.lineTo(425.019, 81.312)
-    path.lineTo(431.372, 81.353)
-    path.lineTo(437.719, 81.616)
-    path.lineTo(444.054, 82.099)
-    path.lineTo(450.368, 82.802)
-    path.lineTo(456.654, 83.724)
-    path.lineTo(462.903, 84.864)
-    path.lineTo(469.11, 86.22)
-    path.lineTo(475.265, 87.792)
-    path.lineTo(481.362, 89.576)
-    path.lineTo(487.394, 91.572)
-    path.lineTo(493.352, 93.776)
-    path.lineTo(499.23, 96.185)
-    path.lineTo(505.021, 98.798)
-    path.lineTo(510.718, 101.611)
-    path.lineTo(516.313, 104.619)
-    path.lineTo(521.8, 107.821)
-    path.lineTo(527.173, 111.211)
-    path.lineTo(532.424, 114.786)
-    path.lineTo(537.548, 118.542)
-    path.lineTo(542.539, 122.473)
-    path.lineTo(547.389, 126.576)
-    path.lineTo(552.094, 130.845)
-    path.lineTo(556.648, 135.274)
-    path.lineTo(561.045, 139.86)
-    path.lineTo(565.28, 144.595)
-    path.lineTo(569.348, 149.475)
-    path.lineTo(573.244, 154.493)
-    path.lineTo(576.962, 159.644)
-    path.lineTo(580.5, 164.921)
-    path.lineTo(583.852, 170.318)
-    path.lineTo(587.014, 175.827)
-    path.lineTo(589.983, 181.444)
-    path.lineTo(592.755, 187.16)
-    path.lineTo(595.326, 192.97)
-    path.lineTo(597.694, 198.865)
-    path.lineTo(599.855, 204.839)
-    path.lineTo(601.807, 210.884)
-    path.lineTo(603.548, 216.994)
-    path.lineTo(605.076, 223.161)
-    path.lineTo(606.388, 229.377)
-    path.lineTo(607.484, 235.634)
-    path.lineTo(608.361, 241.926)
-    path.lineTo(609.018, 248.245)
-    path.lineTo(609.456, 254.583)
-    path.lineTo(609.673, 260.932)
-    path.lineTo(609.669, 267.285)
-    path.lineTo(609.445, 273.634)
-    path.lineTo(609, 279.971)
-    path.lineTo(608.334, 286.289)
-    path.lineTo(607.45, 292.58)
-    return path
-}
-let vfPath003 = vfPath003Init()
-func vfPath004Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(378.806, 432.072)
-    path.lineTo(372.992, 430.295)
-    path.lineTo(367.243, 428.316)
-    path.lineTo(361.566, 426.139)
-    path.lineTo(355.969, 423.766)
-    path.lineTo(350.457, 421.2)
-    path.lineTo(345.038, 418.444)
-    path.lineTo(339.718, 415.501)
-    path.lineTo(334.503, 412.375)
-    path.lineTo(329.4, 409.069)
-    path.lineTo(324.416, 405.588)
-    path.lineTo(319.555, 401.936)
-    path.lineTo(314.824, 398.117)
-    path.lineTo(310.229, 394.136)
-    path.lineTo(305.775, 389.998)
-    path.lineTo(301.468, 385.707)
-    path.lineTo(297.313, 381.269)
-    path.lineTo(293.314, 376.689)
-    path.lineTo(289.477, 371.973)
-    path.lineTo(285.806, 367.126)
-    path.lineTo(282.306, 362.155)
-    path.lineTo(278.981, 357.065)
-    path.lineTo(275.835, 351.863)
-    path.lineTo(272.871, 346.554)
-    path.lineTo(270.094, 341.145)
-    path.lineTo(267.507, 335.643)
-    path.lineTo(265.113, 330.055)
-    path.lineTo(262.914, 324.387)
-    path.lineTo(260.914, 318.645)
-    path.lineTo(259.114, 312.838)
-    path.lineTo(257.518, 306.971)
-    path.lineTo(256.126, 301.053)
-    path.lineTo(254.941, 295.09)
-    path.lineTo(253.964, 289.089)
-    path.lineTo(253.197, 283.058)
-    path.lineTo(252.639, 277.004)
-    path.lineTo(252.293, 270.934)
-    path.lineTo(252.157, 264.855)
-    path.lineTo(252.233, 258.776)
-    path.lineTo(252.52, 252.703)
-    path.lineTo(253.019, 246.644)
-    path.lineTo(253.727, 240.605)
-    path.lineTo(254.645, 234.595)
-    path.lineTo(255.772, 228.621)
-    path.lineTo(257.105, 222.689)
-    path.lineTo(258.644, 216.807)
-    path.lineTo(260.387, 210.982)
-    path.lineTo(262.331, 205.222)
-    path.lineTo(264.474, 199.532)
-    path.lineTo(266.814, 193.92)
-    path.lineTo(269.347, 188.394)
-    path.lineTo(272.071, 182.958)
-    path.lineTo(274.982, 177.621)
-    path.lineTo(278.077, 172.388)
-    path.lineTo(281.353, 167.265)
-    path.lineTo(284.804, 162.26)
-    path.lineTo(288.427, 157.378)
-    path.lineTo(292.218, 152.624)
-    path.lineTo(296.171, 148.006)
-    path.lineTo(300.283, 143.527)
-    path.lineTo(304.548, 139.195)
-    path.lineTo(308.962, 135.013)
-    path.lineTo(313.518, 130.987)
-    path.lineTo(318.211, 127.122)
-    path.lineTo(323.035, 123.422)
-    path.lineTo(327.986, 119.893)
-    path.lineTo(333.056, 116.537)
-    path.lineTo(338.24, 113.36)
-    path.lineTo(343.531, 110.365)
-    path.lineTo(348.922, 107.556)
-    path.lineTo(354.409, 104.936)
-    path.lineTo(359.983, 102.509)
-    path.lineTo(365.638, 100.276)
-    path.lineTo(371.367, 98.242)
-    path.lineTo(377.164, 96.408)
-    path.lineTo(383.021, 94.776)
-    path.lineTo(388.931, 93.35)
-    path.lineTo(394.887, 92.129)
-    path.lineTo(400.882, 91.117)
-    path.lineTo(406.908, 90.313)
-    path.lineTo(412.959, 89.72)
-    path.lineTo(419.027, 89.337)
-    path.lineTo(425.104, 89.165)
-    path.lineTo(431.184, 89.205)
-    path.lineTo(437.259, 89.456)
-    path.lineTo(443.321, 89.918)
-    path.lineTo(449.363, 90.591)
-    path.lineTo(455.379, 91.473)
-    path.lineTo(461.36, 92.564)
-    path.lineTo(467.3, 93.863)
-    path.lineTo(473.19, 95.367)
-    path.lineTo(479.025, 97.074)
-    path.lineTo(484.798, 98.984)
-    path.lineTo(490.5, 101.093)
-    path.lineTo(496.125, 103.4)
-    path.lineTo(501.667, 105.9)
-    path.lineTo(507.119, 108.592)
-    path.lineTo(512.473, 111.471)
-    path.lineTo(517.725, 114.535)
-    path.lineTo(522.866, 117.78)
-    path.lineTo(527.892, 121.201)
-    path.lineTo(532.796, 124.795)
-    path.lineTo(537.572, 128.557)
-    path.lineTo(542.214, 132.484)
-    path.lineTo(546.717, 136.569)
-    path.lineTo(551.075, 140.808)
-    path.lineTo(555.283, 145.196)
-    path.lineTo(559.336, 149.728)
-    path.lineTo(563.229, 154.398)
-    path.lineTo(566.957, 159.201)
-    path.lineTo(570.516, 164.13)
-    path.lineTo(573.901, 169.18)
-    path.lineTo(577.109, 174.345)
-    path.lineTo(580.135, 179.618)
-    path.lineTo(582.977, 184.993)
-    path.lineTo(585.629, 190.464)
-    path.lineTo(588.09, 196.023)
-    path.lineTo(590.356, 201.665)
-    path.lineTo(592.424, 207.382)
-    path.lineTo(594.293, 213.168)
-    path.lineTo(595.959, 219.015)
-    path.lineTo(597.421, 224.916)
-    path.lineTo(598.677, 230.865)
-    path.lineTo(599.725, 236.854)
-    path.lineTo(600.564, 242.875)
-    path.lineTo(601.194, 248.922)
-    path.lineTo(601.613, 254.988)
-    path.lineTo(601.82, 261.064)
-    path.lineTo(601.817, 267.144)
-    path.lineTo(601.602, 273.22)
-    path.lineTo(601.176, 279.285)
-    path.lineTo(600.539, 285.331)
-    path.lineTo(599.692, 291.352)
-    return path
-}
-let vfPath004 = vfPath004Init()
-func vfPath005Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(290.912, 378.191)
-    path.lineTo(287.01, 373.372)
-    path.lineTo(283.278, 368.42)
-    path.lineTo(279.721, 363.341)
-    path.lineTo(276.344, 358.14)
-    path.lineTo(273.151, 352.825)
-    path.lineTo(270.144, 347.402)
-    path.lineTo(267.329, 341.877)
-    path.lineTo(264.709, 336.257)
-    path.lineTo(262.286, 330.549)
-    path.lineTo(260.064, 324.76)
-    path.lineTo(258.045, 318.897)
-    path.lineTo(256.232, 312.967)
-    path.lineTo(254.627, 306.977)
-    path.lineTo(253.232, 300.936)
-    path.lineTo(252.049, 294.849)
-    path.lineTo(251.079, 288.724)
-    path.lineTo(250.323, 282.569)
-    path.lineTo(249.783, 276.392)
-    path.lineTo(249.458, 270.2)
-    path.lineTo(249.35, 264)
-    path.lineTo(249.458, 257.8)
-    path.lineTo(249.783, 251.608)
-    path.lineTo(250.323, 245.431)
-    path.lineTo(251.079, 239.276)
-    path.lineTo(252.049, 233.151)
-    path.lineTo(253.232, 227.064)
-    path.lineTo(254.627, 221.023)
-    path.lineTo(256.232, 215.033)
-    path.lineTo(258.045, 209.103)
-    path.lineTo(260.064, 203.24)
-    path.lineTo(262.286, 197.451)
-    path.lineTo(264.709, 191.743)
-    path.lineTo(267.329, 186.123)
-    path.lineTo(270.144, 180.598)
-    path.lineTo(273.151, 175.175)
-    path.lineTo(276.344, 169.86)
-    path.lineTo(279.721, 164.659)
-    path.lineTo(283.278, 159.58)
-    path.lineTo(287.01, 154.628)
-    path.lineTo(290.912, 149.809)
-    path.lineTo(294.98, 145.129)
-    path.lineTo(299.209, 140.594)
-    path.lineTo(303.594, 136.209)
-    path.lineTo(308.129, 131.98)
-    path.lineTo(312.809, 127.912)
-    path.lineTo(317.628, 124.01)
-    path.lineTo(322.58, 120.278)
-    path.lineTo(327.659, 116.721)
-    path.lineTo(332.86, 113.344)
-    path.lineTo(338.175, 110.151)
-    path.lineTo(343.598, 107.144)
-    path.lineTo(349.123, 104.329)
-    path.lineTo(354.743, 101.709)
-    path.lineTo(360.451, 99.286)
-    path.lineTo(366.24, 97.064)
-    path.lineTo(372.103, 95.045)
-    path.lineTo(378.033, 93.232)
-    path.lineTo(384.023, 91.627)
-    path.lineTo(390.064, 90.232)
-    path.lineTo(396.151, 89.049)
-    return path
-}
-let vfPath005 = vfPath005Init()
-func vfPath006Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(380.095, 427.578)
-    path.lineTo(374.422, 425.844)
-    path.lineTo(368.813, 423.913)
-    path.lineTo(363.274, 421.787)
-    path.lineTo(357.813, 419.47)
-    path.lineTo(352.436, 416.964)
-    path.lineTo(347.15, 414.272)
-    path.lineTo(341.961, 411.398)
-    path.lineTo(336.875, 408.344)
-    path.lineTo(331.898, 405.115)
-    path.lineTo(327.037, 401.715)
-    path.lineTo(322.298, 398.147)
-    path.lineTo(317.686, 394.416)
-    path.lineTo(313.207, 390.526)
-    path.lineTo(308.866, 386.483)
-    path.lineTo(304.668, 382.291)
-    path.lineTo(300.62, 377.955)
-    path.lineTo(296.724, 373.481)
-    path.lineTo(292.988, 368.874)
-    path.lineTo(289.414, 364.139)
-    path.lineTo(286.007, 359.282)
-    path.lineTo(282.771, 354.31)
-    path.lineTo(279.711, 349.228)
-    path.lineTo(276.83, 344.043)
-    path.lineTo(274.131, 338.76)
-    path.lineTo(271.619, 333.386)
-    path.lineTo(269.294, 327.928)
-    path.lineTo(267.162, 322.392)
-    path.lineTo(265.224, 316.786)
-    path.lineTo(263.482, 311.115)
-    path.lineTo(261.939, 305.387)
-    path.lineTo(260.597, 299.608)
-    path.lineTo(259.457, 293.787)
-    path.lineTo(258.521, 287.929)
-    path.lineTo(257.789, 282.042)
-    path.lineTo(257.263, 276.133)
-    path.lineTo(256.943, 270.209)
-    path.lineTo(256.83, 264.278)
-    path.lineTo(256.924, 258.347)
-    path.lineTo(257.224, 252.422)
-    path.lineTo(257.731, 246.512)
-    path.lineTo(258.443, 240.622)
-    path.lineTo(259.361, 234.761)
-    path.lineTo(260.482, 228.936)
-    path.lineTo(261.805, 223.153)
-    path.lineTo(263.329, 217.42)
-    path.lineTo(265.052, 211.744)
-    path.lineTo(266.972, 206.131)
-    path.lineTo(269.086, 200.588)
-    path.lineTo(271.392, 195.122)
-    path.lineTo(273.888, 189.74)
-    path.lineTo(276.569, 184.449)
-    path.lineTo(279.433, 179.254)
-    path.lineTo(282.477, 174.162)
-    path.lineTo(285.696, 169.179)
-    path.lineTo(289.087, 164.311)
-    path.lineTo(292.645, 159.565)
-    path.lineTo(296.367, 154.945)
-    path.lineTo(300.248, 150.459)
-    path.lineTo(304.282, 146.11)
-    path.lineTo(308.466, 141.904)
-    path.lineTo(312.794, 137.846)
-    path.lineTo(317.26, 133.942)
-    path.lineTo(321.86, 130.196)
-    path.lineTo(326.588, 126.613)
-    path.lineTo(331.437, 123.197)
-    path.lineTo(336.403, 119.951)
-    path.lineTo(341.479, 116.881)
-    path.lineTo(346.659, 113.99)
-    path.lineTo(351.936, 111.28)
-    path.lineTo(357.305, 108.757)
-    path.lineTo(362.759, 106.422)
-    path.lineTo(368.29, 104.278)
-    path.lineTo(373.893, 102.329)
-    path.lineTo(379.56, 100.576)
-    path.lineTo(385.285, 99.022)
-    path.lineTo(391.061, 97.668)
-    path.lineTo(396.88, 96.517)
-    path.lineTo(402.736, 95.569)
-    path.lineTo(408.622, 94.825)
-    return path
-}
-let vfPath006 = vfPath006Init()
-func vfPath007Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(408.379, 92.594)
-    path.lineTo(414.442, 92.044)
-    path.lineTo(420.52, 91.708)
-    path.lineTo(426.606, 91.586)
-    path.lineTo(432.693, 91.68)
-    path.lineTo(438.773, 91.988)
-    path.lineTo(444.838, 92.511)
-    path.lineTo(450.881, 93.248)
-    path.lineTo(456.894, 94.197)
-    path.lineTo(462.87, 95.358)
-    path.lineTo(468.801, 96.73)
-    path.lineTo(474.679, 98.31)
-    path.lineTo(480.499, 100.096)
-    path.lineTo(486.252, 102.087)
-    path.lineTo(491.931, 104.28)
-    path.lineTo(497.529, 106.671)
-    path.lineTo(503.039, 109.259)
-    path.lineTo(508.454, 112.04)
-    path.lineTo(513.768, 115.01)
-    path.lineTo(518.973, 118.166)
-    path.lineTo(524.064, 121.504)
-    path.lineTo(529.034, 125.019)
-    path.lineTo(533.877, 128.708)
-    path.lineTo(538.586, 132.565)
-    path.lineTo(543.157, 136.586)
-    path.lineTo(547.582, 140.766)
-    path.lineTo(551.857, 145.1)
-    return path
-}
-let vfPath007 = vfPath007Init()
-func vfPath008Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(552.67, 144.326)
-    path.lineTo(556.816, 148.837)
-    path.lineTo(560.801, 153.492)
-    path.lineTo(564.619, 158.284)
-    path.lineTo(568.265, 163.208)
-    path.lineTo(571.735, 168.258)
-    path.lineTo(575.025, 173.427)
-    path.lineTo(578.13, 178.709)
-    path.lineTo(581.046, 184.097)
-    path.lineTo(583.771, 189.585)
-    path.lineTo(586.3, 195.166)
-    path.lineTo(588.631, 200.833)
-    path.lineTo(590.76, 206.578)
-    path.lineTo(592.685, 212.395)
-    path.lineTo(594.404, 218.276)
-    path.lineTo(595.914, 224.214)
-    path.lineTo(597.213, 230.202)
-    path.lineTo(598.3, 236.232)
-    path.lineTo(599.173, 242.296)
-    path.lineTo(599.832, 248.388)
-    path.lineTo(600.276, 254.499)
-    path.lineTo(600.503, 260.622)
-    path.lineTo(600.514, 266.749)
-    path.lineTo(600.309, 272.873)
-    path.lineTo(599.888, 278.985)
-    path.lineTo(599.251, 285.079)
-    path.lineTo(598.399, 291.147)
-    return path
-}
-let vfPath008 = vfPath008Init()
-func vfPath009Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(382.672, 418.59)
-    path.lineTo(375.456, 443.756)
-    path.moveTo(318.766, 382.947)
-    path.lineTo(301.147, 402.311)
-    path.moveTo(277.268, 322.679)
-    path.lineTo(252.893, 332.232)
-    path.moveTo(266.768, 250.263)
-    path.lineTo(240.683, 248.027)
-    path.moveTo(289.44, 180.691)
-    path.lineTo(267.047, 167.129)
-    path.moveTo(340.591, 128.366)
-    path.lineTo(326.525, 106.286)
-    path.moveTo(409.632, 104.121)
-    path.lineTo(406.804, 78.094)
-    path.moveTo(482.267, 112.975)
-    path.lineTo(491.264, 88.389)
-    path.moveTo(543.461, 153.095)
-    path.lineTo(562.42, 135.041)
-    path.moveTo(580.545, 216.176)
-    path.lineTo(605.54, 208.391)
-    path.moveTo(585.84, 289.158)
-    path.lineTo(611.698, 293.253)
-    return path
-}
-let vfPath009 = vfPath009Init()
-func vfPath010Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(396.073, 371.854)
-    path.lineTo(394.012, 379.044)
-    path.moveTo(386.316, 368.564)
-    path.lineTo(383.604, 375.535)
-    path.moveTo(376.902, 364.394)
-    path.lineTo(373.562, 371.087)
-    path.moveTo(367.909, 359.379)
-    path.lineTo(363.969, 365.737)
-    path.moveTo(359.414, 353.56)
-    path.lineTo(354.908, 359.53)
-    path.moveTo(351.488, 346.987)
-    path.lineTo(346.454, 352.519)
-    path.moveTo(344.198, 339.715)
-    path.lineTo(338.678, 344.762)
-    path.moveTo(337.606, 331.805)
-    path.lineTo(331.646, 336.325)
-    path.moveTo(331.766, 323.324)
-    path.lineTo(325.417, 327.279)
-    path.moveTo(326.729, 314.344)
-    path.lineTo(320.044, 317.7)
-    path.moveTo(322.536, 304.939)
-    path.lineTo(315.571, 307.668)
-    path.moveTo(319.222, 295.19)
-    path.lineTo(312.037, 297.269)
-    path.moveTo(316.817, 285.178)
-    path.lineTo(309.471, 286.59)
-    path.moveTo(315.339, 274.988)
-    path.lineTo(307.895, 275.72)
-    path.moveTo(314.802, 264.705)
-    path.lineTo(307.322, 264.752)
-    path.moveTo(315.21, 254.416)
-    path.lineTo(307.757, 253.777)
-    path.moveTo(316.559, 244.208)
-    path.lineTo(309.197, 242.889)
-    path.moveTo(318.839, 234.167)
-    path.lineTo(311.628, 232.178)
-    path.moveTo(322.029, 224.377)
-    path.lineTo(315.031, 221.735)
-    path.moveTo(326.104, 214.92)
-    path.lineTo(319.377, 211.648)
-    path.moveTo(331.028, 205.877)
-    path.lineTo(324.63, 202.003)
-    path.moveTo(336.761, 197.324)
-    path.lineTo(330.745, 192.879)
-    path.moveTo(343.253, 189.332)
-    path.lineTo(337.67, 184.354)
-    path.moveTo(350.451, 181.969)
-    path.lineTo(345.348, 176.5)
-    path.moveTo(358.294, 175.297)
-    path.lineTo(353.713, 169.383)
-    path.moveTo(366.715, 169.371)
-    path.lineTo(362.696, 163.063)
-    path.moveTo(375.644, 164.243)
-    path.lineTo(372.22, 157.593)
-    path.moveTo(385.005, 159.955)
-    path.lineTo(382.206, 153.019)
-    path.moveTo(394.721, 156.544)
-    path.lineTo(392.569, 149.38)
-    path.moveTo(404.708, 154.037)
-    path.lineTo(403.222, 146.706)
-    path.moveTo(414.882, 152.456)
-    path.lineTo(414.075, 145.02)
-    path.moveTo(425.159, 151.815)
-    path.lineTo(425.037, 144.336)
-    path.moveTo(435.452, 152.119)
-    path.lineTo(436.015, 144.66)
-    path.moveTo(445.673, 153.365)
-    path.lineTo(446.918, 145.989)
-    path.moveTo(455.737, 155.542)
-    path.lineTo(457.653, 148.312)
-    path.moveTo(465.559, 158.634)
-    path.lineTo(468.129, 151.609)
-    path.moveTo(475.056, 162.612)
-    path.lineTo(478.259, 155.853)
-    path.moveTo(484.148, 167.445)
-    path.lineTo(487.958, 161.008)
-    path.moveTo(492.759, 173.09)
-    path.lineTo(497.143, 167.03)
-    path.moveTo(500.817, 179.502)
-    path.lineTo(505.738, 173.868)
-    path.moveTo(508.252, 186.625)
-    path.lineTo(513.669, 181.466)
-    path.moveTo(515.003, 194.399)
-    path.lineTo(520.87, 189.759)
-    path.moveTo(521.013, 202.76)
-    path.lineTo(527.281, 198.678)
-    path.moveTo(526.232, 211.637)
-    path.lineTo(532.847, 208.146)
-    path.moveTo(530.614, 220.954)
-    path.lineTo(537.522, 218.085)
-    path.moveTo(534.124, 230.635)
-    path.lineTo(541.266, 228.41)
-    path.moveTo(536.732, 240.596)
-    path.lineTo(544.047, 239.035)
-    path.moveTo(538.415, 250.754)
-    path.lineTo(545.843, 249.871)
-    path.moveTo(539.161, 261.024)
-    path.lineTo(546.638, 260.825)
-    path.moveTo(538.961, 271.319)
-    path.lineTo(546.425, 271.807)
-    path.moveTo(537.819, 281.552)
-    path.lineTo(545.207, 282.722)
-    return path
-}
-let vfPath010 = vfPath010Init()
-func vfPath011Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(378.38, 436.04)
-    path.lineTo(387.73, 413.6)
-    path.quadTo(389.6, 409.86, 395.21, 409.86)
-    path.lineTo(443.83, 409.86)
-    path.quadTo(449.44, 409.86, 451.31, 415.47)
-    path.lineTo(456.92, 434.17)
-    return path
-}
-let vfPath011 = vfPath011Init()
-func vfPath012Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(13, 158)
-    path.lineTo(192, 158)
-    path.quadTo(205, 158, 211, 163)
-    path.lineTo(228, 172)
-    return path
-}
-let vfPath012 = vfPath012Init()
-func vfPath013Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(624, 312)
-    path.lineTo(647, 302)
-    path.quadTo(657, 297, 671, 297)
-    path.lineTo(830, 297)
-    return path
-}
-let vfPath013 = vfPath013Init()
-func vfPath014Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(631, 453)
-    path.lineTo(651, 453)
-    path.quadTo(654, 453, 654, 456)
-    path.lineTo(654, 463)
-    path.quadTo(654, 466, 651, 466)
-    path.lineTo(631, 466)
-    path.quadTo(628, 466, 628, 463)
-    path.lineTo(628, 456)
-    path.quadTo(628, 453, 631, 453)
-    path.close()
-    return path
-}
-let vfPath014 = vfPath014Init()
-func vfScene0(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.save()
-    canvas.clipPath(path: vfPath000)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 424, y1: 48, x2: 424, y2: 480, colors: [vfPaint(ctx, rgba(35, 33, 49, 1), rgba(35, 33, 49, 1), rgba(35, 33, 49, 1)), vfPaint(ctx, rgba(28, 27, 39, 1), rgba(28, 27, 39, 1), rgba(28, 27, 39, 1)), vfPaint(ctx, rgba(12, 13, 20, 1), rgba(12, 13, 20, 1), rgba(12, 13, 20, 1))], locations: [0, 0.5, 1])
-    canvas.restore()
-}
-func vfForeground0(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.save()
-    canvas.clipPath(path: vfPath001)
-    canvas.translate(dx: 427, dy: 264)
-    canvas.scale(sx: 187, sy: 187)
-    canvas.drawRadialGradient(cx: 0.0, cy: 0.0, radius: 1.0, colors: [vfPaint(ctx, rgba(14, 15, 22, 1), rgba(14, 15, 22, 1), rgba(14, 15, 22, 1)), vfPaint(ctx, rgba(26, 26, 37, 1), rgba(26, 26, 37, 1), rgba(26, 26, 37, 1)), vfPaint(ctx, rgba(35, 33, 47, 1), rgba(35, 33, 47, 1), rgba(35, 33, 47, 1)), vfPaint(ctx, rgba(28, 27, 39, 0), rgba(28, 27, 39, 0), rgba(28, 27, 39, 0))], locations: [0, 0.7, 0.91, 1])
-    canvas.restore()
-    canvas.strokePath(path: vfPath002, color: rgba(8, 8, 14, 1), lineWidth: 17.204, cap: .round, join: .round)
-    canvas.strokePath(path: vfPath003, color: rgba(179, 176, 190, 1), lineWidth: 2.244, cap: .round, join: .round)
-    canvas.strokePath(path: vfPath004, color: rgba(78, 75, 92, 1), lineWidth: 8.976, cap: .round, join: .round)
-    canvas.strokePath(path: vfPath005, color: rgba(187, 185, 201, 1), lineWidth: 2.618, cap: .round, join: .round)
-    canvas.strokePath(path: vfPath006, color: rgba(202, 201, 214, 1), lineWidth: 2.431, cap: .round, join: .round)
-    canvas.strokePath(path: vfPath007, color: rgba(255, 148, 36, 1), lineWidth: 3.74, cap: .round, join: .round)
-    canvas.strokePath(path: vfPath008, color: rgba(251, 59, 66, 1), lineWidth: 7.48, cap: .round, join: .round)
-    canvas.strokePath(path: vfPath010, color: rgba(88, 87, 105, 1), lineWidth: 1.496, cap: .round, join: .round)
-    canvas.strokePath(path: vfPath009, color: rgba(12, 13, 20, 1), lineWidth: 7.667, cap: .round, join: .round)
-    canvas.strokePath(path: vfPath009, color: rgba(248, 249, 252, 1), lineWidth: 3.0855, cap: .round, join: .round)
-    vfDrawText(canvas, "0", 388.342, 398.817, 24.684, 0, 0.65, 0, rgba(248, 249, 252, 1), DashTextAlign.center, 0)
-}
-func vfForeground1(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    vfDrawText(canvas, "1", 332.61, 367.733, 24.684, 0, 0.65, 0, rgba(248, 249, 252, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, "2", 296.419, 315.174, 24.684, 0, 0.65, 0, rgba(248, 249, 252, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, "3", 287.263, 252.02, 24.684, 0, 0.65, 0, rgba(248, 249, 252, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, "4", 307.035, 191.347, 24.684, 0, 0.65, 0, rgba(248, 249, 252, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, "5", 351.644, 145.714, 24.684, 0, 0.65, 0, rgba(248, 249, 252, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, "6", 411.853, 124.57, 24.684, 0, 0.65, 0, rgba(248, 249, 252, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, "7", 475.198, 132.292, 24.684, 0, 0.65, 0, rgba(248, 249, 252, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, "8", 528.565, 167.281, 24.684, 0, 0.65, 0, rgba(251, 59, 66, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, "9", 560.905, 222.293, 24.684, 0, 0.65, 0, rgba(251, 59, 66, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, "10", 565.523, 285.94, 24.684, 0, 0.65, 0, rgba(251, 59, 66, 1), DashTextAlign.center, 0)
-    canvas.strokePath(path: vfPath011, color: rgba(91, 89, 106, 1), lineWidth: 2.4, cap: .round, join: .round)
-    vfNeedle(canvas, ctx, 427, 264, 185.13, 106, 263, 1000, 5, rgba(248, 104, 35, 1), true, true)
-}
-func vfForeground2(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    vfDrawText(canvas, s.vehiclePowerWatts == nil ? "×0.1 G" : "×100 W", 427, 198.55, 18.7, 112.2, 0.65, 0, rgba(202, 201, 214, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, dashboardSpeedText(s), 427, 264, 100, 213, 0.65, 0, rgba(248, 249, 252, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, "km/h", 427, 321.97, 23, 0, 0.65, 0, rgba(202, 201, 214, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, vfVirtualGear(ctx, true), 519, 363, 56.1, 92, 0.65, 0, rgba(255, 148, 36, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, vfGear(s), 419, 366, 23.5, 52, 0.65, 0, rgba(248, 249, 252, 1), DashTextAlign.center, 0)
-    canvas.strokePath(path: vfPath012, color: rgba(248, 104, 35, 1), lineWidth: 2.7, cap: .round, join: .round)
-    vfDrawText(canvas, "TRIP", 14, 184, 18, 0, 0.65, 0, rgba(163, 163, 183, 1), DashTextAlign.left, 0)
-    vfDrawText(canvas, fmt1(s.displayedTripDistanceKm), 13, 224, 43, 126, 0.65, 0, rgba(248, 249, 252, 1), DashTextAlign.left, 0)
-    vfDrawText(canvas, "km", 214, 229, 21, 0, 0.65, 0, rgba(202, 201, 214, 1), DashTextAlign.right, 0)
-    canvas.drawLine(x1: 12, y1: 252, x2: 214, y2: 252, color: rgba(91, 89, 106, 1), width: 1.25)
-    vfDrawText(canvas, "AVG SPEED", 14, 278, 18, 0, 0.65, 0, rgba(163, 163, 183, 1), DashTextAlign.left, 0)
-    vfDrawText(canvas, fmt0(s.avgSpeedKmh), 13, 315, 41, 126, 0.65, 0, rgba(248, 249, 252, 1), DashTextAlign.left, 0)
-}
-func vfForeground3(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    vfDrawText(canvas, "km/h", 214, 318, 21, 0, 0.65, 0, rgba(202, 201, 214, 1), DashTextAlign.right, 0)
-    canvas.drawLine(x1: 12, y1: 340, x2: 214, y2: 340, color: rgba(91, 89, 106, 1), width: 1.25)
-    vfDrawText(canvas, snapshotClockText(s), 14, 367, 23, 160, 0.65, 0, rgba(202, 201, 214, 1), DashTextAlign.left, 0)
-    vfDrawText(canvas, "720", 806, 285, 25, 0, 0.65, 0, rgba(248, 249, 252, 1), DashTextAlign.right, 0.16)
-    vfDrawText(canvas, "S", 829, 285, 25, 0, 0.65, 0, rgba(251, 59, 66, 1), DashTextAlign.right, 0.16)
-    canvas.strokePath(path: vfPath013, color: rgba(248, 104, 35, 1), lineWidth: 2.45, cap: .round, join: .round)
-    vfTires(canvas, ctx, DashRect(x: 624, y: 303, width: 209, height: 156), rgba(202, 201, 214, 1), false, ctx.metrics)
-    canvas.strokePath(path: vfPath014, color: rgba(163, 163, 183, 1), lineWidth: 1.6, cap: .round, join: .round)
-    canvas.drawLine(x1: 657, y1: 457, x2: 657, y2: 463, color: rgba(163, 163, 183, 1), width: 1.7)
-    vfBatteryBar(canvas, ctx, DashRect(x: 632, y: 456, width: 19, height: 7), rgba(147, 235, 112, 1), rgba(43, 49, 55, 1))
-    vfDrawText(canvas, ctx.battery.percentText, 665, 460, 20.5, 85, 0.65, 0, rgba(202, 201, 214, 1), DashTextAlign.left, 0)
-    vfDrawText(canvas, ctx.battery.voltageText ?? "", 830, 460, 21, 83, 0.65, 0, rgba(248, 249, 252, 1), DashTextAlign.right, 0)
-}
-func vfForeground4(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    vfNitroArc(canvas, ctx, 427, 264, 198, 106, 369, 519, 444)
-}
-func drawDashXTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: ReactiveThemeState, s: TelemetrySnapshot) {
+public func drawPapaya720Theme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: ReactiveThemeState, s: TelemetrySnapshot) {
     let ctx = beginReactiveThemeFrame(themeKey: "papaya720", canvas: canvas, state: reactiveFX, powerFX: powerFX, s: s)
-    let stage = resolveResponsiveStage(ctx: ctx, policy: .swapUpperLeftWidget)
-    let screen = ctx.screen
-    let lowerCard = screen.floatingAnchor == KeepoutAnchor.bottomLeft || screen.floatingAnchor == KeepoutAnchor.bottomRight
-    let left = lowerCard ? stage.lowerLeftSlot.rect.minX : stage.workRect.minX
-    let right = lowerCard ? stage.lowerRightSlot.rect.maxX : stage.workRect.maxX
-    let sx = (right - left) / 848.0
-    let sy = stage.workRect.height / 432.0
-    canvas.fillRect(rect: DashRect(x: 0.0, y: 0.0, width: screen.width, height: screen.height), color: rgba(0, 0, 0))
-    canvas.drawCustomWallpaper(rect: DashRect(x: 0.0, y: 0.0, width: screen.width, height: screen.height))
-    canvas.save()
-    canvas.scale(sx: screen.width / 848.0, sy: screen.height / 480.0)
-    vfScene0(canvas, ctx, stage, left, sx)
-    canvas.restore()
+    let pal = DashThemePalette(
+        isDark: true, bgPrimary: rgba(12.0, 13.0, 20.0), surfaceFill: rgba(28.0, 27.0, 39.0),
+        surfaceStroke: rgba(91.0, 89.0, 106.0), trackFill: rgba(60.0, 59.0, 73.0),
+        textPrimary: rgba(248.0, 249.0, 252.0), textSecondary: rgba(202.0, 201.0, 214.0),
+        textMuted: rgba(163.0, 163.0, 183.0), accentPrimary: rgba(255.0, 148.0, 36.0),
+        accentSecondary: rgba(248.0, 104.0, 35.0), accentWarn: rgba(255.0, 180.0, 79.0),
+        accentDanger: rgba(251.0, 59.0, 66.0), accentRegen: rgba(147.0, 235.0, 112.0)
+    )
+    let stage = resolveResponsiveStage(ctx: ctx, policy: UpperLayoutPolicy.expandHeroWhenNoNav)
+    let work = stage.workRect
+    let gap = dMin(work.width / 480.0, work.height / 244.0) * 4.0
+    var leftEnd = work.minX + work.width * 0.28
+    var rightStart = work.maxX - work.width * 0.28
+    var leftTop = work.minY
+    var leftBottom = work.maxY
+    var rightTop = work.minY
+    var rightBottom = work.maxY
+    if let card = ctx.screen.floatingKeepout {
+        if card.midX < work.midX {
+            leftEnd = card.maxX
+            if card.midY < work.midY {
+                leftTop = card.maxY
+            } else {
+                leftBottom = card.minY
+            }
+        } else {
+            rightStart = card.minX
+            if card.midY < work.midY {
+                rightTop = card.maxY
+            } else {
+                rightBottom = card.minY
+            }
+        }
+    }
+    let nav = stage.navSlot.rect
+    if stage.navDockedLeft {
+        leftEnd = dLerp(leftEnd, dMax(leftEnd, nav.maxX), stage.navMixEase)
+        leftTop = dLerp(leftTop, dMax(leftTop, nav.maxY), stage.navMixEase)
+    } else {
+        rightStart = dLerp(rightStart, dMin(rightStart, nav.minX), stage.navMixEase)
+        rightTop = dLerp(rightTop, dMax(rightTop, nav.maxY), stage.navMixEase)
+    }
+    let cx = (leftEnd + rightStart) * 0.5
+    let radius = dMin((rightStart - leftEnd) * 0.5 - gap * 0.25, work.height * 0.47)
+    let cy = work.midY
+    let left = DashRect(x: work.minX + gap * 1.8, y: leftTop + gap, width: leftEnd - work.minX - gap * 3.0, height: leftBottom - leftTop - gap * 2.0)
+    let right = DashRect(x: rightStart + gap, y: rightTop + gap, width: work.maxX - rightStart - gap * 2.8, height: rightBottom - rightTop - gap * 2.0)
+
+    let full = DashRect(x: 0.0, y: 0.0, width: ctx.screen.width, height: ctx.screen.height)
+    let backdropOpacity = canvas.hasCustomWallpaper ? 0.45 : 1.0
+    canvas.fillRect(rect: full, color: rgba(35.0, 33.0, 49.0))
+    canvas.drawCustomWallpaper(rect: full)
+    canvas.fillLinearGradient(rect: full, x1: work.midX, y1: 0.0, x2: work.midX, y2: ctx.screen.height,
+                              colors: [rgba(35.0, 33.0, 49.0, backdropOpacity), withAlpha(pal.surfaceFill, backdropOpacity), withAlpha(pal.bgPrimary, backdropOpacity)],
+                              locations: [0.0, 0.48, 1.0])
     canvas.save()
     canvas.clipOutKeepouts()
-    canvas.translate(dx: left, dy: stage.workRect.y - 48.0 * sy)
-    canvas.scale(sx: sx, sy: sy)
-    vfForeground0(canvas, ctx, stage, left, sx)
-    vfForeground1(canvas, ctx, stage, left, sx)
-    vfForeground2(canvas, ctx, stage, left, sx)
-    vfForeground3(canvas, ctx, stage, left, sx)
-    vfForeground4(canvas, ctx, stage, left, sx)
+    draw720TripWing(canvas, left, ctx, pal)
+    draw720TelemetryWing(canvas, right, ctx, pal)
+    canvas.save()
+    canvas.translate(dx: cx, dy: cy)
+    canvas.scale(sx: radius / 100.0, sy: radius / 100.0)
+    draw720PowerDial(canvas, ctx, pal)
     canvas.restore()
-    drawNavViewportWidget(canvas: canvas, slot: stage.navSlot, slideOffsetX: stage.navSlideOffsetX, ctx: ctx, pal: vfPalette(rgba(118, 195, 255), false))
+    drawNavViewportWidget(canvas: canvas, slot: stage.navSlot, slideOffsetX: stage.navSlideOffsetX, ctx: ctx, pal: pal, frameStyle: NavFrameStyle.seamlessVignette)
+    canvas.restore()
+}
+
+// Angles increase clockwise in display coordinates. The open sector leaves room for the gear below the speed.
+private func draw720PowerDial(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ pal: DashThemePalette) {
+    let start = 106.0
+    let span = 263.0
+    canvas.drawRadialGradient(cx: 0.0, cy: 0.0, radius: 100.0, colors: [rgba(14.0, 15.0, 22.0), rgba(26.0, 26.0, 37.0), rgba(35.0, 33.0, 47.0), withAlpha(pal.surfaceFill, 0.0)], locations: [0.0, 0.70, 0.91, 1.0])
+    canvas.drawArc(cx: 0.0, cy: 0.0, radius: 95.0, startDeg: start, endDeg: start + span, color: rgba(8.0, 8.0, 14.0), lineWidth: 9.2, cap: DashLineCap.butt)
+    canvas.drawArc(cx: 0.0, cy: 0.0, radius: 97.7, startDeg: start, endDeg: start + span, color: rgba(179.0, 176.0, 190.0), lineWidth: 1.2, cap: DashLineCap.butt)
+    canvas.drawArc(cx: 0.0, cy: 0.0, radius: 93.5, startDeg: start, endDeg: start + span, color: rgba(78.0, 75.0, 92.0), lineWidth: 4.8, cap: DashLineCap.butt)
+    canvas.drawArc(cx: 0.0, cy: 0.0, radius: 95.0, startDeg: 140.0, endDeg: 260.0, color: rgba(187.0, 185.0, 201.0), lineWidth: 1.4, cap: DashLineCap.butt)
+    canvas.drawArc(cx: 0.0, cy: 0.0, radius: 91.0, startDeg: start, endDeg: start + span * 0.6, color: pal.textSecondary, lineWidth: 1.3, cap: DashLineCap.butt)
+    canvas.drawArc(cx: 0.0, cy: 0.0, radius: 92.2, startDeg: start + span * 0.6, endDeg: start + span * 0.8, color: pal.accentPrimary, lineWidth: 2.0, cap: DashLineCap.butt)
+    canvas.drawArc(cx: 0.0, cy: 0.0, radius: 92.8, startDeg: start + span * 0.8, endDeg: start + span, color: pal.accentDanger, lineWidth: 4.0, cap: DashLineCap.butt)
+
+    if ctx.s.nitro.hasTank {
+        let level = dClamp(ctx.s.nitro.levelPercent * 0.01, 0.0, 1.0)
+        let color = mixColor(rgba(188.0, 179.0, 244.0), pal.accentPrimary, ctx.s.nitro.isActive ? ctx.s.nitro.intensity : 0.0)
+        canvas.drawArc(cx: 0.0, cy: 0.0, radius: 103.0, startDeg: start, endDeg: start + span,
+                       color: withAlpha(color, 0.22), lineWidth: 1.5, cap: DashLineCap.round)
+        canvas.drawText(text: "NOS", x: 0.0, y: 97.0, size: 6.0,
+                        weight: DashFontWeight.heavy, color: color, align: DashTextAlign.center)
+        if level > 0.0 {
+            canvas.drawArc(cx: 0.0, cy: 0.0, radius: 103.0, startDeg: start, endDeg: start + span * level,
+                           color: color, lineWidth: 1.6, cap: DashLineCap.round)
+        }
+    }
+
+    let fineTicks = DashPath()
+    let majorTicks = DashPath()
+    for tick in 0...50 {
+        let angle = (start + span * toDouble(tick) / 50.0) * DASH_PI / 180.0
+        let dx = dCos(angle)
+        let dy = dSin(angle)
+        fineTicks.moveTo(dx * 60.0, dy * 60.0)
+        fineTicks.lineTo(dx * 64.0, dy * 64.0)
+        if tick % 5 == 0 {
+            majorTicks.moveTo(dx * 86.0, dy * 86.0)
+            majorTicks.lineTo(dx * 100.0, dy * 100.0)
+            let digit = tick / 5
+            let ink = digit >= 8 ? pal.accentDanger : pal.textPrimary
+            canvas.drawText(text: "\(digit)", x: dx * 75.0, y: dy * 75.0, size: 13.2, weight: DashFontWeight.bold, color: ink, align: DashTextAlign.center, monoDigits: true)
+        }
+    }
+    canvas.strokePath(path: fineTicks, color: rgba(88.0, 87.0, 105.0), lineWidth: 0.8, cap: DashLineCap.butt, join: DashLineJoin.miter, dash: nil)
+    canvas.strokePath(path: majorTicks, color: pal.bgPrimary, lineWidth: 4.1, cap: DashLineCap.butt, join: DashLineJoin.miter, dash: nil)
+    canvas.strokePath(path: majorTicks, color: pal.textPrimary, lineWidth: 1.65, cap: DashLineCap.butt, join: DashLineJoin.miter, dash: nil)
+    let heel = DashPath()
+    heel.moveTo(-26.0, 92.0)
+    heel.lineTo(-21.0, 80.0)
+    heel.quadTo(-20.0, 78.0, -17.0, 78.0)
+    heel.lineTo(9.0, 78.0)
+    heel.quadTo(12.0, 78.0, 13.0, 81.0)
+    heel.lineTo(16.0, 91.0)
+    canvas.strokePath(path: heel, color: pal.surfaceStroke, lineWidth: 1.3, cap: DashLineCap.butt, join: DashLineJoin.round, dash: nil)
+
+    // A floating blade follows Ferrari Giallo's shared filtered needle without crossing the speed.
+    let needleAngle = (start + span * dClamp(ctx.fx.powerDialNeedleFrac, 0.0, 1.0)) * DASH_PI / 180.0
+    let dx = dCos(needleAngle)
+    let dy = dSin(needleAngle)
+    let blade = DashPath()
+    blade.moveTo(dx * 99.0, dy * 99.0)
+    blade.lineTo(dx * 67.0 - dy * 2.7, dy * 67.0 + dx * 2.7)
+    blade.lineTo(dx * 62.0, dy * 62.0)
+    blade.lineTo(dx * 67.0 + dy * 2.7, dy * 67.0 - dx * 2.7)
+    blade.close()
+    canvas.fillPath(path: blade, color: pal.accentSecondary)
+    canvas.drawLine(x1: dx * 68.0, y1: dy * 68.0, x2: dx * 97.0, y2: dy * 97.0, color: rgba(255.0, 230.0, 174.0), width: 1.0, cap: DashLineCap.round)
+
+    var scaleText = "×100 W"
+    var gearText = "\(iMax(1, ctx.fx.virtualPowerGear))"
+    var gearColor = pal.accentPrimary
+    if ctx.s.vehiclePowerWatts == nil {
+        scaleText = "×0.1 G"
+        let smoothG = ctx.fx.powerDialGSmooth
+        let cleanG = dAbs(smoothG) < 0.005 ? 0.0 : smoothG
+        gearText = fmtSigned2(cleanG) + "G"
+        if cleanG < -0.03 {
+            gearColor = pal.accentRegen
+        }
+    } else if ctx.fx.powerDialRegenActive {
+        gearText = "REG"
+        gearColor = pal.accentRegen
+    }
+    let speedText = dashboardSpeedText(ctx.s)
+    let speedSize = strLen(speedText) < 3 ? 55.0 : 45.0
+    canvas.drawText(text: scaleText, x: 0.0, y: -35.0, size: 10.0, weight: DashFontWeight.semibold, color: pal.textSecondary, align: DashTextAlign.center)
+    canvas.save()
+    canvas.scale(sx: 1.10, sy: 0.94)
+    canvas.drawText(text: speedText, x: 0.0, y: 0.0, size: speedSize, weight: DashFontWeight.heavy, color: pal.textPrimary, align: DashTextAlign.center, monoDigits: true)
+    canvas.restore()
+    canvas.drawText(text: "km/h", x: 0.0, y: 31.0, size: 12.0, weight: DashFontWeight.bold, color: pal.textSecondary, align: DashTextAlign.center)
+    drawMotoGearBadge(canvas: canvas, badgeX: -22.0, badgeY: 43.0, badgeW: 32.0,
+                     badgeH: 22.0, compact: true, ctx: ctx)
+    let gearSize = strLen(gearText) <= 2 ? 30.0 : 18.0
+    canvas.drawText(text: gearText, x: 49.0, y: 53.0, size: gearSize, weight: DashFontWeight.bold, color: gearColor, align: DashTextAlign.center, monoDigits: true)
+}
+
+// Work in wing-local units so trip text can move below the navigation viewport on compact clusters.
+private func draw720TripWing(_ canvas: DashCanvas, _ rect: DashRect, _ ctx: DashThemeContext, _ pal: DashThemePalette) {
+    let unit = dMin(rect.width / 116.0, rect.height / 122.0)
+    canvas.save()
+    canvas.translate(dx: rect.midX - 58.0 * unit, dy: rect.midY - 61.0 * unit)
+    canvas.scale(sx: unit, sy: unit)
+    let seam = DashPath()
+    seam.moveTo(0.0, 4.0)
+    seam.lineTo(96.0, 4.0)
+    seam.quadTo(101.0, 4.0, 105.0, 6.0)
+    seam.lineTo(116.0, 12.0)
+    canvas.strokePath(path: seam, color: pal.accentSecondary, lineWidth: 1.5, cap: DashLineCap.butt, join: DashLineJoin.round, dash: nil)
+    canvas.drawText(text: "TRIP", x: 1.0, y: 18.0, size: 10.0, weight: DashFontWeight.semibold, color: pal.textMuted, align: DashTextAlign.left, kern: 1.3)
+    let trip = fmt1(dMax(0.0, ctx.s.displayedTripDistanceKm))
+    let tripSize = strLen(trip) < 6 ? 24.0 : 18.0
+    canvas.drawText(text: trip, x: 0.0, y: 39.0, size: tripSize, weight: DashFontWeight.semibold, color: pal.textPrimary, align: DashTextAlign.left, monoDigits: true)
+    canvas.drawText(text: "km", x: 108.0, y: 42.0, size: 11.0, weight: DashFontWeight.medium, color: pal.textSecondary, align: DashTextAlign.right)
+    canvas.drawLine(x1: 0.0, y1: 55.0, x2: 108.0, y2: 55.0, color: pal.surfaceStroke, width: 0.65)
+    canvas.drawText(text: "AVG SPEED", x: 1.0, y: 68.0, size: 10.0, weight: DashFontWeight.semibold, color: pal.textMuted, align: DashTextAlign.left, kern: 0.7)
+    canvas.drawText(text: fmt0(dMax(0.0, ctx.s.avgSpeedKmh)), x: 0.0, y: 88.0, size: 22.0, weight: DashFontWeight.semibold, color: pal.textPrimary, align: DashTextAlign.left, monoDigits: true)
+    canvas.drawText(text: "km/h", x: 108.0, y: 90.0, size: 11.0, weight: DashFontWeight.medium, color: pal.textSecondary, align: DashTextAlign.right)
+    canvas.drawLine(x1: 0.0, y1: 102.0, x2: 108.0, y2: 102.0, color: pal.surfaceStroke, width: 0.65)
+    canvas.drawText(text: snapshotClockText(ctx.s), x: 1.0, y: 115.0, size: 12.0, weight: DashFontWeight.semibold, color: pal.textSecondary, align: DashTextAlign.left, monoDigits: true)
+    canvas.restore()
+}
+
+private func draw720TelemetryWing(_ canvas: DashCanvas, _ rect: DashRect, _ ctx: DashThemeContext, _ pal: DashThemePalette) {
+    let unit = dMin(rect.width / 116.0, rect.height / 108.0)
+    canvas.save()
+    canvas.translate(dx: rect.midX - 58.0 * unit, dy: rect.midY - 54.0 * unit)
+    canvas.scale(sx: unit, sy: unit)
+    canvas.drawText(text: "720", x: 101.3, y: 5.0, size: 14.0, weight: DashFontWeight.heavy, color: pal.textPrimary, align: DashTextAlign.right, skew: 0.16)
+    canvas.drawText(text: "S", x: 112.0, y: 5.0, size: 14.0, weight: DashFontWeight.heavy, color: pal.accentDanger, align: DashTextAlign.right, skew: 0.16)
+    let seam = DashPath()
+    seam.moveTo(0.0, 20.0)
+    seam.lineTo(12.0, 14.0)
+    seam.quadTo(16.0, 12.0, 23.0, 12.0)
+    seam.lineTo(113.0, 12.0)
+    canvas.strokePath(path: seam, color: pal.accentSecondary, lineWidth: 1.4, cap: DashLineCap.butt, join: DashLineJoin.round, dash: nil)
+
+    let tires = ctx.s.tirePressure
+    if tires.hasSamples {
+        draw720WheelGauge(canvas, tires.frontPressureBar, tires.frontTemperatureC, true, pal)
+        draw720WheelGauge(canvas, tires.rearPressureBar, tires.rearTemperatureC, false, pal)
+    } else {
+        var label = "MAX km/h"
+        var value = fmt0(dMax(0.0, ctx.s.maxSpeedKmh))
+        var amount = ctx.s.maxSpeedKmh / dMax(1.0, ctx.s.maxScaleKmh)
+        if let percent = ctx.battery.percent {
+            label = "BATTERY"
+            value = ctx.battery.percentText
+            amount = toDouble(percent) / 100.0
+        }
+        canvas.drawArc(cx: 58.0, cy: 57.0, radius: 34.0, startDeg: 113.0, endDeg: 427.0, color: pal.surfaceStroke, lineWidth: 3.0, cap: DashLineCap.butt)
+        if amount > 0.0 {
+            canvas.drawArc(cx: 58.0, cy: 57.0, radius: 34.0, startDeg: 113.0, endDeg: 113.0 + 314.0 * dClamp(amount, 0.0, 1.0), color: pal.accentRegen, lineWidth: 3.5, cap: DashLineCap.butt)
+        }
+        canvas.drawText(text: value, x: 58.0, y: 53.0, size: 21.0, weight: DashFontWeight.bold, color: pal.textPrimary, align: DashTextAlign.center, monoDigits: true)
+        canvas.drawText(text: label, x: 58.0, y: 72.0, size: 9.0, weight: DashFontWeight.semibold, color: pal.textSecondary, align: DashTextAlign.center)
+    }
+
+    // Pack telemetry has its own footer, with no phone-battery substitution.
+    if let voltage = ctx.battery.voltageText {
+        canvas.drawText(text: voltage, x: 112.0, y: 101.0, size: 11.0, weight: DashFontWeight.semibold, color: pal.textPrimary, align: DashTextAlign.right, monoDigits: true)
+    }
+    if let percent = ctx.battery.percent {
+        let cell = DashPath()
+        cell.addRoundedRect(DashRect(x: 3.0, y: 97.0, width: 14.0, height: 7.0), 1.5)
+        canvas.strokePath(path: cell, color: pal.textMuted, lineWidth: 0.9, cap: DashLineCap.butt, join: DashLineJoin.round, dash: nil)
+        canvas.drawLine(x1: 18.7, y1: 99.0, x2: 18.7, y2: 102.0, color: pal.textMuted, width: 1.0)
+        if percent > 0 {
+            canvas.fillRect(rect: DashRect(x: 4.5, y: 98.5, width: 11.0 * toDouble(percent) / 100.0, height: 4.0), color: pal.accentRegen)
+        }
+        if tires.hasSamples {
+            canvas.drawText(text: ctx.battery.percentText, x: 23.0, y: 101.0, size: 11.0, weight: DashFontWeight.semibold, color: pal.textSecondary, align: DashTextAlign.left, monoDigits: true)
+        }
+    }
+    canvas.restore()
+}
+
+private func draw720WheelGauge(_ canvas: DashCanvas, _ pressure: Double?, _ temperature: Double?, _ front: Bool, _ pal: DashThemePalette) {
+    let start = front ? 106.0 : 277.0
+    let end = front ? 263.0 : 434.0
+    let x = front ? 40.0 : 77.0
+    canvas.drawArc(cx: 58.0, cy: 57.0, radius: 37.0, startDeg: start, endDeg: end, color: pal.surfaceStroke, lineWidth: 3.8, cap: DashLineCap.butt)
+    var wheelLabel = front ? "F" : "R"
+    var value = ""
+    var fraction = 0.0
+    if let p = pressure {
+        value = fmt1(p)
+        fraction = p / 4.0
+        if let t = temperature {
+            wheelLabel += " " + fmt0(t) + "°C"
+        }
+    } else {
+        guard let t = temperature else { return }
+        value = fmt0(t) + "°C"
+        fraction = (t + 20.0) / 120.0
+    }
+    let sweep = (end - start) * dClamp(fraction, 0.0, 1.0)
+    if sweep > 0.0 {
+        let activeStart = front ? start : end - sweep
+        canvas.drawArc(cx: 58.0, cy: 57.0, radius: 37.0, startDeg: activeStart, endDeg: activeStart + sweep, color: pal.accentRegen, lineWidth: 4.2, cap: DashLineCap.butt)
+    }
+    canvas.drawText(text: value, x: x, y: 54.0, size: 17.0, weight: DashFontWeight.bold, color: pal.textPrimary, align: DashTextAlign.center, monoDigits: true)
+    canvas.drawText(text: wheelLabel, x: x, y: 70.0, size: 9.0, weight: DashFontWeight.semibold, color: pal.textSecondary, align: DashTextAlign.center)
 }

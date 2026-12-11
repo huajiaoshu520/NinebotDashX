@@ -1,1568 +1,1963 @@
+// DashX adaptation, 2026-12-11. Original rendering at e8b05309e01ca6d458b884eb2ce18e13ceb24b24.
+// Copyright (c) 2026 Fancy (zyfzsi) <https://github.com/zyfzsi/NinebotDash>
 // SPDX-License-Identifier: GPL-3.0-only
-// @Fancy · https://github.com/zyfzsi/NinebotDash/blob/b0044cc011259a944f7d490f93c77542aedfb5b4/Sources/NinebotDashCore/Themes/GearShiftTheme.swift
-// Adapted by NinebotDashX from the corresponding vector layout.
+// Licensed under the GNU General Public License v3.0 with additional terms under Section 7 (see NOTICE).
 
-// Runtime adapters for the DashX vector-to-Flux migration.
-func vfDrawText(_ canvas: DashCanvas, _ text: String, _ x: Double, _ y: Double,
-                _ size: Double, _ width: Double, _ scale: Double, _ padding: Double,
-                _ color: DashColor, _ align: DashTextAlign, _ skew: Double) {
-    if strLen(text) == 0 { return }
-    let fitted = width > 0.0 ? dMin(size, width / (toDouble(strLen(text)) * scale + padding)) : size
-    canvas.drawText(text: text, x: x, y: y, size: fitted, weight: .heavy, color: color,
-                    align: align, monoDigits: true, skew: skew)
+import Foundation
+
+// @ninebot-theme
+// id: gearshift
+// swiftCase: gearShift
+// kotlinCase: GEAR_SHIFT
+// tier: official
+// order: 140
+// name: 脉冲档域
+// shortTag: 全屏换挡变色
+// subtitle: 九号蓝牙实时档位 · 居中巨字光幕 · 全屏斜切展开变色
+// description: 九号蓝牙专属动态换挡座舱：为 A/E/D/S/X1/X2 打造深邃暗夜色域，检测到切档瞬间底层仪表优雅隐退，屏幕正中浮现精工巨字档位与双层空心光影回波，并由中央向两侧斜切展开液态光幕切换全局配色。仅支持九号车型，需配对蓝牙凭证。
+// author: @Fancy
+// authorUrl: https://github.com/zyfzsi
+// appearance: dark
+// brands: ninebot
+// screens: 4.3inch, 5inch, 7inch
+// tags: racing, scifi
+// entry: drawGearShiftTheme
+// reactive: true
+// navigation: true
+// mapBackdrop: true
+// continuousDynamic: true
+// requiresNinebotBLE: true
+// usesGear: true
+
+// MARK: - Official Dynamic Theme: GEAR SHIFT 脉冲档域 (Flagship Architectural Mode-Shift Cockpit)
+// Auto-synced to Android Kotlin via `Tools/sync_themes.py`.
+//
+// Design Language (Spec v3.4):
+//   - Deep smoked-obsidian luxury EV cockpit with volumetric ambient domes, smooth aerodynamic silk
+//     light-veils, and precision cabin ambient LED edge filaments (zero dated synthwave grids).
+//   - Complete fixed Ninebot gear ladder (`A · E · D · S · X1 · X2`) with zero layout jump across
+//     custom enabled/disabled gear configurations (0px hidden when no live gear source exists).
+//   - Signature Gear-Shift Choreography (t = 0.00..1.12s):
+//       1) Clean stage handoff: underlying HUD fades gracefully out so ZERO ghost numbers fight the hero.
+//       2) Dual slanted (-14°) volumetric liquid-light curtains sweep symmetrically from center to left
+//          and right edges, unveiling the new gear's color world edge-to-edge with silky feathered bloom
+//          and razor-fine specular wavefronts.
+//       3) Optically dead-centered (W/2, H/2) monolithic titanium-white giant gear glyph accompanied by
+//          two expanding hollow-outline typographic light echoes, wide-tracked mode title, and precision
+//          horizon datum lines.
+
+private struct GearDomainTheme {
+    let key: String
+    let englishTag: String
+    let spacedEnglish: String
+    let chineseTag: String
+    let bgTop: DashColor
+    let bgMid: DashColor
+    let bgBot: DashColor
+    let primary: DashColor
+    let secondary: DashColor
+    let platinumCore: DashColor
+    let veilColor: DashColor
 }
 
-func vfRange(_ value: Double?) -> String {
-    if let value = value { return fmt1(value) + " km" }
-    return "—"
+private struct GearShiftAnim {
+    let isShifting: Bool
+    let elapsed: Double
+    let curtainFrac: Double
+    let curtainFade: Double
+    let hudAlpha: Double
+    let hudColorMix: Double
+    let heroAlpha: Double
+    let heroScale: Double
+    let echo1Frac: Double
+    let echo1Alpha: Double
+    let echo2Frac: Double
+    let echo2Alpha: Double
+    let flareAlpha: Double
+    let edgeBloom: Double
+    let afterglow: Double
+    let shiftDir: Int
+    let prevLabel: String
+    let activeLabel: String
+    let shiftCx: Double
+    let shiftCy: Double
 }
 
-func vfPeak(_ s: TelemetrySnapshot, _ unit: String) -> String {
-    let value = dMax(s.maxSpeedKmh, s.speedKmh)
-    return fmt1(value) + unit
+private func gsPeriodicRad(now: Double, periodSec: Double) -> Double {
+    let cyc = dRem(dAbs(now), periodSec)
+    return (cyc / periodSec) * DASH_PI * 2.0
 }
 
-func vfGear(_ s: TelemetrySnapshot) -> String {
-    if s.vehicleGear.hasData { return s.vehicleGear.label }
-    return ""
+private func gsEaseOutQuart(_ t: Double) -> Double {
+    let u = 1.0 - dClamp(t, 0.0, 1.0)
+    let u2 = u * u
+    return 1.0 - u2 * u2
 }
 
-func vfVirtualGear(_ ctx: DashThemeContext, _ mechanical: Bool) -> String {
-    if let watts = ctx.s.vehiclePowerWatts {
-        if watts < 0.0 { return "REG" }
-        if mechanical { return fmt0(toDouble(ctx.fx.virtualPowerGear)) }
-        return fmt0(toDouble(floorInt(watts / 1000.0)) + 1.0)
+private func gsEaseOutCubic(_ t: Double) -> Double {
+    let u = 1.0 - dClamp(t, 0.0, 1.0)
+    return 1.0 - u * u * u
+}
+
+private func resolveGearDomain(label: String) -> GearDomainTheme {
+    if label == "A" {
+        return GearDomainTheme(
+            key: "A",
+            englishTag: "ASSIST",
+            spacedEnglish: "A S S I S T",
+            chineseTag: "助力推行",
+            bgTop: rgba(10.0, 16.0, 26.0),
+            bgMid: rgba(4.0, 7.0, 12.0),
+            bgBot: rgba(7.0, 11.0, 19.0),
+            primary: rgba(168.0, 214.0, 255.0),
+            secondary: rgba(102.0, 146.0, 224.0),
+            platinumCore: rgba(238.0, 246.0, 255.0),
+            veilColor: rgba(142.0, 192.0, 248.0)
+        )
+    } else if label == "E" {
+        return GearDomainTheme(
+            key: "E",
+            englishTag: "ECO",
+            spacedEnglish: "E C O",
+            chineseTag: "节能续航",
+            bgTop: rgba(5.0, 22.0, 18.0),
+            bgMid: rgba(3.0, 9.0, 9.0),
+            bgBot: rgba(4.0, 15.0, 13.0),
+            primary: rgba(36.0, 226.0, 168.0),
+            secondary: rgba(18.0, 182.0, 206.0),
+            platinumCore: rgba(226.0, 252.0, 242.0),
+            veilColor: rgba(32.0, 214.0, 162.0)
+        )
+    } else if label == "D" || label == "C" {
+        let isCruise = (label == "C")
+        return GearDomainTheme(
+            key: label,
+            englishTag: isCruise ? "CRUISE" : "DRIVE",
+            spacedEnglish: isCruise ? "C R U I S E" : "D R I V E",
+            chineseTag: "城市巡航",
+            bgTop: rgba(5.0, 17.0, 32.0),
+            bgMid: rgba(3.0, 7.0, 14.0),
+            bgBot: rgba(4.0, 12.0, 22.0),
+            primary: rgba(28.0, 206.0, 255.0),
+            secondary: rgba(56.0, 124.0, 255.0),
+            platinumCore: rgba(226.0, 248.0, 255.0),
+            veilColor: rgba(32.0, 188.0, 255.0)
+        )
+    } else if label == "S" || label == "F" {
+        let isFusion = (label == "F")
+        return GearDomainTheme(
+            key: label,
+            englishTag: isFusion ? "FUSION" : "SPORT",
+            spacedEnglish: isFusion ? "F U S I O N" : "S P O R T",
+            chineseTag: isFusion ? "融合狂飙" : "运动狂飙",
+            bgTop: rgba(32.0, 9.0, 7.0),
+            bgMid: rgba(11.0, 4.0, 4.0),
+            bgBot: rgba(22.0, 6.0, 5.0),
+            primary: rgba(255.0, 72.0, 42.0),
+            secondary: rgba(255.0, 152.0, 36.0),
+            platinumCore: rgba(255.0, 236.0, 224.0),
+            veilColor: rgba(255.0, 84.0, 46.0)
+        )
+    } else if label == "4" {
+        return GearDomainTheme(
+            key: "4",
+            englishTag: "TURBO",
+            spacedEnglish: "T U R B O",
+            chineseTag: "狂暴四档",
+            bgTop: rgba(32.0, 6.0, 15.0),
+            bgMid: rgba(11.0, 3.0, 7.0),
+            bgBot: rgba(21.0, 5.0, 11.0),
+            primary: rgba(248.0, 38.0, 102.0),
+            secondary: rgba(255.0, 102.0, 52.0),
+            platinumCore: rgba(255.0, 230.0, 238.0),
+            veilColor: rgba(244.0, 46.0, 108.0)
+        )
+    } else if label == "X1" || label == "x1" {
+        return GearDomainTheme(
+            key: label,
+            englishTag: "CUSTOM X1",
+            spacedEnglish: "C U S T O M   X 1",
+            chineseTag: "极客一档",
+            bgTop: rgba(20.0, 8.0, 36.0),
+            bgMid: rgba(8.0, 4.0, 15.0),
+            bgBot: rgba(14.0, 6.0, 25.0),
+            primary: rgba(172.0, 84.0, 255.0),
+            secondary: rgba(238.0, 68.0, 202.0),
+            platinumCore: rgba(244.0, 232.0, 255.0),
+            veilColor: rgba(178.0, 92.0, 255.0)
+        )
+    } else if label == "X2" || label == "x2" {
+        return GearDomainTheme(
+            key: label,
+            englishTag: "CUSTOM X2",
+            spacedEnglish: "C U S T O M   X 2",
+            chineseTag: "极客二档",
+            bgTop: rgba(30.0, 16.0, 6.0),
+            bgMid: rgba(12.0, 6.0, 5.0),
+            bgBot: rgba(20.0, 10.0, 6.0),
+            primary: rgba(255.0, 194.0, 52.0),
+            secondary: rgba(244.0, 76.0, 128.0),
+            platinumCore: rgba(255.0, 246.0, 224.0),
+            veilColor: rgba(255.0, 178.0, 62.0)
+        )
+    } else if label == "R" {
+        return GearDomainTheme(
+            key: "R",
+            englishTag: "REVERSE",
+            spacedEnglish: "R E V E R S E",
+            chineseTag: "倒车模式",
+            bgTop: rgba(28.0, 10.0, 10.0),
+            bgMid: rgba(11.0, 4.0, 5.0),
+            bgBot: rgba(18.0, 7.0, 7.0),
+            primary: rgba(255.0, 92.0, 92.0),
+            secondary: rgba(255.0, 168.0, 64.0),
+            platinumCore: rgba(255.0, 238.0, 238.0),
+            veilColor: rgba(248.0, 96.0, 96.0)
+        )
+    } else if label == "N" {
+        return GearDomainTheme(
+            key: "N",
+            englishTag: "NEUTRAL",
+            spacedEnglish: "N E U T R A L",
+            chineseTag: "驻车空挡",
+            bgTop: rgba(9.0, 15.0, 24.0),
+            bgMid: rgba(4.0, 7.0, 12.0),
+            bgBot: rgba(6.0, 10.0, 18.0),
+            primary: rgba(154.0, 186.0, 218.0),
+            secondary: rgba(92.0, 138.0, 208.0),
+            platinumCore: rgba(238.0, 244.0, 252.0),
+            veilColor: rgba(136.0, 172.0, 212.0)
+        )
+    } else if label == "1" {
+        return resolveGearDomain(label: "E")
+    } else if label == "2" {
+        return resolveGearDomain(label: "D")
+    } else if label == "3" {
+        return resolveGearDomain(label: "S")
+    } else if strLen(label) > 0 {
+        return GearDomainTheme(
+            key: label,
+            englishTag: "GEAR \(label)",
+            spacedEnglish: "G E A R   \(label)",
+            chineseTag: "动力档位",
+            bgTop: rgba(20.0, 10.0, 34.0),
+            bgMid: rgba(8.0, 4.0, 14.0),
+            bgBot: rgba(14.0, 6.0, 22.0),
+            primary: rgba(164.0, 92.0, 255.0),
+            secondary: rgba(56.0, 204.0, 255.0),
+            platinumCore: rgba(242.0, 236.0, 255.0),
+            veilColor: rgba(154.0, 118.0, 255.0)
+        )
     }
-    return fmtSigned2(ctx.s.longitudinalG) + " G"
+
+    // Standby domain when BLE gear is absent (calm obsidian cyan, 0px hidden gear rail)
+    return GearDomainTheme(
+        key: "",
+        englishTag: "STANDBY",
+        spacedEnglish: "S T A N D B Y",
+        chineseTag: "待连蓝牙档位",
+        bgTop: rgba(6.0, 15.0, 26.0),
+        bgMid: rgba(3.0, 6.0, 12.0),
+        bgBot: rgba(4.0, 10.0, 18.0),
+        primary: rgba(46.0, 198.0, 242.0),
+        secondary: rgba(96.0, 128.0, 244.0),
+        platinumCore: rgba(232.0, 246.0, 255.0),
+        veilColor: rgba(54.0, 178.0, 232.0)
+    )
 }
 
-func vfPower(_ s: TelemetrySnapshot) -> String {
-    if let watts = s.vehiclePowerWatts {
-        let part = splitPowerValue(watts)
-        return part.value + " " + part.unit
+private func blendGearDomain(_ a: GearDomainTheme, _ b: GearDomainTheme, _ k: Double) -> GearDomainTheme {
+    let t = dClamp(k, 0.0, 1.0)
+    return GearDomainTheme(
+        key: b.key,
+        englishTag: b.englishTag,
+        spacedEnglish: b.spacedEnglish,
+        chineseTag: b.chineseTag,
+        bgTop: mixColor(a.bgTop, b.bgTop, t),
+        bgMid: mixColor(a.bgMid, b.bgMid, t),
+        bgBot: mixColor(a.bgBot, b.bgBot, t),
+        primary: mixColor(a.primary, b.primary, t),
+        secondary: mixColor(a.secondary, b.secondary, t),
+        platinumCore: mixColor(a.platinumCore, b.platinumCore, t),
+        veilColor: mixColor(a.veilColor, b.veilColor, t)
+    )
+}
+
+private func makeGearShiftPalette(dom: GearDomainTheme) -> DashThemePalette {
+    return DashThemePalette(
+        isDark: true,
+        bgPrimary: dom.bgMid,
+        surfaceFill: mixColor(dom.bgMid, dom.bgTop, 0.50),
+        surfaceStroke: withAlpha(dom.primary, 0.30),
+        trackFill: rgba(164.0, 184.0, 210.0, 0.14),
+        textPrimary: rgba(248.0, 251.0, 255.0),
+        textSecondary: rgba(188.0, 204.0, 224.0),
+        textMuted: rgba(118.0, 136.0, 162.0),
+        accentPrimary: dom.primary,
+        accentSecondary: dom.secondary,
+        accentWarn: rgba(255.0, 186.0, 56.0),
+        accentDanger: rgba(255.0, 60.0, 82.0),
+        accentRegen: rgba(42.0, 232.0, 170.0)
+    )
+}
+
+private func buildGearShiftAnim(ctx: DashThemeContext) -> GearShiftAnim {
+    let sp = ctx.screen
+    let activeLbl = strLen(ctx.fx.activeGearLabel) > 0 ? ctx.fx.activeGearLabel : ctx.effectiveGear.label
+    let prevLbl = strLen(ctx.fx.previousGearLabel) > 0 ? ctx.fx.previousGearLabel : activeLbl
+    let t = ctx.fx.gearShiftElapsedSec
+    let hasGear = ctx.fx.gearMix > 0.05 && strLen(activeLbl) > 0
+    let isShifting = hasGear && t >= 0.0 && t < 1.18
+
+    // TRUE physical optical screen center (424, 240 on 5" 848x480)
+    let shiftCx = sp.width * 0.5
+    let shiftCy = sp.height * 0.5
+
+    if !isShifting {
+        return GearShiftAnim(
+            isShifting: false,
+            elapsed: 99.0,
+            curtainFrac: 1.0,
+            curtainFade: 0.0,
+            hudAlpha: 1.0,
+            hudColorMix: 1.0,
+            heroAlpha: 0.0,
+            heroScale: 1.0,
+            echo1Frac: 1.0,
+            echo1Alpha: 0.0,
+            echo2Frac: 1.0,
+            echo2Alpha: 0.0,
+            flareAlpha: 0.0,
+            edgeBloom: 0.0,
+            afterglow: 0.0,
+            shiftDir: 0,
+            prevLabel: prevLbl,
+            activeLabel: activeLbl,
+            shiftCx: shiftCx,
+            shiftCy: shiftCy
+        )
     }
-    return fmtSigned2(s.longitudinalG) + " G"
-}
 
-func vfPowerMagnitude(_ s: TelemetrySnapshot) -> String {
-    if let watts = s.vehiclePowerWatts { return fmt0(dAbs(watts)) }
-    return fmt2(dAbs(s.longitudinalG))
-}
+    // Dual slanted liquid-light curtain sweeps smoothly from center to edges over 0.03..0.56s
+    let rawCurtain = dClamp((t - 0.03) / 0.53, 0.0, 1.0)
+    let curtainFrac = rawCurtain * 0.35 + smoothstep(rawCurtain) * 0.65
+    let curtainIn = smoothstep(dClamp(t / 0.06, 0.0, 1.0))
+    let curtainOut = 1.0 - smoothstep(dClamp((t - 0.44) / 0.22, 0.0, 1.0))
+    let curtainFade = curtainIn * curtainOut
 
-func vfPowerSign(_ s: TelemetrySnapshot) -> String {
-    if let watts = s.vehiclePowerWatts { return watts < 0.0 ? "−" : (watts > 0.0 ? "+" : "") }
-    if dAbs(s.longitudinalG) < 0.03 { return "" }
-    return s.longitudinalG < 0.0 ? "−" : "+"
-}
+    // Clean sequential stage handoff: giant emblem dissolves (0.56..0.76s) BEFORE HUD returns (0.72..0.98s) -> ZERO overlap!
+    let hudOut = 1.0 - smoothstep(dClamp(t / 0.09, 0.0, 1.0))
+    let hudReturn = smoothstep(dClamp((t - 0.72) / 0.26, 0.0, 1.0))
+    let hudAlpha = dClamp(hudOut + hudReturn, 0.0, 1.0)
+    let hudColorMix = t < 0.25 ? 0.0 : 1.0
 
-func vfSignalInk(_ value: Double?, _ threshold: Double, _ scale: Double, _ offset: Double,
-                 _ base: DashColor, _ active: DashColor) -> DashColor {
-    if let value = value {
-        return value * scale + offset > threshold ? active : base
-    }
-    return base
-}
+    // Monolithic giant gear emblem: poised reveal (0.86 -> 1.00), crisp hold, clean dissolve by 0.76s
+    let heroIn = smoothstep(dClamp((t - 0.02) / 0.10, 0.0, 1.0))
+    let heroOut = 1.0 - smoothstep(dClamp((t - 0.54) / 0.22, 0.0, 1.0))
+    let heroAlpha = heroIn * heroOut
 
-func vfCharge(_ ctx: DashThemeContext) -> Double? {
-    if let percent = ctx.battery.percent { return toDouble(percent) }
-    return nil
-}
-
-func vfGearInk(_ ctx: DashThemeContext, _ threshold: Double, _ base: DashColor,
-               _ active: DashColor) -> DashColor {
-    if let gear = ctx.s.vehicleGear.rawValue {
-        return dAbs(toDouble(gear) / 15.0 - threshold) < 0.0001 ? active : base
-    }
-    return base
-}
-
-func vfPaint(_ ctx: DashThemeContext, _ normal: DashColor, _ regen: DashColor, _ nos: DashColor) -> DashColor {
-    let watts = ctx.s.vehiclePowerWatts ?? 0.0
-    let base = watts < 0.0 ? regen : normal
-    let activation = ctx.s.nitro.isActive ? dClamp(ctx.s.nitro.intensity, 0.0, 1.0) : 0.0
-    return mixColor(base, nos, activation)
-}
-
-func vfBar(_ canvas: DashCanvas, _ r: DashRect, _ percent: Double, _ ink: DashColor, _ track: DashColor) {
-    let radius = dMin(r.width, r.height) * 0.5
-    canvas.drawPill(rect: r, fill: track, stroke: track, radius: radius)
-    let progress = r.width * dClamp(percent * 0.01, 0.0, 1.0)
-    if progress > 0.0 {
-        canvas.drawPill(rect: DashRect(x: r.x, y: r.y, width: progress, height: r.height),
-                        fill: ink, stroke: ink, radius: dMin(radius, progress * 0.5))
-    }
-}
-
-func vfBatteryBar(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ r: DashRect,
-                  _ ink: DashColor, _ track: DashColor) {
-    if let charge = ctx.battery.percent { vfBar(canvas, r, toDouble(charge), ink, track) }
-}
-
-func vfNitroBar(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ r: DashRect, _ lx: Double, _ ly: Double,
-                _ label: Double, _ base: DashColor, _ active: DashColor) {
-    if !ctx.s.nitro.hasTank { return }
-    let fill = mixColor(base, active, ctx.s.nitro.isActive ? ctx.s.nitro.intensity : 0.0)
-    canvas.drawText(text: "NOS", x: lx, y: ly, size: label, weight: .heavy, color: rgba(247, 251, 255), align: .left)
-    vfBar(canvas, r, ctx.s.nitro.levelPercent, fill, rgba(22, 32, 44))
-}
-
-func vfNitroArc(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ cx: Double, _ cy: Double,
-                _ radius: Double, _ start: Double, _ end: Double, _ lx: Double, _ ly: Double) {
-    if !ctx.s.nitro.hasTank { return }
-    let filled = start + (end - start) * dClamp(ctx.s.nitro.levelPercent * 0.01, 0.0, 1.0)
-    canvas.drawArc(cx: cx, cy: cy, radius: radius, startDeg: start, endDeg: end,
-                   color: rgba(22, 32, 44), lineWidth: 4.0)
-    if filled > start {
-        canvas.drawArc(cx: cx, cy: cy, radius: radius, startDeg: start, endDeg: filled,
-                       color: rgba(156, 174, 233), lineWidth: 4.0)
-    }
-    canvas.drawText(text: "NOS", x: lx, y: ly, size: 10.0, weight: .heavy,
-                    color: rgba(247, 251, 255), align: .center)
-}
-
-func vfPalette(_ accent: DashColor, _ light: Bool) -> DashThemePalette {
-    let fg = light ? rgba(24, 41, 65) : rgba(247, 249, 253)
-    let detail = light ? rgba(36, 55, 82) : rgba(193, 208, 229)
-    return DashThemePalette(isDark: !light, bgPrimary: rgba(0, 0, 0),
-                            surfaceFill: rgba(0, 0, 0, 0), surfaceStroke: accent,
-                            trackFill: rgba(0, 0, 0, 0), textPrimary: fg,
-                            textSecondary: detail, textMuted: detail, accentPrimary: accent,
-                            accentSecondary: accent, accentWarn: rgba(255, 187, 64),
-                            accentDanger: rgba(255, 75, 70), accentRegen: accent)
-}
-
-func vfTires(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ r: DashRect,
-             _ accent: DashColor, _ light: Bool, _ metric: DashScaleMetrics) {
-    drawTirePressureWidget(canvas: canvas, rect: r, ctx: ctx, pal: vfPalette(accent, light))
-}
-
-func vfEllipse(_ canvas: DashCanvas, _ r: DashRect, _ ink: DashColor, _ start: Double,
-               _ sweep: Double, _ stroke: Double, _ fill: Bool) {
-    canvas.save()
-    canvas.translate(dx: r.x + r.width / 2.0, dy: r.y + r.height / 2.0)
-    canvas.scale(sx: 1.0, sy: r.height / r.width)
-    if fill {
-        canvas.fillCircle(cx: 0.0, cy: 0.0, radius: r.width / 2.0, color: ink)
-    } else if sweep > 0.0 {
-        canvas.drawArc(cx: 0.0, cy: 0.0, radius: dMax(0.1, (r.width - stroke) / 2.0),
-                       startDeg: start, endDeg: start + sweep, color: ink, lineWidth: stroke)
-    }
-    canvas.restore()
-}
-
-func vfSpeedPaths(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ box: DashRect,
-                  _ color: DashColor, _ digits: [DashPath], _ advance: Double, _ tail: Double, _ stretch: Double,
-                  _ from: Double, _ to: Double) {
-    if to <= from { return }
-    let number = iClamp(roundInt(ctx.s.speedKmh), 0, 999)
-    let count = number >= 100 ? 3 : (number >= 10 ? 2 : 1)
-    let w = advance * toDouble(count - 1) + tail
-    let sy = box.height / 100.0
-    let sx = dMin((to - from) / w, sy * stretch)
-    var x = (from + to - w * sx) / 2.0
-    var digit = number
-    var divisor = count == 3 ? 100 : (count == 2 ? 10 : 1)
-    for step in 0..<count {
-        let index = digit / divisor
-        canvas.save()
-        canvas.translate(dx: x, dy: box.y)
-        canvas.scale(sx: sx, sy: sy)
-        canvas.fillPath(path: digits[index], color: color)
-        canvas.restore()
-        digit = digit % divisor
-        divisor = divisor / 10
-        x += sx * advance
-    }
-}
-
-func vfNeedle(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ x: Double, _ y: Double,
-              _ r: Double, _ start: Double, _ sweep: Double, _ span: Double, _ width: Double,
-              _ ink: DashColor, _ mechanical: Bool, _ ferrari: Bool) {
-    var fraction = dClamp(dAbs(ctx.s.longitudinalG), 0.0, 1.0)
-    if mechanical {
-        fraction = ctx.fx.powerDialNeedleFrac
-    } else if let watts = ctx.s.vehiclePowerWatts {
-        fraction = dRem(dMax(0.0, watts), span) / span
-    }
-    let rad = (start + sweep * fraction) * DASH_PI / 180.0
-    let dx = dCos(rad)
-    let dy = dSin(rad)
-    if ferrari {
-        let blade = DashPath()
-        let heel = r * 62.0 / 99.0
-        let shoulder = r * 67.0 / 99.0
-        let half = width * 0.5
-        blade.moveTo(x + dx * r, y + dy * r)
-        blade.lineTo(x + dx * shoulder - dy * half, y + dy * shoulder + dx * half)
-        blade.lineTo(x + dx * heel, y + dy * heel)
-        blade.lineTo(x + dx * shoulder + dy * half, y + dy * shoulder - dx * half)
-        blade.close()
-        canvas.fillPath(path: blade, color: ink)
+    let heroScale: Double
+    if t < 0.16 {
+        heroScale = dLerp(0.86, 1.00, gsEaseOutQuart(t / 0.16))
+    } else if t < 0.54 {
+        heroScale = dLerp(1.00, 1.02, (t - 0.16) / 0.38)
     } else {
-        canvas.drawLine(x1: x, y1: y, x2: x + r * dx, y2: y + r * dy, color: ink, width: width)
+        heroScale = dLerp(1.02, 1.09, gsEaseOutCubic(dClamp((t - 0.54) / 0.22, 0.0, 1.0)))
     }
+
+    // Two architectural hollow-outline typographic echoes rippling smoothly behind the giant letter
+    let echo1Raw = dClamp((t - 0.06) / 0.50, 0.0, 1.0)
+    let echo1Frac = gsEaseOutCubic(echo1Raw)
+    let echo1Alpha = smoothstep(dClamp(echo1Raw / 0.12, 0.0, 1.0)) * (1.0 - smoothstep(dClamp((echo1Raw - 0.18) / 0.82, 0.0, 1.0))) * 0.56
+
+    let echo2Raw = dClamp((t - 0.16) / 0.54, 0.0, 1.0)
+    let echo2Frac = gsEaseOutCubic(echo2Raw)
+    let echo2Alpha = smoothstep(dClamp(echo2Raw / 0.12, 0.0, 1.0)) * (1.0 - smoothstep(dClamp((echo2Raw - 0.18) / 0.82, 0.0, 1.0))) * 0.32
+
+    // Anamorphic horizontal optical lens flare at ignition (crisp, silky, never harsh)
+    let flareIn = smoothstep(dClamp(t / 0.05, 0.0, 1.0))
+    let flareOut = 1.0 - smoothstep(dClamp((t - 0.09) / 0.34, 0.0, 1.0))
+    let flareAlpha = flareIn * flareOut
+
+    // Cabin ambient edge strip bloom when curtains reach left/right borders
+    let edgeIn = smoothstep(dClamp((t - 0.36) / 0.16, 0.0, 1.0))
+    let edgeOut = 1.0 - smoothstep(dClamp((t - 0.58) / 0.42, 0.0, 1.0))
+    let edgeBloom = edgeIn * edgeOut
+
+    let afterglow = (1.0 - smoothstep(dClamp((t - 0.62) / 0.54, 0.0, 1.0))) * smoothstep(dClamp(t / 0.18, 0.0, 1.0))
+
+    return GearShiftAnim(
+        isShifting: true,
+        elapsed: t,
+        curtainFrac: curtainFrac,
+        curtainFade: curtainFade,
+        hudAlpha: hudAlpha,
+        hudColorMix: hudColorMix,
+        heroAlpha: heroAlpha,
+        heroScale: heroScale,
+        echo1Frac: echo1Frac,
+        echo1Alpha: echo1Alpha,
+        echo2Frac: echo2Frac,
+        echo2Alpha: echo2Alpha,
+        flareAlpha: flareAlpha,
+        edgeBloom: edgeBloom,
+        afterglow: afterglow,
+        shiftDir: ctx.fx.gearShiftDirection,
+        prevLabel: prevLbl,
+        activeLabel: activeLbl,
+        shiftCx: shiftCx,
+        shiftCy: shiftCy
+    )
 }
 
-// Adapted from the NinebotDash vector themes (zyfzsi, 2de45ec), 2026-12-11.
-// SPDX-License-Identifier: GPL-3.0-only
+// MARK: - Pass 1: Luxury Obsidian Volumetric Atmosphere & Silk Airflow Ribbons (0..W x 0..H, Unclipped)
 
-private final class GearshiftFluxState {
-    var previous: Int = -1
-    var current: Int = -1
-    var elapsed: Double = 99.0
-    var presence: Double = 0.0
-    var lastFrame: Double = -1.0
-}
+private func drawAeroSilkRibbon(
+    canvas: DashCanvas,
+    sp: DashScreenProfile,
+    m: DashScaleMetrics,
+    baseY: Double,
+    amp: Double,
+    veilDepth: Double,
+    phaseRad: Double,
+    subPhaseRad: Double,
+    color: DashColor,
+    veilAlpha: Double,
+    rimAlpha: Double,
+    bankTiltY: Double
+) {
+    let segs = 18
+    var xs: [Double] = []
+    var ys: [Double] = []
+    var minY = sp.height
+    var maxY = 0.0
 
-private let gearshiftPulseState = GearshiftFluxState()
-
-func advanceGearshiftMotion(_ ctx: DashThemeContext) {
-    let state = gearshiftPulseState
-    let fx = ctx.fx
-    if ctx.now == state.lastFrame {
-        return
-    }
-    state.lastFrame = ctx.now
-    let speed = ctx.s.speedKmh
-    let simulated = speed >= 58.0 ? 5 : (speed >= 32.0 ? 3 : 2)
-    let gear = ctx.s.vehicleGear.rawValue ?? (ctx.s.isSimulated && ctx.s.vehiclePowerWatts != nil ? simulated : -1)
-    let target = gear >= 0 ? 1.0 : 0.0
-    state.presence = fx.didSnap ? target : reactiveExpEase(state.presence, target, fx.dt, 0.18)
-    if fx.didSnap {
-        state.current = gear
-        state.previous = gear
-        state.elapsed = 99.0
-    } else if gear >= 0 && gear != state.current {
-        state.previous = state.current
-        state.current = gear
-        state.elapsed = state.previous >= 0 ? 0.0 : 99.0
-    } else if gear < 0 && state.presence <= 0.01 {
-        state.current = -1
-        state.previous = -1
-        state.elapsed = 99.0
-    } else {
-        state.elapsed = dMin(99.0, state.elapsed + fx.dt)
-    }
-}
-
-func gearshiftGear(_ ctx: DashThemeContext) -> Int {
-    return gearshiftPulseState.current
-}
-
-struct GearshiftFluxMode {
-    let label: String
-    let title: String
-    let accent: DashColor
-    let slot: Int
-}
-
-func gearshiftMode(_ value: Int) -> GearshiftFluxMode {
-    switch value {
-    case 0: return GearshiftFluxMode(label: "A", title: "ASSIST", accent: rgba(87.0, 172.0, 234.0), slot: 0)
-    case 1: return GearshiftFluxMode(label: "E", title: "ECO", accent: rgba(90.0, 231.0, 173.0), slot: 1)
-    case 2: return GearshiftFluxMode(label: "D", title: "DRIVE", accent: rgba(84.0, 185.0, 255.0), slot: 2)
-    case 3: return GearshiftFluxMode(label: "S", title: "SPORT", accent: rgba(253.0, 74.0, 41.0), slot: 3)
-    case 4: return GearshiftFluxMode(label: "4", title: "TURBO", accent: rgba(248.0, 38.0, 102.0), slot: 3)
-    case 5: return GearshiftFluxMode(label: "X1", title: "CUSTOM X1", accent: rgba(246.0, 150.0, 47.0), slot: 4)
-    case 6: return GearshiftFluxMode(label: "X2", title: "CUSTOM X2", accent: rgba(202.0, 121.0, 255.0), slot: 5)
-    default: return GearshiftFluxMode(label: "G" + fmt0(toDouble(value)), title: "GEAR " + fmt0(toDouble(value)),
-                                     accent: rgba(173.0, 155.0, 150.0), slot: -1)
-    }
-}
-
-private func gearshiftFalloff(_ phase: Double) -> Double {
-    if phase >= 1.0 {
-        return 0.0
-    }
-    // log via atanh series on a reduced [0.5, 1.0] input for the original 1.3 power curve.
-    var value = 1.0 - phase
-    var scale = 0.0
-    while value < 0.5 {
-        value = value * 2.0
-        scale = scale - 0.69314718056
-    }
-    let z = (value - 1.0) / (value + 1.0)
-    let z2 = z * z
-    var term = z
-    var sum = 0.0
-    for i in 0..<8 {
-        sum += term / toDouble(2 * i + 1)
-        term = term * z2
-    }
-    return dMin(1.0, phase * 10.0) * dExp(1.3 * (scale + 2.0 * sum))
-}
-
-func gearshiftSpeedOpacity(_ ctx: DashThemeContext) -> Double {
-    return 1.0 - gearshiftFalloff(dClamp(gearshiftPulseState.elapsed / 1.18, 0.0, 1.0))
-}
-
-func drawGearshiftCurtain(canvas: DashCanvas, ctx: DashThemeContext) {
-    let state = gearshiftPulseState
-    let tint = gearshiftMode(state.current >= 0 ? state.current : 3).accent
-    let time = dRem(ctx.now, 60.0)
-    for line in 0..<2 {
-        let wave = DashPath()
-        for index in 0...32 {
-            let x = toDouble(index) * 26.5
-            let y = 345.0 + toDouble(line) * 12.0 + dSin(x / 99.0 - time * 1.45 + toDouble(line) * 0.7) * 5.0
-            if index == 0 { wave.moveTo(x, y) } else { wave.lineTo(x, y) }
+    for idx in 0...segs {
+        let u = toDouble(idx) / toDouble(segs)
+        let px = sp.width * u
+        let spatial = u * DASH_PI * 2.0 * 1.15
+        let wave = dSin(spatial - phaseRad) + 0.28 * dSin(spatial * 1.7 - subPhaseRad)
+        let py = baseY + wave * amp + (u - 0.5) * 2.0 * bankTiltY
+        xs.append(px)
+        ys.append(py)
+        if py < minY {
+            minY = py
         }
-        canvas.strokePath(path: wave, color: withAlpha(tint, 0.14), lineWidth: 1.4, cap: .round, join: .round)
+        if py > maxY {
+            maxY = py
+        }
     }
-    if state.current < 0 || state.elapsed < 0.0 || state.elapsed >= 1.18 {
+
+    let rimPath = DashPath()
+    let veilPath = DashPath()
+    rimPath.moveTo(xs[0], ys[0])
+    veilPath.moveTo(xs[0], ys[0])
+
+    for idx in 0..<segs {
+        let mx = (xs[idx] + xs[idx + 1]) * 0.5
+        let my = (ys[idx] + ys[idx + 1]) * 0.5
+        if idx == segs - 1 {
+            rimPath.quadTo(xs[idx], ys[idx], xs[idx + 1], ys[idx + 1])
+            veilPath.quadTo(xs[idx], ys[idx], xs[idx + 1], ys[idx + 1])
+        } else {
+            rimPath.quadTo(xs[idx], ys[idx], mx, my)
+            veilPath.quadTo(xs[idx], ys[idx], mx, my)
+        }
+    }
+
+    let botY = dMin(sp.height, maxY + veilDepth)
+    veilPath.lineTo(sp.width, botY)
+    veilPath.lineTo(0.0, botY)
+    veilPath.close()
+
+    canvas.save()
+    canvas.clipPath(path: veilPath, evenOdd: false)
+    canvas.fillLinearGradient(
+        rect: DashRect(x: 0.0, y: minY - 2.0, width: sp.width, height: dMax(8.0, botY - minY + 4.0)),
+        x1: sp.width * 0.5, y1: minY,
+        x2: sp.width * 0.5, y2: botY,
+        colors: [
+            withAlpha(color, veilAlpha),
+            withAlpha(color, veilAlpha * 0.30),
+            withAlpha(color, 0.0)
+        ],
+        locations: [0.0, 0.45, 1.0]
+    )
+    canvas.restore()
+
+    if rimAlpha > 0.01 {
+        canvas.strokePath(
+            path: rimPath,
+            color: withAlpha(lightenColor(color, 0.38), rimAlpha),
+            lineWidth: mLine(m, 1.5),
+            cap: DashLineCap.round,
+            join: DashLineJoin.round,
+            dash: nil
+        )
+    }
+}
+
+private func drawSingleDomainBackdrop(
+    canvas: DashCanvas,
+    ctx: DashThemeContext,
+    dom: GearDomainTheme,
+    slowA: Double,
+    slowB: Double,
+    silkA: Double,
+    silkB: Double,
+    breathRad: Double,
+    edgeBoost: Double
+) {
+    let sp = ctx.screen
+    let m = ctx.metrics
+    let w = sp.width
+    let h = sp.height
+    let fullRect = DashRect(x: 0.0, y: 0.0, width: w, height: h)
+    let speedFrac = dClamp(ctx.fx.speedFrac, 0.0, 1.0)
+    let outFrac = dClamp(ctx.fx.loadOutFrac, 0.0, 1.0)
+    let bankTiltY = dClamp(ctx.fx.rollOffset / 14.0, -1.0, 1.0) * h * 0.025
+    let breath = 0.88 + 0.12 * dSin(breathRad)
+
+    // Preserve the selected DashX wallpaper beneath the animated color world.
+    let backdropOpacity = canvas.hasCustomWallpaper ? 0.62 : 1.0
+    canvas.drawCustomWallpaper(rect: fullRect)
+    canvas.fillLinearGradient(
+        rect: fullRect,
+        x1: w * 0.5, y1: 0.0,
+        x2: w * 0.5, y2: h,
+        colors: [withAlpha(dom.bgTop, backdropOpacity),
+                 withAlpha(dom.bgMid, backdropOpacity),
+                 withAlpha(dom.bgBot, backdropOpacity)],
+        locations: [0.0, 0.54, 1.0]
+    )
+
+    // 2. Silky diagonal volumetric cabin light washes (spread seamlessly across keepouts too)
+    let dome1X = w * (0.28 + 0.08 * dSin(slowA))
+    let dome1Y = h * (0.12 + 0.04 * dCos(slowB))
+    canvas.drawRadialGlow(
+        cx: dome1X,
+        cy: dome1Y,
+        radius: dMax(w, h) * 0.62,
+        innerColor: withAlpha(dom.primary, (0.22 + 0.08 * speedFrac + 0.10 * edgeBoost) * breath),
+        outerColor: withAlpha(dom.primary, 0.0)
+    )
+    let dome2X = w * (0.78 + 0.07 * dCos(slowB))
+    let dome2Y = h * (0.86 + 0.04 * dSin(slowA))
+    canvas.drawRadialGlow(
+        cx: dome2X,
+        cy: dome2Y,
+        radius: dMax(w, h) * 0.56,
+        innerColor: withAlpha(dom.secondary, (0.19 + 0.07 * outFrac + 0.10 * edgeBoost) * breath),
+        outerColor: withAlpha(dom.secondary, 0.0)
+    )
+
+    // 3. Two whisper-smooth aerodynamic silk light-veils across lower horizon (luxury continuous motion)
+    drawAeroSilkRibbon(
+        canvas: canvas,
+        sp: sp,
+        m: m,
+        baseY: h * 0.66,
+        amp: mHy(m, 14.0 + 8.0 * speedFrac),
+        veilDepth: mHy(m, 96.0),
+        phaseRad: silkB,
+        subPhaseRad: slowA,
+        color: dom.secondary,
+        veilAlpha: 0.11 + 0.05 * outFrac + 0.05 * edgeBoost,
+        rimAlpha: 0.14 + 0.08 * speedFrac,
+        bankTiltY: -bankTiltY
+    )
+    drawAeroSilkRibbon(
+        canvas: canvas,
+        sp: sp,
+        m: m,
+        baseY: h * 0.72,
+        amp: mHy(m, 11.0 + 7.0 * speedFrac),
+        veilDepth: mHy(m, 84.0),
+        phaseRad: silkA,
+        subPhaseRad: slowB,
+        color: dom.primary,
+        veilAlpha: 0.13 + 0.06 * speedFrac + 0.06 * edgeBoost,
+        rimAlpha: 0.22 + 0.12 * speedFrac + 0.10 * edgeBoost,
+        bankTiltY: bankTiltY
+    )
+
+    // 4. Precision cabin ambient LED edge filaments along left & right vertical boundaries
+    let glowSpan = mWx(m, 34.0 + 18.0 * edgeBoost)
+    let edgeGlowA = (0.14 + 0.10 * speedFrac + 0.24 * edgeBoost) * breath
+    canvas.fillLinearGradient(
+        rect: DashRect(x: 0.0, y: 0.0, width: glowSpan, height: h),
+        x1: 0.0, y1: h * 0.5, x2: glowSpan, y2: h * 0.5,
+        colors: [withAlpha(dom.primary, edgeGlowA), withAlpha(dom.primary, 0.0)],
+        locations: [0.0, 1.0]
+    )
+    canvas.fillLinearGradient(
+        rect: DashRect(x: w - glowSpan, y: 0.0, width: glowSpan, height: h),
+        x1: w, y1: h * 0.5, x2: w - glowSpan, y2: h * 0.5,
+        colors: [withAlpha(dom.secondary, edgeGlowA), withAlpha(dom.secondary, 0.0)],
+        locations: [0.0, 1.0]
+    )
+    let railW = mLine(m, 2.0)
+    canvas.drawLine(
+        x1: railW * 0.5, y1: 0.0, x2: railW * 0.5, y2: h,
+        color: withAlpha(dom.primary, 0.36 + 0.42 * edgeBoost),
+        width: railW,
+        cap: DashLineCap.butt
+    )
+    canvas.drawLine(
+        x1: w - railW * 0.5, y1: 0.0, x2: w - railW * 0.5, y2: h,
+        color: withAlpha(dom.secondary, 0.36 + 0.42 * edgeBoost),
+        width: railW,
+        cap: DashLineCap.butt
+    )
+}
+
+private func makeSlantedCorridorPath(
+    cx: Double,
+    halfSpan: Double,
+    slantDx: Double,
+    height: Double
+) -> DashPath {
+    // Slanted parallelogram corridor opening symmetrically from center (top leans right, bottom leans left)
+    let p = DashPath()
+    p.moveTo(cx - halfSpan + slantDx, -4.0)
+    p.lineTo(cx + halfSpan + slantDx, -4.0)
+    p.lineTo(cx + halfSpan - slantDx, height + 4.0)
+    p.lineTo(cx - halfSpan - slantDx, height + 4.0)
+    p.close()
+    return p
+}
+
+private func drawFullScreenGearBackdropPass(
+    canvas: DashCanvas,
+    ctx: DashThemeContext,
+    prevDom: GearDomainTheme,
+    nextDom: GearDomainTheme,
+    anim: GearShiftAnim
+) {
+    let sp = ctx.screen
+    let slowA = gsPeriodicRad(now: ctx.now, periodSec: 16.0)
+    let slowB = gsPeriodicRad(now: ctx.now, periodSec: 22.0)
+    let silkA = gsPeriodicRad(now: ctx.now, periodSec: 8.5)
+    let silkB = gsPeriodicRad(now: ctx.now, periodSec: 12.5)
+    let breathRad = gsPeriodicRad(now: ctx.now, periodSec: 5.5)
+
+    if anim.isShifting && anim.curtainFrac < 0.996 {
+        // Outer wings still breathe in the previous gear's color world
+        drawSingleDomainBackdrop(
+            canvas: canvas,
+            ctx: ctx,
+            dom: prevDom,
+            slowA: slowA,
+            slowB: slowB,
+            silkA: silkA,
+            silkB: silkB,
+            breathRad: breathRad,
+            edgeBoost: 0.0
+        )
+
+        // Central slanted (-14°) liquid-light corridor expands symmetrically to unveil the new gear's color world!
+        let slantDx = sp.height * 0.125
+        let maxHalfSpan = sp.width * 0.5 + slantDx + 16.0
+        let halfSpan = dMax(2.0, anim.curtainFrac * maxHalfSpan)
+        let corridor = makeSlantedCorridorPath(
+            cx: anim.shiftCx,
+            halfSpan: halfSpan,
+            slantDx: slantDx,
+            height: sp.height
+        )
+        canvas.save()
+        canvas.clipPath(path: corridor, evenOdd: false)
+        drawSingleDomainBackdrop(
+            canvas: canvas,
+            ctx: ctx,
+            dom: nextDom,
+            slowA: slowA,
+            slowB: slowB,
+            silkA: silkA,
+            silkB: silkB,
+            breathRad: breathRad,
+            edgeBoost: 0.45 * anim.curtainFade + anim.edgeBloom
+        )
+        canvas.restore()
+    } else {
+        drawSingleDomainBackdrop(
+            canvas: canvas,
+            ctx: ctx,
+            dom: nextDom,
+            slowA: slowA,
+            slowB: slowB,
+            silkA: silkA,
+            silkB: silkB,
+            breathRad: breathRad,
+            edgeBoost: anim.edgeBloom + 0.30 * anim.afterglow
+        )
+    }
+}
+
+// MARK: - Pass 2: Clipped Precision HUD (Fades Cleanly During Shift Takeover)
+
+private func drawGearLadderRail(
+    canvas: DashCanvas,
+    cx: Double,
+    y: Double,
+    maxWidth: Double,
+    ctx: DashThemeContext,
+    dom: GearDomainTheme,
+    pal: DashThemePalette,
+    hudAlpha: Double
+) {
+    let gearMix = dClamp(ctx.fx.gearMix, 0.0, 1.0) * hudAlpha
+    if gearMix < 0.01 {
         return
     }
-    let progress = state.elapsed / 1.18
-    let strength = dMin(1.0, progress * 11.0) * (1.0 - progress)
-    let previous = gearshiftMode(state.previous >= 0 ? state.previous : 3).accent
-    let glow = mixColor(previous, tint, dMin(1.0, progress * 2.5))
-    for side in [-1.0, 1.0] {
-        let x = 424.0 + side * (28.0 + 464.0 * progress)
-        let ribbon = DashPath()
-        ribbon.moveTo(x - 63.0, 0.0)
-        ribbon.lineTo(x + 29.0, 0.0)
-        ribbon.lineTo(x + 134.0, 480.0)
-        ribbon.lineTo(x + 35.0, 480.0)
-        ribbon.close()
+    let activeLbl = strLen(ctx.fx.activeGearLabel) > 0 ? ctx.fx.activeGearLabel : ctx.effectiveGear.label
+    if strLen(activeLbl) == 0 {
+        return
+    }
+    let m = ctx.metrics
+
+    let prevLbl = ctx.fx.previousGearLabel
+    let isDz110PMk2Style = activeLbl == "C" || activeLbl == "F" || activeLbl == "x1" || activeLbl == "x2"
+        || prevLbl == "C" || prevLbl == "F" || prevLbl == "x1" || prevLbl == "x2"
+    let isNinebotStyle = (ctx.effectiveGear.source == VehicleGearSource.ninebotBLE || ctx.effectiveGear.source == VehicleGearSource.demo)
+        || isDz110PMk2Style
+        || activeLbl == "A" || activeLbl == "E" || activeLbl == "D" || activeLbl == "S" || activeLbl == "4" || activeLbl == "X1" || activeLbl == "X2"
+
+    if isNinebotStyle {
+        // Complete fixed Ninebot gear ladder: zero layout jump regardless of which gears the rider enabled/disabled!
+        var ladder: [String] = isDz110PMk2Style ? ["A", "E", "C", "F", "x1", "x2"] : ["A", "E", "D", "S", "X1", "X2"]
+        if activeLbl == "4" {
+            ladder = isDz110PMk2Style ? ["A", "E", "C", "F", "4", "x1", "x2"] : ["A", "E", "D", "S", "4", "X1", "X2"]
+        }
+
+        let count = ladder.count
+        let slotW = dMin(mWx(m, 40.0), maxWidth / toDouble(count))
+        let totalW = slotW * toDouble(count)
+        let startX = cx - totalW * 0.5
+        let baseLineY = y + mHy(m, 11.5)
+
+        canvas.drawLine(
+            x1: startX + slotW * 0.14,
+            y1: baseLineY,
+            x2: startX + totalW - slotW * 0.14,
+            y2: baseLineY,
+            color: rgba(164.0, 186.0, 212.0, 0.12 * gearMix),
+            width: mLine(m, 1.4),
+            cap: DashLineCap.round
+        )
+
+        for idx in 0..<count {
+            let item = ladder[idx]
+            let ix = startX + (toDouble(idx) + 0.5) * slotW
+            let isCur = (item == activeLbl)
+            if isCur {
+                canvas.drawRadialGlow(
+                    cx: ix,
+                    cy: y,
+                    radius: mPx(m, 22.0),
+                    innerColor: withAlpha(dom.primary, 0.34 * gearMix),
+                    outerColor: withAlpha(dom.primary, 0.0)
+                )
+                canvas.drawText(
+                    text: item,
+                    x: ix,
+                    y: y - mHy(m, 1.0),
+                    size: mSp(m, 19.0),
+                    weight: DashFontWeight.heavy,
+                    color: withAlpha(rgba(255.0, 255.0, 255.0), gearMix),
+                    align: DashTextAlign.center,
+                    monoDigits: true,
+                    glowColor: withAlpha(dom.primary, 0.65 * gearMix)
+                )
+                let barHalf = slotW * 0.34
+                canvas.drawLine(
+                    x1: ix - barHalf,
+                    y1: baseLineY,
+                    x2: ix + barHalf,
+                    y2: baseLineY,
+                    color: withAlpha(dom.primary, gearMix),
+                    width: mLine(m, 2.8),
+                    cap: DashLineCap.round
+                )
+            } else {
+                canvas.drawText(
+                    text: item,
+                    x: ix,
+                    y: y + mHy(m, 0.5),
+                    size: mSp(m, 13.0),
+                    weight: DashFontWeight.bold,
+                    color: withAlpha(pal.textMuted, 0.38 * gearMix),
+                    align: DashTextAlign.center,
+                    monoDigits: true
+                )
+            }
+        }
+    } else {
+        canvas.drawRadialGlow(
+            cx: cx,
+            cy: y,
+            radius: mPx(m, 24.0),
+            innerColor: withAlpha(dom.primary, 0.30 * gearMix),
+            outerColor: withAlpha(dom.primary, 0.0)
+        )
+        canvas.drawText(
+            text: "GEAR \(activeLbl)",
+            x: cx,
+            y: y,
+            size: mSp(m, 18.5),
+            weight: DashFontWeight.heavy,
+            color: withAlpha(rgba(255.0, 255.0, 255.0), gearMix),
+            align: DashTextAlign.center,
+            monoDigits: true,
+            glowColor: withAlpha(dom.primary, 0.60 * gearMix)
+        )
+    }
+}
+
+private func drawGearShiftHeroCluster(
+    canvas: DashCanvas,
+    ctx: DashThemeContext,
+    stage: ResponsiveStage,
+    dom: GearDomainTheme,
+    pal: DashThemePalette,
+    anim: GearShiftAnim,
+    hudAlpha: Double
+) {
+    if hudAlpha < 0.01 {
+        return
+    }
+    let hero = stage.upperHeroSlot.rect
+    let m = ctx.metrics
+    let s = ctx.s
+    let cx = hero.midX
+    let hasGearRail = ctx.fx.gearMix > 0.01 && strLen(ctx.effectiveGear.label) > 0
+    let speedFrac = dClamp(ctx.fx.speedFrac, 0.0, 1.0)
+    let redline = dClamp(ctx.fx.redlineGlow, 0.0, 1.0)
+    let afterBoost = anim.afterglow
+
+    // L1 Monumental Upright Speed Readout — sized to generously fill vertical space between gear rail and km/h
+    let speedInt = iMax(0, roundInt(s.speedKmh))
+    let speedStr = "\(speedInt)"
+    let digitCount = strLen(speedStr)
+    let isThreeDigits = digitCount >= 3
+
+    let railY = hero.minY + mHy(m, 13.0)
+    let topContentY = hasGearRail ? (railY + mHy(m, 13.5)) : (hero.minY + mHy(m, 2.0))
+    let unitY = hero.maxY - mHy(m, 4.0)
+    let botContentY = unitY - mHy(m, 11.0)
+    let availBandH = dMax(48.0, botContentY - topContentY)
+
+    // Cap-height of upright heavy digits is ~0.72 * pt; scale boldly to fill the vertical band without clipping
+    let targetBasePt = isThreeDigits
+        ? (hasGearRail ? 162.0 : 178.0)
+        : (hasGearRail ? 204.0 : 224.0)
+    let maxByWidth = hero.width * (isThreeDigits ? 0.38 : 0.52)
+    let maxByHeight = availBandH / 0.80
+    let speedPt = dMin(mSp(m, targetBasePt), dMin(maxByWidth, maxByHeight))
+    let centerY = (topContentY + botContentY) * 0.5
+    let speedY = centerY + mHy(m, 1.0)
+
+    // Split-center twin wing-arcs hug the left & right flanks of the enlarged upright digits with guaranteed clearance
+    let arcR = dMin(availBandH * 0.62, hero.height * 0.46)
+    let estDigitW = toDouble(digitCount) * speedPt * 0.68 + (isThreeDigits ? -6.0 : -2.0)
+    let outerMaxHalf = dMax(arcR, hero.width * 0.47 - mPx(m, 9.0))
+    let desiredWingHalf = dMax(arcR, estDigitW * 0.5 + mWx(m, 20.0))
+    let wingHalf = dMin(outerMaxHalf, desiredWingHalf)
+    let wingSplit = dMax(0.0, wingHalf - arcR)
+    let cxL = cx - wingSplit
+    let cxR = cx + wingSplit
+
+    // Soft smoked-glass backlight behind speed readout
+    canvas.drawRadialGlow(
+        cx: cx,
+        cy: centerY,
+        radius: dMax(arcR, wingHalf) * 1.28,
+        innerColor: withAlpha(dom.primary, (0.14 + 0.10 * speedFrac + 0.12 * afterBoost) * hudAlpha),
+        outerColor: withAlpha(dom.primary, 0.0)
+    )
+
+    // Sleek precision instrument twin wing-arcs (refined automotive gauge strokes)
+    let trackW = mLine(m, 3.6)
+    let activeW = mLine(m, 4.4)
+    canvas.drawArc(
+        cx: cxL, cy: centerY, radius: arcR,
+        startDeg: 146.0, endDeg: 214.0,
+        color: rgba(176.0, 196.0, 220.0, 0.14 * hudAlpha),
+        lineWidth: trackW,
+        cap: DashLineCap.round
+    )
+    canvas.drawArc(
+        cx: cxR, cy: centerY, radius: arcR,
+        startDeg: 326.0, endDeg: 394.0,
+        color: rgba(176.0, 196.0, 220.0, 0.14 * hudAlpha),
+        lineWidth: trackW,
+        cap: DashLineCap.round
+    )
+
+    // Fine outer metallic bezel hairlines
+    let outerR = arcR + mPx(m, 9.0)
+    canvas.drawArc(
+        cx: cxL, cy: centerY, radius: outerR,
+        startDeg: 154.0, endDeg: 206.0,
+        color: withAlpha(dom.primary, (0.22 + 0.18 * afterBoost) * hudAlpha),
+        lineWidth: mLine(m, 1.4),
+        cap: DashLineCap.round
+    )
+    canvas.drawArc(
+        cx: cxR, cy: centerY, radius: outerR,
+        startDeg: 334.0, endDeg: 386.0,
+        color: withAlpha(dom.secondary, (0.22 + 0.18 * afterBoost) * hudAlpha),
+        lineWidth: mLine(m, 1.4),
+        cap: DashLineCap.round
+    )
+
+    let fillSpan = 68.0 * dMax(0.03, speedFrac)
+    let arcColL = mixColor(dom.primary, pal.accentDanger, redline * 0.72)
+    let arcColR = mixColor(dom.secondary, pal.accentDanger, redline * 0.72)
+
+    canvas.drawArc(
+        cx: cxL, cy: centerY, radius: arcR,
+        startDeg: 146.0, endDeg: 146.0 + fillSpan,
+        color: withAlpha(arcColL, 0.24 * hudAlpha),
+        lineWidth: activeW * 2.2,
+        cap: DashLineCap.round
+    )
+    canvas.drawArc(
+        cx: cxL, cy: centerY, radius: arcR,
+        startDeg: 146.0, endDeg: 146.0 + fillSpan,
+        color: withAlpha(arcColL, hudAlpha),
+        lineWidth: activeW,
+        cap: DashLineCap.round
+    )
+    canvas.drawArc(
+        cx: cxR, cy: centerY, radius: arcR,
+        startDeg: 394.0 - fillSpan, endDeg: 394.0,
+        color: withAlpha(arcColR, 0.24 * hudAlpha),
+        lineWidth: activeW * 2.2,
+        cap: DashLineCap.round
+    )
+    canvas.drawArc(
+        cx: cxR, cy: centerY, radius: arcR,
+        startDeg: 394.0 - fillSpan, endDeg: 394.0,
+        color: withAlpha(arcColR, hudAlpha),
+        lineWidth: activeW,
+        cap: DashLineCap.round
+    )
+
+    let tipAngL = (146.0 + fillSpan) * DASH_PI / 180.0
+    let tipAngR = (394.0 - fillSpan) * DASH_PI / 180.0
+    canvas.fillCircle(
+        cx: cxL + dCos(tipAngL) * arcR,
+        cy: centerY + dSin(tipAngL) * arcR,
+        radius: mPx(m, 3.2),
+        color: withAlpha(rgba(255.0, 255.0, 255.0), hudAlpha)
+    )
+    canvas.fillCircle(
+        cx: cxR + dCos(tipAngR) * arcR,
+        cy: centerY + dSin(tipAngR) * arcR,
+        radius: mPx(m, 3.2),
+        color: withAlpha(rgba(255.0, 255.0, 255.0), hudAlpha)
+    )
+
+    if hasGearRail {
+        drawGearLadderRail(
+            canvas: canvas,
+            cx: cx,
+            y: railY,
+            maxWidth: hero.width * 0.90,
+            ctx: ctx,
+            dom: dom,
+            pal: pal,
+            hudAlpha: hudAlpha
+        )
+    }
+
+    let speedTopCol = rgba(255.0, 255.0, 255.0, hudAlpha)
+    let speedBotCol = withAlpha(mixColor(dom.platinumCore, pal.accentDanger, redline * 0.55), hudAlpha)
+    canvas.drawGradientText(
+        text: speedStr,
+        x: cx,
+        y: speedY,
+        size: speedPt,
+        colors: [speedTopCol, speedTopCol, speedBotCol],
+        glowColor: withAlpha(mixColor(dom.primary, pal.accentDanger, redline * 0.7), (0.36 + 0.18 * afterBoost) * hudAlpha),
+        skew: 0.0,
+        align: DashTextAlign.center,
+        kern: isThreeDigits ? -3.0 : -2.0,
+        horizontal: false
+    )
+
+    canvas.drawText(
+        text: "km/h",
+        x: cx,
+        y: unitY,
+        size: mSp(m, 14.0),
+        weight: DashFontWeight.bold,
+        color: withAlpha(dom.primary, 0.90 * hudAlpha),
+        align: DashTextAlign.center
+    )
+}
+
+private func drawGearShiftLoadBlade(
+    canvas: DashCanvas,
+    ctx: DashThemeContext,
+    stage: ResponsiveStage,
+    dom: GearDomainTheme,
+    pal: DashThemePalette,
+    anim: GearShiftAnim,
+    hudAlpha: Double
+) {
+    let slot = stage.midLoadSlot
+    guard slot.isVisible && hudAlpha >= 0.01 else { return }
+    let r = slot.rect
+    let m = ctx.metrics
+    let pm = dClamp(ctx.fx.powerMix, 0.0, 1.0) * hudAlpha
+    let gm = dClamp(1.0 - ctx.fx.powerMix, 0.0, 1.0) * hudAlpha
+    let outF = dClamp(ctx.fx.loadOutFrac, 0.0, 1.0)
+    let regF = dClamp(ctx.fx.loadRegenFrac, 0.0, 1.0)
+    let holdF = dClamp(ctx.fx.loadHoldFrac, 0.0, 1.0)
+    let redHot = dClamp((outF - 0.74) / 0.26, 0.0, 1.0)
+
+    let readoutY = r.minY + r.height * 0.32
+    let subY = readoutY + mHy(m, 4.0)
+
+    if pm > 0.02 {
+        let wVal = ctx.s.vehiclePowerWatts ?? ctx.fx.lastValidPowerWatts
+        let rw = roundInt(wVal)
+        let isRegen = wVal < -40.0
+        let valCol = isRegen
+            ? lightenColor(pal.accentRegen, 0.20)
+            : mixColor(pal.textPrimary, pal.accentDanger, redHot)
+        let glowCol = isRegen ? pal.accentRegen : mixColor(dom.primary, pal.accentDanger, redHot)
+        let valPt = mSp(m, 38.0)
+        let unitPt = mSp(m, 16.5)
+
+        canvas.drawText(
+            text: "\(rw)",
+            x: r.minX,
+            y: readoutY,
+            size: valPt,
+            weight: DashFontWeight.heavy,
+            color: withAlpha(valCol, pm),
+            align: DashTextAlign.left,
+            monoDigits: true,
+            glowColor: withAlpha(glowCol, 0.28 * pm)
+        )
+        let digitW = toDouble(strLen("\(rw)")) * valPt * 0.68
+        canvas.drawText(
+            text: "W",
+            x: r.minX + digitW + mWx(m, 10.0),
+            y: readoutY + valPt * 0.14,
+            size: unitPt,
+            weight: DashFontWeight.bold,
+            color: withAlpha(dom.primary, 0.90 * pm),
+            align: DashTextAlign.left
+        )
+
+        let peakW = roundInt(dMax(ctx.s.peakPowerWatts, dMax(0.0, wVal)))
+        let rightLabel = isRegen ? "动能回收" : (peakW >= 50 ? "峰值 \(peakW) W" : "实时功率")
+        canvas.drawText(
+            text: rightLabel,
+            x: r.maxX,
+            y: subY,
+            size: mSp(m, 14.0),
+            weight: DashFontWeight.bold,
+            color: withAlpha(isRegen ? pal.accentRegen : pal.textSecondary, 0.90 * pm),
+            align: DashTextAlign.right,
+            monoDigits: true
+        )
+    }
+
+    if gm > 0.02 {
+        let gVal = ctx.s.longitudinalG
+        let gStr = dAbs(gVal) < 0.03 ? "0.00" : fmtSigned2(gVal)
+        let isBrk = gVal < -0.04
+        let valCol = isBrk ? lightenColor(pal.accentDanger, 0.22) : pal.textPrimary
+        let glowCol = isBrk ? pal.accentDanger : dom.primary
+        let valPt = mSp(m, 36.0)
+        let unitPt = mSp(m, 16.5)
+
+        canvas.drawText(
+            text: gStr,
+            x: r.minX,
+            y: readoutY,
+            size: valPt,
+            weight: DashFontWeight.heavy,
+            color: withAlpha(valCol, gm),
+            align: DashTextAlign.left,
+            monoDigits: true,
+            glowColor: withAlpha(glowCol, 0.28 * gm)
+        )
+        let digitW = toDouble(strLen(gStr)) * valPt * 0.64
+        canvas.drawText(
+            text: "G",
+            x: r.minX + digitW + mWx(m, 10.0),
+            y: readoutY + valPt * 0.14,
+            size: unitPt,
+            weight: DashFontWeight.bold,
+            color: withAlpha(dom.primary, 0.90 * gm),
+            align: DashTextAlign.left
+        )
+
+        let gSub = isBrk
+            ? "制动 · 峰值 \(fmt2(ctx.fx.gPeak))G"
+            : (ctx.fx.gPeak >= 0.05 ? "加速 · 峰值 \(fmt2(ctx.fx.gPeak))G" : "纵向加速度")
+        canvas.drawText(
+            text: gSub,
+            x: r.maxX,
+            y: subY,
+            size: mSp(m, 14.0),
+            weight: DashFontWeight.bold,
+            color: withAlpha(pal.textSecondary, 0.90 * gm),
+            align: DashTextAlign.right,
+            monoDigits: true
+        )
+    }
+
+    // Refined precision 30-slot micro-bladed telemetry bar (sleek automotive instrument feel)
+    let bladeY = r.minY + r.height * 0.77
+    let bladeH = dClamp(mHy(m, 9.5), 5.5, r.height * 0.20)
+    let regenZoneW = r.width * 0.22
+    let zeroX = r.minX + regenZoneW
+    let driveZoneW = r.width - regenZoneW
+    let slant = mWx(m, 3.2)
+
+    let regenSegs = 7
+    let regenGap = mWx(m, 2.6)
+    let regenSegW = dMax(2.2, (regenZoneW - mWx(m, 6.0) - regenGap * toDouble(regenSegs - 1)) / toDouble(regenSegs))
+    for i in 0..<regenSegs {
+        let fracEnd = toDouble(i + 1) / toDouble(regenSegs)
+        let fracStart = toDouble(i) / toDouble(regenSegs)
+        let lit = dClamp((regF - fracStart) / dMax(0.01, fracEnd - fracStart), 0.0, 1.0)
+        let xRight = zeroX - mWx(m, 4.0) - toDouble(i) * (regenSegW + regenGap)
+        let xLeft = xRight - regenSegW
+        let trackC = rgba(164.0, 186.0, 214.0, 0.13 * hudAlpha)
+        let segCol = lit > 0.02 ? mixColor(trackC, withAlpha(pal.accentRegen, hudAlpha), lit) : trackC
+        let segP = DashPath()
+        segP.moveTo(xLeft + slant, bladeY - bladeH * 0.5)
+        segP.lineTo(xRight + slant, bladeY - bladeH * 0.5)
+        segP.lineTo(xRight, bladeY + bladeH * 0.5)
+        segP.lineTo(xLeft, bladeY + bladeH * 0.5)
+        segP.close()
+        canvas.fillPath(path: segP, color: segCol)
+    }
+
+    let driveSegs = 24
+    let driveGap = mWx(m, 2.6)
+    let driveStartX = zeroX + mWx(m, 4.0)
+    let driveAvailW = dMax(20.0, driveZoneW - mWx(m, 4.0) - slant)
+    let driveSegW = dMax(2.2, (driveAvailW - driveGap * toDouble(driveSegs - 1)) / toDouble(driveSegs))
+    for i in 0..<driveSegs {
+        let u = toDouble(i) / toDouble(driveSegs - 1)
+        let fracStart = toDouble(i) / toDouble(driveSegs)
+        let fracEnd = toDouble(i + 1) / toDouble(driveSegs)
+        let lit = dClamp((outF - fracStart) / dMax(0.01, fracEnd - fracStart), 0.0, 1.0)
+        let xLeft = driveStartX + toDouble(i) * (driveSegW + driveGap)
+        let xRight = xLeft + driveSegW
+
+        let activeCol: DashColor
+        if u < 0.64 {
+            activeCol = mixColor(dom.primary, dom.secondary, u / 0.64)
+        } else if u < 0.86 {
+            activeCol = mixColor(dom.secondary, pal.accentWarn, (u - 0.64) / 0.22)
+        } else {
+            activeCol = mixColor(pal.accentWarn, pal.accentDanger, (u - 0.86) / 0.14)
+        }
+        let trackCol = rgba(164.0, 186.0, 214.0, (0.13 + 0.05 * anim.afterglow) * hudAlpha)
+        let segCol = lit > 0.02 ? mixColor(trackCol, withAlpha(activeCol, hudAlpha), lit) : trackCol
+
+        let segP = DashPath()
+        segP.moveTo(xLeft + slant, bladeY - bladeH * 0.5)
+        segP.lineTo(xRight + slant, bladeY - bladeH * 0.5)
+        segP.lineTo(xRight, bladeY + bladeH * 0.5)
+        segP.lineTo(xLeft, bladeY + bladeH * 0.5)
+        segP.close()
+        canvas.fillPath(path: segP, color: segCol)
+    }
+
+    canvas.drawLine(
+        x1: zeroX + slant * 0.5,
+        y1: bladeY - bladeH * 0.82,
+        x2: zeroX,
+        y2: bladeY + bladeH * 0.82,
+        color: rgba(255.0, 255.0, 255.0, 0.70 * hudAlpha),
+        width: mLine(m, 1.8),
+        cap: DashLineCap.round
+    )
+
+    if holdF > 0.04 {
+        let holdX = driveStartX + driveAvailW * holdF
+        canvas.drawRadialGlow(
+            cx: holdX + slant * 0.5,
+            cy: bladeY,
+            radius: mPx(m, 12.0),
+            innerColor: withAlpha(dom.platinumCore, 0.45 * hudAlpha),
+            outerColor: withAlpha(dom.primary, 0.0)
+        )
+        canvas.drawLine(
+            x1: holdX + slant,
+            y1: bladeY - bladeH * 0.80,
+            x2: holdX,
+            y2: bladeY + bladeH * 0.80,
+            color: rgba(255.0, 255.0, 255.0, 0.92 * hudAlpha),
+            width: mLine(m, 2.2),
+            cap: DashLineCap.round
+        )
+    }
+}
+
+private func drawGearShiftLowerDeck(
+    canvas: DashCanvas,
+    ctx: DashThemeContext,
+    stage: ResponsiveStage,
+    dom: GearDomainTheme,
+    pal: DashThemePalette,
+    hudAlpha: Double
+) {
+    if hudAlpha < 0.01 {
+        return
+    }
+    let leftR = stage.lowerLeftSlot.rect
+    let rightR = stage.lowerRightSlot.rect
+    let m = ctx.metrics
+    let s = ctx.s
+    let bat = ctx.battery
+
+    // Subtle hairline horizon divider
+    let divY = dMin(leftR.minY, rightR.minY) - mHy(m, 2.0)
+    canvas.fillLinearGradient(
+        rect: DashRect(x: leftR.minX, y: divY, width: rightR.maxX - leftR.minX, height: mLine(m, 1.4)),
+        x1: leftR.minX, y1: divY, x2: rightR.maxX, y2: divY,
+        colors: [
+            withAlpha(dom.primary, 0.0),
+            withAlpha(dom.primary, 0.28 * hudAlpha),
+            withAlpha(dom.secondary, 0.28 * hudAlpha),
+            withAlpha(dom.secondary, 0.0)
+        ],
+        locations: [0.0, 0.22, 0.78, 1.0]
+    )
+
+    let row1Y = leftR.minY + leftR.height * 0.30
+    let row2Y = leftR.minY + leftR.height * 0.76
+    let mainPt = mSp(m, 19.0)
+    let subPt = mSp(m, 13.0)
+
+    // --- LOWER LEFT: Mandatory Clock + Trip Distance + Priority Frameless TPMS ---
+    let clockText = snapshotClockText(s)
+    let tripKm = fmt1(dMax(0.0, s.displayedTripDistanceKm))
+    canvas.drawText(
+        text: clockText,
+        x: leftR.minX,
+        y: row1Y,
+        size: mainPt,
+        weight: DashFontWeight.heavy,
+        color: withAlpha(pal.textPrimary, hudAlpha),
+        align: DashTextAlign.left,
+        monoDigits: true
+    )
+
+    let tripX = leftR.minX + mainPt * dMax(3.45, toDouble(strLen(clockText)) * 0.62 + 0.50)
+    canvas.drawText(
+        text: "\(tripKm) km",
+        x: tripX,
+        y: row1Y,
+        size: mSp(m, 18.0),
+        weight: DashFontWeight.bold,
+        color: withAlpha(pal.textSecondary, hudAlpha),
+        align: DashTextAlign.left,
+        monoDigits: true
+    )
+
+    if ctx.fx.gearMix > 0.05 && strLen(dom.key) > 0 {
+        canvas.drawText(
+            text: dom.englishTag,
+            x: leftR.maxX,
+            y: row1Y,
+            size: subPt,
+            weight: DashFontWeight.heavy,
+            color: withAlpha(dom.primary, 0.90 * ctx.fx.gearMix * hudAlpha),
+            align: DashTextAlign.right
+        )
+    } else {
+        canvas.drawText(
+            text: "极速 \(fmt1(dMax(0.0, s.maxSpeedKmh)))",
+            x: leftR.maxX,
+            y: row1Y,
+            size: subPt,
+            weight: DashFontWeight.bold,
+            color: withAlpha(pal.textSecondary, hudAlpha),
+            align: DashTextAlign.right,
+            monoDigits: true
+        )
+    }
+
+    if hasPriorityTirePressure(ctx) && hudAlpha > 0.35 {
+        let tpH = dMin(mHy(m, 25.0), leftR.height * 0.44)
+        let tpRect = DashRect(
+            x: leftR.minX,
+            y: leftR.maxY - tpH,
+            width: leftR.width,
+            height: tpH
+        )
+        drawTirePressureWidget(canvas: canvas, rect: tpRect, ctx: ctx, pal: pal, showFrame: false)
+    } else if !hasPriorityTirePressure(ctx) {
+        let maxStr = fmt1(dMax(0.0, s.maxSpeedKmh))
+        let avgStr = fmt1(dMax(0.0, s.avgSpeedKmh))
+        canvas.drawText(
+            text: "极速 \(maxStr)  ·  均速 \(avgStr) km/h",
+            x: leftR.minX,
+            y: row2Y,
+            size: subPt,
+            weight: DashFontWeight.bold,
+            color: withAlpha(pal.textMuted, hudAlpha),
+            align: DashTextAlign.left,
+            monoDigits: true
+        )
+    }
+
+    // --- LOWER RIGHT: Vehicle Battery + Mandatory Live Voltage + Range (or GPS Compass + Sparkline) ---
+    if bat.hasData {
+        let batCol: DashColor
+        if let pct = bat.percent {
+            batCol = pct <= 15 ? pal.accentDanger : (pct <= 28 ? pal.accentWarn : pal.accentRegen)
+        } else {
+            batCol = dom.primary
+        }
+
+        let primaryBatText: String
+        if bat.percent != nil {
+            primaryBatText = "\(bat.tag) \(bat.percentText)"
+        } else {
+            if let vt = bat.voltageText {
+                primaryBatText = "电压 \(vt)"
+            } else {
+                primaryBatText = "电量 --"
+            }
+        }
+        canvas.drawText(
+            text: primaryBatText,
+            x: rightR.minX,
+            y: row1Y,
+            size: mSp(m, 18.5),
+            weight: DashFontWeight.heavy,
+            color: withAlpha(batCol, hudAlpha),
+            align: DashTextAlign.left,
+            monoDigits: true
+        )
+
+        if let vt = bat.voltageText {
+            if bat.percent != nil {
+                let rightMeta: String
+                if let rng = s.vehicleRangeKm {
+                    rightMeta = "\(vt)  ·  \(fmt0(dMax(0.0, rng)))km"
+                } else {
+                    rightMeta = vt
+                }
+                canvas.drawText(
+                    text: rightMeta,
+                    x: rightR.maxX,
+                    y: row1Y,
+                    size: mSp(m, 17.5),
+                    weight: DashFontWeight.bold,
+                    color: withAlpha(dom.platinumCore, hudAlpha),
+                    align: DashTextAlign.right,
+                    monoDigits: true
+                )
+            } else {
+                if let rng = s.vehicleRangeKm {
+                    canvas.drawText(
+                        text: "续航 \(fmt1(dMax(0.0, rng))) km",
+                        x: rightR.maxX,
+                        y: row1Y,
+                        size: mSp(m, 16.5),
+                        weight: DashFontWeight.bold,
+                        color: withAlpha(pal.textSecondary, hudAlpha),
+                        align: DashTextAlign.right,
+                        monoDigits: true
+                    )
+                }
+            }
+        } else {
+            if let rng = s.vehicleRangeKm {
+                canvas.drawText(
+                    text: "续航 \(fmt1(dMax(0.0, rng))) km",
+                    x: rightR.maxX,
+                    y: row1Y,
+                    size: mSp(m, 17.0),
+                    weight: DashFontWeight.bold,
+                    color: withAlpha(pal.textSecondary, hudAlpha),
+                    align: DashTextAlign.right,
+                    monoDigits: true
+                )
+            }
+        }
+
+        let barY = row2Y
+        let barW = rightR.width
+        let lineW = mLine(m, 3.2)
+        canvas.drawLine(
+            x1: rightR.minX, y1: barY,
+            x2: rightR.maxX, y2: barY,
+            color: rgba(164.0, 186.0, 214.0, 0.14 * hudAlpha),
+            width: lineW,
+            cap: DashLineCap.round
+        )
+        let fillW = barW * dClamp(ctx.fx.batFrac, 0.0, 1.0)
+        if fillW > 2.0 {
+            let tipX = rightR.minX + fillW
+            canvas.drawLine(
+                x1: rightR.minX, y1: barY,
+                x2: tipX, y2: barY,
+                color: withAlpha(batCol, hudAlpha),
+                width: lineW,
+                cap: DashLineCap.round
+            )
+            canvas.fillCircle(cx: tipX, cy: barY, radius: mPx(m, 2.6), color: rgba(255.0, 255.0, 255.0, 0.92 * hudAlpha))
+        }
+    } else {
+        let deg = iMax(0, roundInt(s.headingDegrees)) % 360
+        canvas.drawText(
+            text: "\(s.compassLabel) \(fmtDeg3(toDouble(deg)))°",
+            x: rightR.minX,
+            y: row1Y,
+            size: mSp(m, 18.0),
+            weight: DashFontWeight.heavy,
+            color: withAlpha(pal.textPrimary, hudAlpha),
+            align: DashTextAlign.left,
+            monoDigits: true
+        )
+        let src = sourceIndicator(s: s, darkStyle: true)
+        canvas.drawText(
+            text: src.label,
+            x: rightR.maxX,
+            y: row1Y,
+            size: subPt,
+            weight: DashFontWeight.bold,
+            color: withAlpha(src.color, hudAlpha),
+            align: DashTextAlign.right,
+            monoDigits: true
+        )
+
+        let hist = s.speedHistory
+        let hCount = hist.count
+        let maxS = dMax(25.0, s.maxScaleKmh)
+        let waveTop = row2Y - dMin(mHy(m, 8.0), rightR.height * 0.16)
+        let waveBot = row2Y + dMin(mHy(m, 5.0), rightR.height * 0.10)
+        let waveH = dMax(6.0, waveBot - waveTop)
+        canvas.drawLine(
+            x1: rightR.minX, y1: waveBot,
+            x2: rightR.maxX, y2: waveBot,
+            color: rgba(164.0, 186.0, 214.0, 0.14 * hudAlpha),
+            width: mLine(m, 1.4),
+            cap: DashLineCap.round
+        )
+        if hCount >= 2 {
+            let ribbon = DashPath()
+            var lastX = rightR.minX
+            var lastY = waveBot
+            for idx in 0..<hCount {
+                let u = toDouble(idx) / toDouble(hCount - 1)
+                let px = rightR.minX + rightR.width * u
+                let py = waveBot - waveH * dClamp(hist[idx] / maxS, 0.0, 1.0)
+                if idx == 0 {
+                    ribbon.moveTo(px, py)
+                } else {
+                    ribbon.lineTo(px, py)
+                }
+                lastX = px
+                lastY = py
+            }
+            canvas.strokePath(
+                path: ribbon,
+                color: withAlpha(dom.primary, 0.80 * hudAlpha),
+                lineWidth: mLine(m, 2.0),
+                cap: DashLineCap.round,
+                join: DashLineJoin.round,
+                dash: nil
+            )
+            canvas.fillCircle(cx: lastX, cy: lastY, radius: mPx(m, 2.4), color: withAlpha(dom.platinumCore, hudAlpha))
+        }
+    }
+
+    // Keep the established NOS gauge below the battery or history line.
+    if s.nitro.hasTank {
+        let level = dClamp(s.nitro.levelPercent * 0.01, 0.0, 1.0)
+        let end = rightR.maxX
+        let begin = end - rightR.width * 0.28
+        let y = rightR.maxY - mHy(m, 3.5)
+        let size = mLine(m, 1.8)
+        let fill = mixColor(dom.secondary, pal.accentWarn, s.nitro.isActive ? s.nitro.intensity : 0.0)
+        canvas.drawText(text: "NOS", x: begin - mWx(m, 7.0), y: y, size: mSp(m, 9.0),
+                        weight: DashFontWeight.heavy, color: withAlpha(pal.textMuted, hudAlpha),
+                        align: DashTextAlign.right)
+        canvas.drawLine(x1: begin, y1: y, x2: end, y2: y,
+                        color: withAlpha(pal.textMuted, 0.25 * hudAlpha), width: size, cap: DashLineCap.round)
+        if level > 0.0 {
+            canvas.drawLine(x1: begin, y1: y, x2: dLerp(begin, end, level), y2: y,
+                            color: withAlpha(fill, hudAlpha), width: size, cap: DashLineCap.round)
+        }
+    }
+}
+
+// MARK: - Pass 3a: Unclipped Architectural Liquid-Light Curtain & Optical Flare (Pure Vector FX, ZERO Text)
+
+private func drawSlantedCurtainWavefront(
+    canvas: DashCanvas,
+    edgeCenterX: Double,
+    slantDx: Double,
+    height: Double,
+    isRightSide: Bool,
+    trailWidth: Double,
+    fade: Double,
+    m: DashScaleMetrics,
+    dom: GearDomainTheme
+) {
+    let dir = isRightSide ? 1.0 : -1.0
+    let topEdgeX = edgeCenterX + slantDx
+    let botEdgeX = edgeCenterX - slantDx
+
+    // Exact unit normal perpendicular to slanted edge vector (-0.25*h, +h): (nx=0.97014, ny=0.24254)
+    // Guarantees the volumetric gradient fades cleanly to 0.0 along the entire trailing slanted edge!
+    let perpW = trailWidth * 0.97014
+    let gradX2 = edgeCenterX - dir * perpW * 0.97014
+    let gradY2 = height * 0.5 - dir * perpW * 0.24254
+
+    // Silky volumetric feathered light-sheet trailing inward from the sweeping curtain edge
+    let sheet = DashPath()
+    sheet.moveTo(topEdgeX, -4.0)
+    sheet.lineTo(topEdgeX - dir * trailWidth, -4.0)
+    sheet.lineTo(botEdgeX - dir * trailWidth, height + 4.0)
+    sheet.lineTo(botEdgeX, height + 4.0)
+    sheet.close()
+
+    let minBoxX = dMin(dMin(topEdgeX, botEdgeX), dMin(topEdgeX - dir * trailWidth, botEdgeX - dir * trailWidth))
+    let maxBoxX = dMax(dMax(topEdgeX, botEdgeX), dMax(topEdgeX - dir * trailWidth, botEdgeX - dir * trailWidth))
+
+    canvas.save()
+    canvas.clipPath(path: sheet, evenOdd: false)
+    canvas.fillLinearGradient(
+        rect: DashRect(x: minBoxX - 4.0, y: 0.0, width: dMax(8.0, maxBoxX - minBoxX + 8.0), height: height),
+        x1: edgeCenterX, y1: height * 0.5,
+        x2: gradX2, y2: gradY2,
+        colors: [
+            withAlpha(dom.primary, 0.42 * fade),
+            withAlpha(dom.secondary, 0.15 * fade),
+            withAlpha(dom.primary, 0.0)
+        ],
+        locations: [0.0, 0.40, 1.0]
+    )
+    canvas.restore()
+
+    // Soft outer atmospheric edge bloom (feathers strictly along the normal vector, zero hard outer border!)
+    let leadBloom = DashPath()
+    let leadW = mWx(m, 22.0)
+    let leadPerp = leadW * 0.97014
+    leadBloom.moveTo(topEdgeX, -4.0)
+    leadBloom.lineTo(topEdgeX + dir * leadW, -4.0)
+    leadBloom.lineTo(botEdgeX + dir * leadW, height + 4.0)
+    leadBloom.lineTo(botEdgeX, height + 4.0)
+    leadBloom.close()
+
+    let minLeadX = dMin(dMin(topEdgeX, botEdgeX), dMin(topEdgeX + dir * leadW, botEdgeX + dir * leadW))
+    let maxLeadX = dMax(dMax(topEdgeX, botEdgeX), dMax(topEdgeX + dir * leadW, botEdgeX + dir * leadW))
+    canvas.save()
+    canvas.clipPath(path: leadBloom, evenOdd: false)
+    canvas.fillLinearGradient(
+        rect: DashRect(x: minLeadX - 4.0, y: 0.0, width: dMax(8.0, maxLeadX - minLeadX + 8.0), height: height),
+        x1: edgeCenterX, y1: height * 0.5,
+        x2: edgeCenterX + dir * leadPerp * 0.97014, y2: height * 0.5 + dir * leadPerp * 0.24254,
+        colors: [
+            withAlpha(dom.primary, 0.26 * fade),
+            withAlpha(dom.primary, 0.0)
+        ],
+        locations: [0.0, 1.0]
+    )
+    canvas.restore()
+
+    // Razor-sharp optical specular leading filament
+    canvas.drawLine(
+        x1: topEdgeX, y1: -4.0,
+        x2: botEdgeX, y2: height + 4.0,
+        color: withAlpha(dom.primary, 0.55 * fade),
+        width: mLine(m, 5.2),
+        cap: DashLineCap.butt
+    )
+    canvas.drawLine(
+        x1: topEdgeX, y1: -4.0,
+        x2: botEdgeX, y2: height + 4.0,
+        color: withAlpha(dom.platinumCore, 0.92 * fade),
+        width: mLine(m, 1.8),
+        cap: DashLineCap.butt
+    )
+}
+
+private func drawGearShiftCinemaBackdropFX(
+    canvas: DashCanvas,
+    ctx: DashThemeContext,
+    nextDom: GearDomainTheme,
+    anim: GearShiftAnim
+) {
+    guard anim.isShifting else { return }
+    let sp = ctx.screen
+    let m = ctx.metrics
+    let w = sp.width
+    let h = sp.height
+    let cx = anim.shiftCx
+    let cy = anim.shiftCy
+    let ha = anim.heroAlpha
+
+    // 1. Deep silky volumetric backlight centered strictly at (W/2, H/2) — unclipped, zero rectangular edges!
+    if ha > 0.01 {
+        let hazeR = dMin(w, h) * 0.68
+        canvas.drawRadialGlow(
+            cx: cx,
+            cy: cy,
+            radius: hazeR,
+            innerColor: withAlpha(nextDom.primary, 0.36 * ha),
+            outerColor: withAlpha(nextDom.primary, 0.0)
+        )
+        canvas.drawRadialGlow(
+            cx: cx,
+            cy: cy,
+            radius: hazeR * 0.44,
+            innerColor: withAlpha(nextDom.secondary, 0.24 * ha),
+            outerColor: withAlpha(nextDom.secondary, 0.0)
+        )
+
+        // Precision architectural horizontal datum hairlines symmetrically framing the dead-center composition
+        let datumReveal = gsEaseOutQuart(dClamp(anim.elapsed / 0.24, 0.0, 1.0))
+        let datumHalfW = mWx(m, 148.0) * datumReveal
+        let topDatumY = cy - mHy(m, 108.0)
+        let botDatumY = cy + mHy(m, 108.0)
+        if datumHalfW > 6.0 {
+            let lineH = mLine(m, 1.4)
+            canvas.fillLinearGradient(
+                rect: DashRect(x: cx - datumHalfW, y: topDatumY - lineH * 0.5, width: datumHalfW * 2.0, height: lineH),
+                x1: cx - datumHalfW, y1: topDatumY, x2: cx + datumHalfW, y2: topDatumY,
+                colors: [
+                    withAlpha(nextDom.primary, 0.0),
+                    withAlpha(nextDom.primary, 0.55 * ha),
+                    withAlpha(nextDom.platinumCore, 0.72 * ha),
+                    withAlpha(nextDom.primary, 0.55 * ha),
+                    withAlpha(nextDom.primary, 0.0)
+                ],
+                locations: [0.0, 0.24, 0.50, 0.76, 1.0]
+            )
+            canvas.fillLinearGradient(
+                rect: DashRect(x: cx - datumHalfW, y: botDatumY - lineH * 0.5, width: datumHalfW * 2.0, height: lineH),
+                x1: cx - datumHalfW, y1: botDatumY, x2: cx + datumHalfW, y2: botDatumY,
+                colors: [
+                    withAlpha(nextDom.secondary, 0.0),
+                    withAlpha(nextDom.secondary, 0.55 * ha),
+                    withAlpha(nextDom.platinumCore, 0.72 * ha),
+                    withAlpha(nextDom.secondary, 0.55 * ha),
+                    withAlpha(nextDom.secondary, 0.0)
+                ],
+                locations: [0.0, 0.24, 0.50, 0.76, 1.0]
+            )
+        }
+    }
+
+    // 2. Silky anamorphic horizontal optical lens flare at shift ignition (ultra-fine cinema aesthetic)
+    if anim.flareAlpha > 0.01 {
+        let fa = anim.flareAlpha
+        let flareHalfW = w * (0.28 + 0.26 * gsEaseOutCubic(dClamp(anim.elapsed / 0.16, 0.0, 1.0)))
+        let flareHalfH = mHy(m, 18.0) * fa
+        canvas.fillLinearGradient(
+            rect: DashRect(x: cx - flareHalfW, y: cy - flareHalfH, width: flareHalfW * 2.0, height: dMax(2.0, flareHalfH * 2.0)),
+            x1: cx, y1: cy - flareHalfH, x2: cx, y2: cy + flareHalfH,
+            colors: [
+                withAlpha(nextDom.primary, 0.0),
+                withAlpha(nextDom.primary, 0.36 * fa),
+                withAlpha(nextDom.platinumCore, 0.65 * fa),
+                withAlpha(nextDom.primary, 0.36 * fa),
+                withAlpha(nextDom.primary, 0.0)
+            ],
+            locations: [0.0, 0.36, 0.50, 0.64, 1.0]
+        )
+        let coreLineH = mLine(m, 1.8)
+        canvas.fillLinearGradient(
+            rect: DashRect(x: cx - flareHalfW, y: cy - coreLineH * 0.5, width: flareHalfW * 2.0, height: coreLineH),
+            x1: cx - flareHalfW, y1: cy, x2: cx + flareHalfW, y2: cy,
+            colors: [
+                rgba(255.0, 255.0, 255.0, 0.0),
+                withAlpha(nextDom.platinumCore, 0.85 * fa),
+                rgba(255.0, 255.0, 255.0, 0.96 * fa),
+                withAlpha(nextDom.platinumCore, 0.85 * fa),
+                rgba(255.0, 255.0, 255.0, 0.0)
+            ],
+            locations: [0.0, 0.30, 0.50, 0.70, 1.0]
+        )
+    }
+
+    // 3. Dual slanted (-14°) volumetric liquid-light curtain wavefronts sweeping symmetrically to both edges!
+    if anim.curtainFade > 0.01 && anim.curtainFrac < 0.996 {
+        let slantDx = h * 0.125
+        let maxHalfSpan = w * 0.5 + slantDx + 16.0
+        let halfSpan = dMax(2.0, anim.curtainFrac * maxHalfSpan)
+        let trailW = mWx(m, 92.0) * (0.65 + 0.35 * anim.curtainFrac)
+
+        drawSlantedCurtainWavefront(
+            canvas: canvas,
+            edgeCenterX: cx - halfSpan,
+            slantDx: slantDx,
+            height: h,
+            isRightSide: false,
+            trailWidth: trailW,
+            fade: anim.curtainFade,
+            m: m,
+            dom: nextDom
+        )
+        drawSlantedCurtainWavefront(
+            canvas: canvas,
+            edgeCenterX: cx + halfSpan,
+            slantDx: slantDx,
+            height: h,
+            isRightSide: true,
+            trailWidth: trailW,
+            fade: anim.curtainFade,
+            m: m,
+            dom: nextDom
+        )
+    }
+
+    // 4. Refined cabin ambient edge strip bloom as the new color locks onto the full display
+    if anim.edgeBloom > 0.01 {
+        let eb = anim.edgeBloom
+        let sideW = mWx(m, 64.0)
+        canvas.fillLinearGradient(
+            rect: DashRect(x: 0.0, y: 0.0, width: sideW, height: h),
+            x1: 0.0, y1: h * 0.5, x2: sideW, y2: h * 0.5,
+            colors: [withAlpha(nextDom.primary, 0.48 * eb), withAlpha(nextDom.primary, 0.0)],
+            locations: [0.0, 1.0]
+        )
+        canvas.fillLinearGradient(
+            rect: DashRect(x: w - sideW, y: 0.0, width: sideW, height: h),
+            x1: w, y1: h * 0.5, x2: w - sideW, y2: h * 0.5,
+            colors: [withAlpha(nextDom.secondary, 0.48 * eb), withAlpha(nextDom.secondary, 0.0)],
+            locations: [0.0, 1.0]
+        )
+    }
+}
+
+// MARK: - Pass 3b: Clipped Optically Centered Monolithic Gear & Typographic Echoes (Inside clipOutKeepouts)
+
+private func drawMonolithicCenteredGearTypography(
+    canvas: DashCanvas,
+    ctx: DashThemeContext,
+    nextDom: GearDomainTheme,
+    anim: GearShiftAnim
+) {
+    guard anim.isShifting && anim.heroAlpha > 0.01 else { return }
+    let sp = ctx.screen
+    let m = ctx.metrics
+    let ha = anim.heroAlpha
+    let sc = anim.heroScale
+    let cx = anim.shiftCx
+    let cy = anim.shiftCy
+
+    let isWideGlyph = strLen(anim.activeLabel) >= 2
+    let baseGlyphPt = isWideGlyph ? 182.0 : 228.0
+    let maxH = sp.height * (isWideGlyph ? 0.40 : 0.49)
+    let glyphPt = dMin(mSp(m, baseGlyphPt), maxH) * sc
+
+    // 1. Expanding concentric hollow-outline typographic light echoes (upright skew=0 -> 100% concentric!)
+    if anim.echo2Alpha > 0.01 {
+        let e2Scale = 1.0 + 0.44 * anim.echo2Frac
+        canvas.drawText(
+            text: anim.activeLabel,
+            x: cx,
+            y: cy,
+            size: glyphPt * e2Scale,
+            weight: DashFontWeight.heavy,
+            color: rgba(0.0, 0.0, 0.0, 0.0),
+            align: DashTextAlign.center,
+            monoDigits: true,
+            glowColor: withAlpha(nextDom.secondary, anim.echo2Alpha * 0.60),
+            skew: 0.0,
+            kern: isWideGlyph ? -3.0 : 0.0,
+            strokeColor: withAlpha(nextDom.secondary, anim.echo2Alpha),
+            strokeWidthPercent: 0.9
+        )
+    }
+    if anim.echo1Alpha > 0.01 {
+        let e1Scale = 1.0 + 0.28 * anim.echo1Frac
+        canvas.drawText(
+            text: anim.activeLabel,
+            x: cx,
+            y: cy,
+            size: glyphPt * e1Scale,
+            weight: DashFontWeight.heavy,
+            color: rgba(0.0, 0.0, 0.0, 0.0),
+            align: DashTextAlign.center,
+            monoDigits: true,
+            glowColor: withAlpha(nextDom.primary, anim.echo1Alpha * 0.68),
+            skew: 0.0,
+            kern: isWideGlyph ? -3.0 : 0.0,
+            strokeColor: withAlpha(nextDom.platinumCore, anim.echo1Alpha),
+            strokeWidthPercent: 1.2
+        )
+    }
+
+    // 2. MONOLITHIC BACKLIT TITANIUM-WHITE GIANT GEAR LETTER (exact physical center y = H/2!)
+    let tintedMetallic = lightenColor(nextDom.primary, 0.48)
+    canvas.drawGradientText(
+        text: anim.activeLabel,
+        x: cx,
+        y: cy,
+        size: glyphPt,
+        colors: [
+            rgba(255.0, 255.0, 255.0, ha),
+            rgba(250.0, 252.0, 255.0, ha),
+            withAlpha(tintedMetallic, ha)
+        ],
+        glowColor: withAlpha(nextDom.primary, 0.68 * ha),
+        skew: 0.0,
+        align: DashTextAlign.center,
+        kern: isWideGlyph ? -3.0 : 0.0,
+        horizontal: false
+    )
+
+    // 3. Symmetric Top Breadcrumb (cy - 130px) — understated luxury shift trail
+    if strLen(anim.prevLabel) > 0 && anim.prevLabel != anim.activeLabel {
+        let arrow = anim.shiftDir < 0 ? "▾" : "▸"
+        let trailY = cy - mHy(m, 130.0)
+        canvas.drawText(
+            text: "\(anim.prevLabel)   \(arrow)   \(anim.activeLabel)",
+            x: cx,
+            y: trailY,
+            size: mSp(m, 16.0),
+            weight: DashFontWeight.bold,
+            color: withAlpha(nextDom.platinumCore, 0.86 * ha),
+            align: DashTextAlign.center,
+            monoDigits: true,
+            glowColor: withAlpha(nextDom.primary, 0.40 * ha)
+        )
+    }
+
+    // 4. Symmetric Bottom Mode Title (cy + 132px English wide-tracked + cy + 158px Chinese caption)
+    let engY = cy + mHy(m, 132.0)
+    canvas.drawText(
+        text: nextDom.spacedEnglish,
+        x: cx,
+        y: engY,
+        size: mSp(m, 17.5),
+        weight: DashFontWeight.heavy,
+        color: withAlpha(nextDom.primary, 0.96 * ha),
+        align: DashTextAlign.center,
+        glowColor: withAlpha(nextDom.primary, 0.45 * ha)
+    )
+    let cnY = cy + mHy(m, 158.0)
+    canvas.drawText(
+        text: nextDom.chineseTag,
+        x: cx,
+        y: cnY,
+        size: mSp(m, 13.5),
+        weight: DashFontWeight.semibold,
+        color: withAlpha(rgba(218.0, 228.0, 240.0), 0.76 * ha),
+        align: DashTextAlign.center
+    )
+}
+
+// MARK: - Registered Theme Entry
+
+public func drawGearShiftTheme(
+    canvas: DashCanvas,
+    powerFX: PowerFXState,
+    reactiveFX: ReactiveThemeState,
+    s: TelemetrySnapshot
+) {
+    let ctx = beginReactiveThemeFrame(
+        themeKey: "gearshift",
+        canvas: canvas,
+        state: reactiveFX,
+        powerFX: powerFX,
+        s: s
+    )
+    let stage = resolveResponsiveStage(ctx: ctx, policy: UpperLayoutPolicy.expandHeroWhenNoNav)
+    let anim = buildGearShiftAnim(ctx: ctx)
+
+    let activeGearLabel = ctx.fx.gearMix > 0.01 ? anim.activeLabel : ""
+    let nextDom = resolveGearDomain(label: activeGearLabel)
+    let prevDom = anim.isShifting ? resolveGearDomain(label: anim.prevLabel) : nextDom
+    let hudDom = anim.isShifting ? blendGearDomain(prevDom, nextDom, anim.hudColorMix) : nextDom
+    let pal = makeGearShiftPalette(dom: hudDom)
+
+    // Pass 1 (Spec v3.4): Unclipped full-screen luxury atmosphere + dual slanted liquid-light curtain color wipe
+    drawFullScreenGearBackdropPass(
+        canvas: canvas,
+        ctx: ctx,
+        prevDom: prevDom,
+        nextDom: nextDom,
+        anim: anim
+    )
+
+    // Pass 2 (Spec v3.4): Clipped HUD readouts (cleanly fades out during peak shift takeover so ZERO ghost clutter!)
+    if anim.hudAlpha > 0.01 {
         canvas.save()
-        canvas.clipPath(path: ribbon)
-        canvas.fillLinearGradient(rect: DashRect(x: 0.0, y: 0.0, width: 848.0, height: 480.0),
-                                  x1: x - 30.0, y1: 0.0, x2: x + 100.0, y2: 0.0,
-                                  colors: [withAlpha(glow, 0.0), withAlpha(glow, strength * 0.52), withAlpha(glow, 0.0)],
-                                  locations: [0.0, 0.6, 1.0])
+        canvas.clipOutKeepouts()
+
+        if anim.hudAlpha > 0.20 {
+            drawNavViewportWidget(
+                canvas: canvas,
+                slot: stage.navSlot,
+                slideOffsetX: stage.navSlideOffsetX,
+                ctx: ctx,
+                pal: pal,
+                frameStyle: NavFrameStyle.seamlessVignette
+            )
+        }
+
+        drawGearShiftHeroCluster(
+            canvas: canvas,
+            ctx: ctx,
+            stage: stage,
+            dom: hudDom,
+            pal: pal,
+            anim: anim,
+            hudAlpha: anim.hudAlpha
+        )
+
+        drawGearShiftLoadBlade(
+            canvas: canvas,
+            ctx: ctx,
+            stage: stage,
+            dom: hudDom,
+            pal: pal,
+            anim: anim,
+            hudAlpha: anim.hudAlpha
+        )
+
+        drawGearShiftLowerDeck(
+            canvas: canvas,
+            ctx: ctx,
+            stage: stage,
+            dom: hudDom,
+            pal: pal,
+            hudAlpha: anim.hudAlpha
+        )
+
         canvas.restore()
     }
-}
 
-func drawGearshiftEcho(canvas: DashCanvas, ctx: DashThemeContext) {
-    let state = gearshiftPulseState
-    if state.current >= 0 && state.elapsed >= 0.0 && state.elapsed < 1.18 {
-        let phase = state.elapsed / 1.18
-        let strength = gearshiftFalloff(phase)
-        let mode = gearshiftMode(state.current)
-        let sign = state.current >= state.previous ? 1.0 : -1.0
-        for echo in 1...2 {
-            let shift = toDouble(echo) * 38.0 * phase
-            canvas.drawText(text: mode.label, x: 307.0 + sign * shift, y: 172.0, size: 100.0 + 42.0 * phase,
-                            weight: .heavy, color: withAlpha(mode.accent, strength * 0.38 / toDouble(echo)),
-                            align: .center)
-        }
-        canvas.drawText(text: mode.label, x: 307.0, y: 170.0, size: 113.0 + 32.0 * phase, weight: .heavy,
-                        color: rgba(255.0, 248.0, 235.0, strength), align: .center,
-                        glowColor: withAlpha(mode.accent, strength * 0.8))
-    }
-    let peak = ctx.fx.loadHoldFrac
-    if peak > 0.04 {
-        let x = 203.0 + 626.0 * dClamp(peak, 0.0, 1.0)
-        canvas.drawRadialGlow(cx: x, cy: 356.5, radius: 10.0,
-                              innerColor: rgba(255.0, 227.0, 179.0, 0.58), outerColor: rgba(255.0, 139.0, 74.0, 0.0))
-        canvas.drawLine(x1: x + 1.5, y1: 351.0, x2: x - 1.5, y2: 362.0,
-                        color: rgba(255.0, 252.0, 242.0, 0.96), width: 2.2, cap: .round)
-    }
-}
+    // Pass 3a (Unclipped full-screen pure vector FX — ZERO text): backlight haze + datum lines + optical flare + slanted curtains
+    if anim.isShifting {
+        drawGearShiftCinemaBackdropFX(
+            canvas: canvas,
+            ctx: ctx,
+            nextDom: nextDom,
+            anim: anim
+        )
 
-func drawGearshiftReadout(canvas: DashCanvas, ctx: DashThemeContext, x: Double, y: Double) {
-    let gear = gearshiftGear(ctx)
-    if gear < 0 {
-        return
+        // Pass 3b (Clipped): Dead-center monolithic titanium gear + expanding hollow-outline typographic echoes
+        canvas.save()
+        canvas.clipOutKeepouts()
+        drawMonolithicCenteredGearTypography(
+            canvas: canvas,
+            ctx: ctx,
+            nextDom: nextDom,
+            anim: anim
+        )
+        canvas.restore()
     }
-    let mode = gearshiftMode(gear)
-    if mode.slot >= 0 {
-        let gearX = 208.0 + toDouble(mode.slot) * 40.0
-        canvas.drawRadialGlow(cx: gearX, cy: 61.0, radius: 22.0,
-                              innerColor: withAlpha(mode.accent, 0.47), outerColor: withAlpha(mode.accent, 0.0))
-        canvas.drawText(text: mode.label, x: gearX, y: 61.0, size: 19.0, weight: .heavy,
-                        color: rgba(255.0, 255.0, 255.0), align: .center, monoDigits: true,
-                        glowColor: withAlpha(mode.accent, 0.65))
-        if gear == 4 {
-            canvas.drawLine(x1: gearX - 13.6, y1: 72.0, x2: gearX + 13.6, y2: 72.0,
-                            color: mode.accent, width: 2.8, cap: .round)
-        }
-    }
-    canvas.drawText(text: mode.title, x: x + 24.0, y: y, size: 13.0, weight: .heavy,
-                    color: mode.accent, align: .right, monoDigits: true)
-}
-
-func vfPath000Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(0, 0)
-    path.lineTo(848, 0)
-    path.lineTo(848, 480)
-    path.lineTo(0, 480)
-    path.close()
-    return path
-}
-let vfPath000 = vfPath000Init()
-func vfPath001Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(491, 166)
-    path.lineTo(489.40874421553, 180.0811656167)
-    path.lineTo(484.66220368977, 193.92139858566)
-    path.lineTo(476.8415930471, 207.28388868355)
-    path.lineTo(466.08072510391, 219.94)
-    path.lineTo(452.56372129417, 231.67318296146)
-    path.lineTo(436.5218613007, 242.2826795544)
-    path.lineTo(418.22962579562, 251.58695835062)
-    path.lineTo(398, 259.42682056027)
-    path.lineTo(376.17911841991, 265.66812396732)
-    path.lineTo(353.14034238907, 270.20407814006)
-    path.lineTo(329.27787175293, 272.95707164501)
-    path.lineTo(305, 273.88)
-    path.lineTo(280.72212824707, 272.95707164501)
-    path.lineTo(256.85965761093, 270.20407814006)
-    path.lineTo(233.82088158009, 265.66812396732)
-    path.lineTo(212, 259.42682056027)
-    path.lineTo(191.77037420438, 251.58695835062)
-    path.lineTo(173.4781386993, 242.2826795544)
-    path.lineTo(157.43627870583, 231.67318296146)
-    path.lineTo(143.91927489609, 219.94)
-    path.lineTo(133.1584069529, 207.28388868355)
-    path.lineTo(125.33779631023, 193.92139858566)
-    path.lineTo(120.59125578447, 180.0811656167)
-    path.lineTo(119, 166)
-    path.lineTo(120.59125578447, 151.9188343833)
-    path.lineTo(125.33779631023, 138.07860141434)
-    path.lineTo(133.1584069529, 124.71611131645)
-    path.lineTo(143.91927489609, 112.06)
-    path.lineTo(157.43627870583, 100.32681703854)
-    path.lineTo(173.4781386993, 89.717320445595)
-    path.lineTo(191.77037420438, 80.413041649382)
-    path.lineTo(212, 72.573179439735)
-    path.lineTo(233.82088158009, 66.331876032682)
-    path.lineTo(256.85965761093, 61.795921859935)
-    path.lineTo(280.72212824707, 59.042928354993)
-    path.lineTo(305, 58.12)
-    path.lineTo(329.27787175293, 59.042928354993)
-    path.lineTo(353.14034238907, 61.795921859935)
-    path.lineTo(376.17911841991, 66.331876032682)
-    path.lineTo(398, 72.573179439735)
-    path.lineTo(418.22962579562, 80.413041649381)
-    path.lineTo(436.5218613007, 89.717320445595)
-    path.lineTo(452.56372129417, 100.32681703854)
-    path.lineTo(466.08072510391, 112.06)
-    path.lineTo(476.8415930471, 124.71611131645)
-    path.lineTo(484.66220368977, 138.07860141434)
-    path.lineTo(489.40874421553, 151.9188343833)
-    path.close()
-    return path
-}
-let vfPath001 = vfPath001Init()
-func vfPath002Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(455, 166)
-    path.lineTo(453.71672920607, 177.35577872314)
-    path.lineTo(449.88887394336, 188.51725692392)
-    path.lineTo(443.58192987669, 199.29345861576)
-    path.lineTo(434.90381056767, 209.5)
-    path.lineTo(424.00300104369, 218.96224432376)
-    path.lineTo(411.06601717798, 227.51828996323)
-    path.lineTo(396.31421435131, 235.02174060534)
-    path.lineTo(380, 241.34421012925)
-    path.lineTo(362.40251485476, 246.37751932848)
-    path.lineTo(343.82285676538, 250.03554688715)
-    path.lineTo(324.57892883301, 252.25570293952)
-    path.lineTo(305, 253)
-    path.lineTo(285.42107116699, 252.25570293952)
-    path.lineTo(266.17714323462, 250.03554688715)
-    path.lineTo(247.59748514524, 246.37751932848)
-    path.lineTo(230, 241.34421012925)
-    path.lineTo(213.68578564869, 235.02174060534)
-    path.lineTo(198.93398282202, 227.51828996323)
-    path.lineTo(185.99699895631, 218.96224432376)
-    path.lineTo(175.09618943233, 209.5)
-    path.lineTo(166.41807012331, 199.29345861576)
-    path.lineTo(160.11112605664, 188.51725692392)
-    path.lineTo(156.28327079393, 177.35577872314)
-    path.lineTo(155, 166)
-    path.lineTo(156.28327079393, 154.64422127686)
-    path.lineTo(160.11112605664, 143.48274307608)
-    path.lineTo(166.41807012331, 132.70654138424)
-    path.lineTo(175.09618943233, 122.5)
-    path.lineTo(185.99699895631, 113.03775567624)
-    path.lineTo(198.93398282202, 104.48171003677)
-    path.lineTo(213.68578564869, 96.978259394663)
-    path.lineTo(230, 90.655789870754)
-    path.lineTo(247.59748514524, 85.622480671518)
-    path.lineTo(266.17714323462, 81.964453112851)
-    path.lineTo(285.42107116699, 79.744297060479)
-    path.lineTo(305, 79)
-    path.lineTo(324.57892883301, 79.744297060479)
-    path.lineTo(343.82285676538, 81.964453112851)
-    path.lineTo(362.40251485476, 85.622480671518)
-    path.lineTo(380, 90.655789870754)
-    path.lineTo(396.31421435131, 96.978259394663)
-    path.lineTo(411.06601717798, 104.48171003677)
-    path.lineTo(424.00300104369, 113.03775567624)
-    path.lineTo(434.90381056767, 122.5)
-    path.lineTo(443.58192987669, 132.70654138424)
-    path.lineTo(449.88887394336, 143.48274307608)
-    path.lineTo(453.71672920607, 154.64422127686)
-    path.close()
-    return path
-}
-let vfPath002 = vfPath002Init()
-func vfPath003Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(419, 166)
-    path.lineTo(418.02471419661, 174.63039182959)
-    path.lineTo(415.11554419695, 183.11311526218)
-    path.lineTo(410.32226670629, 191.30302854798)
-    path.lineTo(403.72689603143, 199.06)
-    path.lineTo(395.4422807932, 206.25130568606)
-    path.lineTo(385.61017305527, 212.75390037205)
-    path.lineTo(374.39880290699, 218.45652286006)
-    path.lineTo(362, 223.26159969823)
-    path.lineTo(348.62591128962, 227.08691468965)
-    path.lineTo(334.50537114169, 229.86701563423)
-    path.lineTo(319.87998591309, 231.55433423404)
-    path.lineTo(305, 232.12)
-    path.lineTo(290.12001408691, 231.55433423404)
-    path.lineTo(275.49462885831, 229.86701563423)
-    path.lineTo(261.37408871038, 227.08691468965)
-    path.lineTo(248, 223.26159969823)
-    path.lineTo(235.60119709301, 218.45652286006)
-    path.lineTo(224.38982694473, 212.75390037205)
-    path.lineTo(214.5577192068, 206.25130568606)
-    path.lineTo(206.27310396857, 199.06)
-    path.lineTo(199.67773329371, 191.30302854798)
-    path.lineTo(194.88445580305, 183.11311526218)
-    path.lineTo(191.97528580339, 174.63039182959)
-    path.lineTo(191, 166)
-    path.lineTo(191.97528580339, 157.36960817041)
-    path.lineTo(194.88445580305, 148.88688473782)
-    path.lineTo(199.67773329371, 140.69697145202)
-    path.lineTo(206.27310396857, 132.94)
-    path.lineTo(214.5577192068, 125.74869431394)
-    path.lineTo(224.38982694473, 119.24609962795)
-    path.lineTo(235.60119709301, 113.54347713994)
-    path.lineTo(248, 108.73840030177)
-    path.lineTo(261.37408871038, 104.91308531035)
-    path.lineTo(275.49462885831, 102.13298436577)
-    path.lineTo(290.12001408691, 100.44566576596)
-    path.lineTo(305, 99.88)
-    path.lineTo(319.87998591309, 100.44566576596)
-    path.lineTo(334.50537114169, 102.13298436577)
-    path.lineTo(348.62591128962, 104.91308531035)
-    path.lineTo(362, 108.73840030177)
-    path.lineTo(374.39880290699, 113.54347713994)
-    path.lineTo(385.61017305527, 119.24609962795)
-    path.lineTo(395.4422807932, 125.74869431394)
-    path.lineTo(403.72689603143, 132.94)
-    path.lineTo(410.32226670629, 140.69697145202)
-    path.lineTo(415.11554419695, 148.88688473782)
-    path.lineTo(418.02471419661, 157.36960817041)
-    path.close()
-    return path
-}
-let vfPath003 = vfPath003Init()
-func vfPath004Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(486, 161)
-    path.lineTo(484.45151990866, 178.71893059387)
-    path.lineTo(479.83257455832, 196.13468537267)
-    path.lineTo(472.22219538454, 212.94927594356)
-    path.lineTo(461.75059808498, 228.875)
-    path.lineTo(448.59695459271, 243.63936398793)
-    path.lineTo(432.98632739477, 256.98974554607)
-    path.lineTo(415.18581865058, 268.69771594454)
-    path.lineTo(395.5, 278.56294856374)
-    path.lineTo(374.26570125808, 286.41664653841)
-    path.lineTo(351.84624716356, 292.12443091874)
-    path.lineTo(328.62524079183, 295.58863993149)
-    path.lineTo(305, 296.75)
-    path.lineTo(281.37475920817, 295.58863993149)
-    path.lineTo(258.15375283644, 292.12443091874)
-    path.lineTo(235.73429874192, 286.41664653841)
-    path.lineTo(214.5, 278.56294856374)
-    path.lineTo(194.81418134942, 268.69771594454)
-    path.lineTo(177.01367260523, 256.98974554607)
-    path.lineTo(161.40304540729, 243.63936398793)
-    path.lineTo(148.24940191502, 228.875)
-    path.lineTo(137.77780461546, 212.94927594356)
-    path.lineTo(130.16742544168, 196.13468537267)
-    path.lineTo(125.54848009134, 178.71893059387)
-    path.lineTo(124, 161)
-    path.lineTo(125.54848009134, 143.28106940613)
-    path.lineTo(130.16742544168, 125.86531462733)
-    path.lineTo(137.77780461546, 109.05072405644)
-    path.lineTo(148.24940191502, 93.125)
-    path.lineTo(161.40304540729, 78.360636012066)
-    path.lineTo(177.01367260523, 65.010254453926)
-    path.lineTo(194.81418134942, 53.302284055465)
-    path.lineTo(214.5, 43.437051436262)
-    path.lineTo(235.73429874192, 35.583353461593)
-    path.lineTo(258.15375283644, 29.875569081259)
-    path.lineTo(281.37475920817, 26.411360068505)
-    path.lineTo(305, 25.25)
-    path.lineTo(328.62524079183, 26.411360068505)
-    path.lineTo(351.84624716356, 29.875569081259)
-    path.lineTo(374.26570125808, 35.583353461593)
-    path.lineTo(395.5, 43.437051436262)
-    path.lineTo(415.18581865058, 53.302284055465)
-    path.lineTo(432.98632739477, 65.010254453926)
-    path.lineTo(448.59695459271, 78.360636012066)
-    path.lineTo(461.75059808498, 93.125)
-    path.lineTo(472.22219538454, 109.05072405644)
-    path.lineTo(479.83257455832, 125.86531462733)
-    path.lineTo(484.45151990866, 143.28106940613)
-    path.close()
-    return path
-}
-let vfPath004 = vfPath004Init()
-func vfPath005Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(448, 161)
-    path.lineTo(446.77661517645, 174.9989341156)
-    path.lineTo(443.12739315934, 188.75834258725)
-    path.lineTo(437.11477314911, 202.04279812116)
-    path.lineTo(428.84163274117, 214.625)
-    path.lineTo(418.44952766165, 226.28966326119)
-    path.lineTo(406.11626970968, 236.83720228226)
-    path.lineTo(392.05288434825, 246.08714574623)
-    path.lineTo(376.5, 253.88122455588)
-    path.lineTo(359.72373082821, 260.08607986184)
-    path.lineTo(342.01112344966, 264.5955448695)
-    path.lineTo(323.66524548747, 267.33246138234)
-    path.lineTo(305, 268.25)
-    path.lineTo(286.33475451253, 267.33246138234)
-    path.lineTo(267.98887655034, 264.5955448695)
-    path.lineTo(250.27626917179, 260.08607986184)
-    path.lineTo(233.5, 253.88122455588)
-    path.lineTo(217.94711565175, 246.08714574623)
-    path.lineTo(203.88373029032, 236.83720228226)
-    path.lineTo(191.55047233835, 226.28966326119)
-    path.lineTo(181.15836725883, 214.625)
-    path.lineTo(172.88522685089, 202.04279812116)
-    path.lineTo(166.87260684066, 188.75834258725)
-    path.lineTo(163.22338482355, 174.9989341156)
-    path.lineTo(162, 161)
-    path.lineTo(163.22338482355, 147.0010658844)
-    path.lineTo(166.87260684066, 133.24165741275)
-    path.lineTo(172.88522685089, 119.95720187884)
-    path.lineTo(181.15836725883, 107.375)
-    path.lineTo(191.55047233835, 95.710336738815)
-    path.lineTo(203.88373029032, 85.162797717743)
-    path.lineTo(217.94711565175, 75.912854253765)
-    path.lineTo(233.5, 68.118775444119)
-    path.lineTo(250.27626917179, 61.913920138164)
-    path.lineTo(267.98887655034, 57.404455130497)
-    path.lineTo(286.33475451253, 54.667538617659)
-    path.lineTo(305, 53.75)
-    path.lineTo(323.66524548747, 54.667538617659)
-    path.lineTo(342.01112344966, 57.404455130497)
-    path.lineTo(359.72373082821, 61.913920138164)
-    path.lineTo(376.5, 68.118775444119)
-    path.lineTo(392.05288434825, 75.912854253765)
-    path.lineTo(406.11626970968, 85.162797717743)
-    path.lineTo(418.44952766165, 95.710336738815)
-    path.lineTo(428.84163274117, 107.375)
-    path.lineTo(437.11477314911, 119.95720187884)
-    path.lineTo(443.12739315934, 133.24165741275)
-    path.lineTo(446.77661517645, 147.0010658844)
-    path.close()
-    return path
-}
-let vfPath005 = vfPath005Init()
-func vfPath006Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(410, 161)
-    path.lineTo(409.10171044425, 171.27893763733)
-    path.lineTo(406.42221176035, 181.38199980182)
-    path.lineTo(402.00735091369, 191.13632029875)
-    path.lineTo(395.93266739737, 200.375)
-    path.lineTo(388.30210073058, 208.93996253444)
-    path.lineTo(379.24621202459, 216.68465901844)
-    path.lineTo(368.91995004592, 223.47657554793)
-    path.lineTo(357.5, 229.19950054802)
-    path.lineTo(345.18176039833, 233.75551318526)
-    path.lineTo(332.17599973576, 237.06665882026)
-    path.lineTo(318.70525018311, 239.07628283319)
-    path.lineTo(305, 239.75)
-    path.lineTo(291.29474981689, 239.07628283319)
-    path.lineTo(277.82400026424, 237.06665882026)
-    path.lineTo(264.81823960167, 233.75551318526)
-    path.lineTo(252.5, 229.19950054802)
-    path.lineTo(241.08004995408, 223.47657554793)
-    path.lineTo(230.75378797541, 216.68465901844)
-    path.lineTo(221.69789926942, 208.93996253444)
-    path.lineTo(214.06733260263, 200.375)
-    path.lineTo(207.99264908631, 191.13632029875)
-    path.lineTo(203.57778823965, 181.38199980182)
-    path.lineTo(200.89828955575, 171.27893763733)
-    path.lineTo(200, 161)
-    path.lineTo(200.89828955575, 150.72106236267)
-    path.lineTo(203.57778823965, 140.61800019818)
-    path.lineTo(207.99264908631, 130.86367970125)
-    path.lineTo(214.06733260263, 121.625)
-    path.lineTo(221.69789926942, 113.06003746556)
-    path.lineTo(230.75378797541, 105.31534098156)
-    path.lineTo(241.08004995408, 98.523424452065)
-    path.lineTo(252.5, 92.800499451975)
-    path.lineTo(264.81823960167, 88.244486814736)
-    path.lineTo(277.82400026424, 84.933341179736)
-    path.lineTo(291.29474981689, 82.923717166812)
-    path.lineTo(305, 82.25)
-    path.lineTo(318.70525018311, 82.923717166812)
-    path.lineTo(332.17599973576, 84.933341179736)
-    path.lineTo(345.18176039833, 88.244486814736)
-    path.lineTo(357.5, 92.800499451975)
-    path.lineTo(368.91995004592, 98.523424452065)
-    path.lineTo(379.24621202459, 105.31534098156)
-    path.lineTo(388.30210073058, 113.06003746556)
-    path.lineTo(395.93266739737, 121.625)
-    path.lineTo(402.00735091369, 130.86367970125)
-    path.lineTo(406.42221176035, 140.61800019818)
-    path.lineTo(409.10171044425, 150.72106236267)
-    path.close()
-    return path
-}
-let vfPath006 = vfPath006Init()
-func vfPath007Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(377, 161)
-    path.lineTo(376.38403001891, 168.04841437988)
-    path.lineTo(374.54665949281, 174.97622843554)
-    path.lineTo(371.51932634081, 181.66490534771)
-    path.lineTo(367.35382907248, 188)
-    path.lineTo(362.12144050097, 193.87311716647)
-    path.lineTo(355.91168824543, 199.18376618407)
-    path.lineTo(348.83082288863, 203.84108037573)
-    path.lineTo(341, 207.76537180436)
-    path.lineTo(332.55320713029, 210.88949475561)
-    path.lineTo(323.63497124738, 213.15999461961)
-    path.lineTo(314.39788583984, 214.53802251419)
-    path.lineTo(305, 215)
-    path.lineTo(295.60211416016, 214.53802251419)
-    path.lineTo(286.36502875262, 213.15999461961)
-    path.lineTo(277.44679286971, 210.88949475561)
-    path.lineTo(269, 207.76537180436)
-    path.lineTo(261.16917711137, 203.84108037573)
-    path.lineTo(254.08831175457, 199.18376618407)
-    path.lineTo(247.87855949903, 193.87311716647)
-    path.lineTo(242.64617092752, 188)
-    path.lineTo(238.48067365919, 181.66490534771)
-    path.lineTo(235.45334050719, 174.97622843554)
-    path.lineTo(233.61596998109, 168.04841437988)
-    path.lineTo(233, 161)
-    path.lineTo(233.61596998109, 153.95158562012)
-    path.lineTo(235.45334050719, 147.02377156446)
-    path.lineTo(238.48067365919, 140.33509465229)
-    path.lineTo(242.64617092752, 134)
-    path.lineTo(247.87855949903, 128.12688283353)
-    path.lineTo(254.08831175457, 122.81623381593)
-    path.lineTo(261.16917711137, 118.15891962427)
-    path.lineTo(269, 114.23462819564)
-    path.lineTo(277.44679286971, 111.11050524439)
-    path.lineTo(286.36502875262, 108.84000538039)
-    path.lineTo(295.60211416016, 107.46197748581)
-    path.lineTo(305, 107)
-    path.lineTo(314.39788583984, 107.46197748581)
-    path.lineTo(323.63497124738, 108.84000538039)
-    path.lineTo(332.55320713029, 111.11050524439)
-    path.lineTo(341, 114.23462819564)
-    path.lineTo(348.83082288863, 118.15891962427)
-    path.lineTo(355.91168824543, 122.81623381593)
-    path.lineTo(362.12144050097, 128.12688283353)
-    path.lineTo(367.35382907248, 134)
-    path.lineTo(371.51932634081, 140.33509465229)
-    path.lineTo(374.54665949281, 147.02377156446)
-    path.lineTo(376.38403001891, 153.95158562012)
-    path.close()
-    return path
-}
-let vfPath007 = vfPath007Init()
-func vfPath008Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(0, 346.53658704123)
-    path.lineTo(17.65, 344.69548507389)
-    path.lineTo(35.3, 342.51120116605)
-    path.lineTo(52.95, 340.01676421255)
-    path.lineTo(70.6, 337.24989298042)
-    path.lineTo(88.25, 334.25242575757)
-    path.lineTo(105.9, 331.06968770955)
-    path.lineTo(123.55, 327.7498055107)
-    path.lineTo(141.2, 324.3429796133)
-    path.lineTo(158.85, 320.90072515875)
-    path.lineTo(176.5, 317.47509300911)
-    path.lineTo(194.15, 314.11788267802)
-    path.lineTo(211.8, 310.87985906223)
-    path.lineTo(229.45, 307.8099848177)
-    path.lineTo(247.1, 304.95467998776)
-    path.lineTo(264.75, 302.35712007842)
-    path.lineTo(282.4, 300.05658319488)
-    path.lineTo(300.05, 298.08785611122)
-    path.lineTo(317.7, 296.48070825421)
-    path.lineTo(335.35, 295.2594415552)
-    path.lineTo(353, 294.44252297686)
-    path.lineTo(370.65, 294.04230527138)
-    path.lineTo(388.3, 294.0648401926)
-    path.lineTo(405.95, 294.50978698649)
-    path.lineTo(423.6, 295.37041754374)
-    path.lineTo(441.25, 296.63371813657)
-    path.lineTo(458.9, 298.2805862013)
-    path.lineTo(476.55, 300.28611919118)
-    path.lineTo(494.2, 302.61999113163)
-    path.lineTo(511.85, 305.24691118402)
-    path.lineTo(529.5, 308.12715728389)
-    path.lineTo(547.15, 311.21717678443)
-    path.lineTo(564.8, 314.47024502277)
-    path.lineTo(582.45, 317.83717185089)
-    path.lineTo(600.1, 321.26704544738)
-    path.lineTo(617.75, 324.70800216304)
-    path.lineTo(635.4, 328.1080107591)
-    path.lineTo(653.05, 331.41565917964)
-    path.lineTo(670.7, 334.58093196125)
-    path.lineTo(688.35, 337.55596652455)
-    path.lineTo(706, 340.29577691172)
-    path.lineTo(723.65, 342.75893402609)
-    path.lineTo(741.3, 344.9081920879)
-    path.lineTo(758.95, 346.71105183354)
-    path.lineTo(776.6, 348.14025194192)
-    path.lineTo(794.25, 349.17418125712)
-    path.lineTo(811.9, 349.79720557402)
-    path.lineTo(829.55, 349.99990404557)
-    path.lineTo(847.2, 349.77921163681)
-    path.lineTo(847.2, 383)
-    path.lineTo(0, 383)
-    path.close()
-    return path
-}
-let vfPath008 = vfPath008Init()
-func vfPath009Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(0, 346.53658704123)
-    path.lineTo(17.65, 344.69548507389)
-    path.lineTo(35.3, 342.51120116605)
-    path.lineTo(52.95, 340.01676421255)
-    path.lineTo(70.6, 337.24989298042)
-    path.lineTo(88.25, 334.25242575757)
-    path.lineTo(105.9, 331.06968770955)
-    path.lineTo(123.55, 327.7498055107)
-    path.lineTo(141.2, 324.3429796133)
-    path.lineTo(158.85, 320.90072515875)
-    path.lineTo(176.5, 317.47509300911)
-    path.lineTo(194.15, 314.11788267802)
-    path.lineTo(211.8, 310.87985906223)
-    path.lineTo(229.45, 307.8099848177)
-    path.lineTo(247.1, 304.95467998776)
-    path.lineTo(264.75, 302.35712007842)
-    path.lineTo(282.4, 300.05658319488)
-    path.lineTo(300.05, 298.08785611122)
-    path.lineTo(317.7, 296.48070825421)
-    path.lineTo(335.35, 295.2594415552)
-    path.lineTo(353, 294.44252297686)
-    path.lineTo(370.65, 294.04230527138)
-    path.lineTo(388.3, 294.0648401926)
-    path.lineTo(405.95, 294.50978698649)
-    path.lineTo(423.6, 295.37041754374)
-    path.lineTo(441.25, 296.63371813657)
-    path.lineTo(458.9, 298.2805862013)
-    path.lineTo(476.55, 300.28611919118)
-    path.lineTo(494.2, 302.61999113163)
-    path.lineTo(511.85, 305.24691118402)
-    path.lineTo(529.5, 308.12715728389)
-    path.lineTo(547.15, 311.21717678443)
-    path.lineTo(564.8, 314.47024502277)
-    path.lineTo(582.45, 317.83717185089)
-    path.lineTo(600.1, 321.26704544738)
-    path.lineTo(617.75, 324.70800216304)
-    path.lineTo(635.4, 328.1080107591)
-    path.lineTo(653.05, 331.41565917964)
-    path.lineTo(670.7, 334.58093196125)
-    path.lineTo(688.35, 337.55596652455)
-    path.lineTo(706, 340.29577691172)
-    path.lineTo(723.65, 342.75893402609)
-    path.lineTo(741.3, 344.9081920879)
-    path.lineTo(758.95, 346.71105183354)
-    path.lineTo(776.6, 348.14025194192)
-    path.lineTo(794.25, 349.17418125712)
-    path.lineTo(811.9, 349.79720557402)
-    path.lineTo(829.55, 349.99990404557)
-    path.lineTo(847.2, 349.77921163681)
-    return path
-}
-let vfPath009 = vfPath009Init()
-func vfPath010Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(0, 345.89721356075)
-    path.lineTo(17.65, 344.77940165201)
-    path.lineTo(35.3, 343.45322927939)
-    path.lineTo(52.95, 341.93874970047)
-    path.lineTo(70.6, 340.25886359526)
-    path.lineTo(88.25, 338.43897278138)
-    path.lineTo(105.9, 336.50659610937)
-    path.lineTo(123.55, 334.49095334578)
-    path.lineTo(141.2, 332.42252333665)
-    path.lineTo(158.85, 330.3325831321)
-    path.lineTo(176.5, 328.25273504124)
-    path.lineTo(194.15, 326.2144287688)
-    path.lineTo(211.8, 324.24848585921)
-    path.lineTo(229.45, 322.38463363932)
-    path.lineTo(247.1, 320.65105570685)
-    path.lineTo(264.75, 319.0739657619)
-    path.lineTo(282.4, 317.67721122546)
-    path.lineTo(300.05, 316.48191263895)
-    path.lineTo(317.7, 315.5061442972)
-    path.lineTo(335.35, 314.76466094423)
-    path.lineTo(353, 314.26867466452)
-    path.lineTo(370.65, 314.02568534334)
-    path.lineTo(388.3, 314.03936725979)
-    path.lineTo(405.95, 314.30951352751)
-    path.lineTo(423.6, 314.83203922298)
-    path.lineTo(441.25, 315.59904315434)
-    path.lineTo(458.9, 316.5989273365)
-    path.lineTo(476.55, 317.81657236607)
-    path.lineTo(494.2, 319.2335660442)
-    path.lineTo(511.85, 320.8284817903)
-    path.lineTo(529.5, 322.57720263665)
-    path.lineTo(547.15, 324.45328590483)
-    path.lineTo(564.8, 326.42836304954)
-    path.lineTo(582.45, 328.47256862375)
-    path.lineTo(600.1, 330.55499187877)
-    path.lineTo(617.75, 332.64414417042)
-    path.lineTo(635.4, 334.70843510374)
-    path.lineTo(653.05, 336.71665021621)
-    path.lineTo(670.7, 338.63842297647)
-    path.lineTo(688.35, 340.44469396133)
-    path.lineTo(706, 342.10815026783)
-    path.lineTo(723.65, 343.60363851584)
-    path.lineTo(741.3, 344.90854519623)
-    path.lineTo(758.95, 346.00313861322)
-    path.lineTo(776.6, 346.87086725045)
-    path.lineTo(794.25, 347.49861004897)
-    path.lineTo(811.9, 347.8768748128)
-    path.lineTo(829.55, 347.99994174195)
-    path.lineTo(847.2, 347.86594992235)
-    path.lineTo(847.2, 383)
-    path.lineTo(0, 383)
-    path.close()
-    return path
-}
-let vfPath010 = vfPath010Init()
-func vfPath011Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(0, 345.89721356075)
-    path.lineTo(17.65, 344.77940165201)
-    path.lineTo(35.3, 343.45322927939)
-    path.lineTo(52.95, 341.93874970047)
-    path.lineTo(70.6, 340.25886359526)
-    path.lineTo(88.25, 338.43897278138)
-    path.lineTo(105.9, 336.50659610937)
-    path.lineTo(123.55, 334.49095334578)
-    path.lineTo(141.2, 332.42252333665)
-    path.lineTo(158.85, 330.3325831321)
-    path.lineTo(176.5, 328.25273504124)
-    path.lineTo(194.15, 326.2144287688)
-    path.lineTo(211.8, 324.24848585921)
-    path.lineTo(229.45, 322.38463363932)
-    path.lineTo(247.1, 320.65105570685)
-    path.lineTo(264.75, 319.0739657619)
-    path.lineTo(282.4, 317.67721122546)
-    path.lineTo(300.05, 316.48191263895)
-    path.lineTo(317.7, 315.5061442972)
-    path.lineTo(335.35, 314.76466094423)
-    path.lineTo(353, 314.26867466452)
-    path.lineTo(370.65, 314.02568534334)
-    path.lineTo(388.3, 314.03936725979)
-    path.lineTo(405.95, 314.30951352751)
-    path.lineTo(423.6, 314.83203922298)
-    path.lineTo(441.25, 315.59904315434)
-    path.lineTo(458.9, 316.5989273365)
-    path.lineTo(476.55, 317.81657236607)
-    path.lineTo(494.2, 319.2335660442)
-    path.lineTo(511.85, 320.8284817903)
-    path.lineTo(529.5, 322.57720263665)
-    path.lineTo(547.15, 324.45328590483)
-    path.lineTo(564.8, 326.42836304954)
-    path.lineTo(582.45, 328.47256862375)
-    path.lineTo(600.1, 330.55499187877)
-    path.lineTo(617.75, 332.64414417042)
-    path.lineTo(635.4, 334.70843510374)
-    path.lineTo(653.05, 336.71665021621)
-    path.lineTo(670.7, 338.63842297647)
-    path.lineTo(688.35, 340.44469396133)
-    path.lineTo(706, 342.10815026783)
-    path.lineTo(723.65, 343.60363851584)
-    path.lineTo(741.3, 344.90854519623)
-    path.lineTo(758.95, 346.00313861322)
-    path.lineTo(776.6, 346.87086725045)
-    path.lineTo(794.25, 347.49861004897)
-    path.lineTo(811.9, 347.8768748128)
-    path.lineTo(829.55, 347.99994174195)
-    path.lineTo(847.2, 347.86594992235)
-    return path
-}
-let vfPath011 = vfPath011Init()
-func vfPath012Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(23.2, 352.25)
-    path.lineTo(45.311428571429, 352.25)
-    path.lineTo(42.111428571429, 361.75)
-    path.lineTo(20, 361.75)
-    path.close()
-    return path
-}
-let vfPath012 = vfPath012Init()
-func vfPath013Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(47.911428571429, 352.25)
-    path.lineTo(70.022857142857, 352.25)
-    path.lineTo(66.822857142857, 361.75)
-    path.lineTo(44.711428571429, 361.75)
-    path.close()
-    return path
-}
-let vfPath013 = vfPath013Init()
-func vfPath014Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(72.622857142857, 352.25)
-    path.lineTo(94.734285714286, 352.25)
-    path.lineTo(91.534285714286, 361.75)
-    path.lineTo(69.422857142857, 361.75)
-    path.close()
-    return path
-}
-let vfPath014 = vfPath014Init()
-func vfPath015Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(97.334285714286, 352.25)
-    path.lineTo(119.44571428571, 352.25)
-    path.lineTo(116.24571428571, 361.75)
-    path.lineTo(94.134285714286, 361.75)
-    path.close()
-    return path
-}
-let vfPath015 = vfPath015Init()
-func vfPath016Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(122.04571428571, 352.25)
-    path.lineTo(144.15714285714, 352.25)
-    path.lineTo(140.95714285714, 361.75)
-    path.lineTo(118.84571428571, 361.75)
-    path.close()
-    return path
-}
-let vfPath016 = vfPath016Init()
-func vfPath017Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(146.75714285714, 352.25)
-    path.lineTo(168.86857142857, 352.25)
-    path.lineTo(165.66857142857, 361.75)
-    path.lineTo(143.55714285714, 361.75)
-    path.close()
-    return path
-}
-let vfPath017 = vfPath017Init()
-func vfPath018Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(171.46857142857, 352.25)
-    path.lineTo(193.58, 352.25)
-    path.lineTo(190.38, 361.75)
-    path.lineTo(168.26857142857, 361.75)
-    path.close()
-    return path
-}
-let vfPath018 = vfPath018Init()
-func vfPath019Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(206.18, 352.25)
-    path.lineTo(229.66416666667, 352.25)
-    path.lineTo(226.46416666667, 361.75)
-    path.lineTo(202.98, 361.75)
-    path.close()
-    return path
-}
-let vfPath019 = vfPath019Init()
-func vfPath020Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(232.26416666667, 352.25)
-    path.lineTo(255.74833333333, 352.25)
-    path.lineTo(252.54833333333, 361.75)
-    path.lineTo(229.06416666667, 361.75)
-    path.close()
-    return path
-}
-let vfPath020 = vfPath020Init()
-func vfPath021Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(258.34833333333, 352.25)
-    path.lineTo(281.8325, 352.25)
-    path.lineTo(278.6325, 361.75)
-    path.lineTo(255.14833333333, 361.75)
-    path.close()
-    return path
-}
-let vfPath021 = vfPath021Init()
-func vfPath022Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(284.4325, 352.25)
-    path.lineTo(307.91666666667, 352.25)
-    path.lineTo(304.71666666667, 361.75)
-    path.lineTo(281.2325, 361.75)
-    path.close()
-    return path
-}
-let vfPath022 = vfPath022Init()
-func vfPath023Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(310.51666666667, 352.25)
-    path.lineTo(334.00083333333, 352.25)
-    path.lineTo(330.80083333333, 361.75)
-    path.lineTo(307.31666666667, 361.75)
-    path.close()
-    return path
-}
-let vfPath023 = vfPath023Init()
-func vfPath024Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(336.60083333333, 352.25)
-    path.lineTo(360.085, 352.25)
-    path.lineTo(356.885, 361.75)
-    path.lineTo(333.40083333333, 361.75)
-    path.close()
-    return path
-}
-let vfPath024 = vfPath024Init()
-func vfPath025Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(362.685, 352.25)
-    path.lineTo(386.16916666667, 352.25)
-    path.lineTo(382.96916666667, 361.75)
-    path.lineTo(359.485, 361.75)
-    path.close()
-    return path
-}
-let vfPath025 = vfPath025Init()
-func vfPath026Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(388.76916666667, 352.25)
-    path.lineTo(412.25333333333, 352.25)
-    path.lineTo(409.05333333333, 361.75)
-    path.lineTo(385.56916666667, 361.75)
-    path.close()
-    return path
-}
-let vfPath026 = vfPath026Init()
-func vfPath027Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(414.85333333333, 352.25)
-    path.lineTo(438.3375, 352.25)
-    path.lineTo(435.1375, 361.75)
-    path.lineTo(411.65333333333, 361.75)
-    path.close()
-    return path
-}
-let vfPath027 = vfPath027Init()
-func vfPath028Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(440.9375, 352.25)
-    path.lineTo(464.42166666667, 352.25)
-    path.lineTo(461.22166666667, 361.75)
-    path.lineTo(437.7375, 361.75)
-    path.close()
-    return path
-}
-let vfPath028 = vfPath028Init()
-func vfPath029Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(467.02166666667, 352.25)
-    path.lineTo(490.50583333333, 352.25)
-    path.lineTo(487.30583333333, 361.75)
-    path.lineTo(463.82166666667, 361.75)
-    path.close()
-    return path
-}
-let vfPath029 = vfPath029Init()
-func vfPath030Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(493.10583333333, 352.25)
-    path.lineTo(516.59, 352.25)
-    path.lineTo(513.39, 361.75)
-    path.lineTo(489.90583333333, 361.75)
-    path.close()
-    return path
-}
-let vfPath030 = vfPath030Init()
-func vfPath031Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(519.19, 352.25)
-    path.lineTo(542.67416666667, 352.25)
-    path.lineTo(539.47416666667, 361.75)
-    path.lineTo(515.99, 361.75)
-    path.close()
-    return path
-}
-let vfPath031 = vfPath031Init()
-func vfPath032Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(545.27416666667, 352.25)
-    path.lineTo(568.75833333333, 352.25)
-    path.lineTo(565.55833333333, 361.75)
-    path.lineTo(542.07416666667, 361.75)
-    path.close()
-    return path
-}
-let vfPath032 = vfPath032Init()
-func vfPath033Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(571.35833333333, 352.25)
-    path.lineTo(594.8425, 352.25)
-    path.lineTo(591.6425, 361.75)
-    path.lineTo(568.15833333333, 361.75)
-    path.close()
-    return path
-}
-let vfPath033 = vfPath033Init()
-func vfPath034Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(597.4425, 352.25)
-    path.lineTo(620.92666666667, 352.25)
-    path.lineTo(617.72666666667, 361.75)
-    path.lineTo(594.2425, 361.75)
-    path.close()
-    return path
-}
-let vfPath034 = vfPath034Init()
-func vfPath035Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(623.52666666667, 352.25)
-    path.lineTo(647.01083333333, 352.25)
-    path.lineTo(643.81083333333, 361.75)
-    path.lineTo(620.32666666667, 361.75)
-    path.close()
-    return path
-}
-let vfPath035 = vfPath035Init()
-func vfPath036Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(649.61083333333, 352.25)
-    path.lineTo(673.095, 352.25)
-    path.lineTo(669.895, 361.75)
-    path.lineTo(646.41083333333, 361.75)
-    path.close()
-    return path
-}
-let vfPath036 = vfPath036Init()
-func vfPath037Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(675.695, 352.25)
-    path.lineTo(699.17916666667, 352.25)
-    path.lineTo(695.97916666667, 361.75)
-    path.lineTo(672.495, 361.75)
-    path.close()
-    return path
-}
-let vfPath037 = vfPath037Init()
-func vfPath038Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(701.77916666667, 352.25)
-    path.lineTo(725.26333333333, 352.25)
-    path.lineTo(722.06333333333, 361.75)
-    path.lineTo(698.57916666667, 361.75)
-    path.close()
-    return path
-}
-let vfPath038 = vfPath038Init()
-func vfPath039Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(727.86333333333, 352.25)
-    path.lineTo(751.3475, 352.25)
-    path.lineTo(748.1475, 361.75)
-    path.lineTo(724.66333333333, 361.75)
-    path.close()
-    return path
-}
-let vfPath039 = vfPath039Init()
-func vfPath040Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(753.9475, 352.25)
-    path.lineTo(777.43166666667, 352.25)
-    path.lineTo(774.23166666667, 361.75)
-    path.lineTo(750.7475, 361.75)
-    path.close()
-    return path
-}
-let vfPath040 = vfPath040Init()
-func vfPath041Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(780.03166666667, 352.25)
-    path.lineTo(803.51583333333, 352.25)
-    path.lineTo(800.31583333333, 361.75)
-    path.lineTo(776.83166666667, 361.75)
-    path.close()
-    return path
-}
-let vfPath041 = vfPath041Init()
-func vfPath042Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(806.11583333333, 352.25)
-    path.lineTo(829.6, 352.25)
-    path.lineTo(826.4, 361.75)
-    path.lineTo(802.91583333333, 361.75)
-    path.close()
-    return path
-}
-let vfPath042 = vfPath042Init()
-func vfPath043Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(0, 0)
-    path.lineTo(34, 0)
-    path.lineTo(34, 480)
-    path.lineTo(0, 480)
-    path.close()
-    return path
-}
-let vfPath043 = vfPath043Init()
-func vfPath044Init() -> DashPath {
-    let path = DashPath()
-    path.moveTo(814, 0)
-    path.lineTo(848, 0)
-    path.lineTo(848, 480)
-    path.lineTo(814, 480)
-    path.close()
-    return path
-}
-let vfPath044 = vfPath044Init()
-func vfScene0(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.save()
-    canvas.clipPath(path: vfPath000)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 44, y1: 75, x2: 825, y2: 443, colors: [vfPaint(ctx, rgba(20, 17, 23, 1), rgba(20, 17, 23, 1), rgba(20, 17, 23, 1)), vfPaint(ctx, rgba(13, 10, 16, 1), rgba(13, 10, 16, 1), rgba(13, 10, 16, 1)), vfPaint(ctx, rgba(39, 24, 19, 1), rgba(39, 24, 19, 1), rgba(39, 24, 19, 1))], locations: [0, 0.5, 1])
-    canvas.restore()
-    canvas.save()
-    canvas.clipPath(path: vfPath000)
-    canvas.translate(dx: 305, dy: 161)
-    canvas.scale(sx: 483, sy: 349)
-    canvas.drawRadialGradient(cx: 0.0, cy: 0.0, radius: 1.0, colors: [vfPaint(ctx, rgba(159, 55, 28, 0.62), rgba(32, 115, 98, 0.58), rgba(230, 74, 31, 0.74)), vfPaint(ctx, rgba(45, 23, 20, 0), rgba(45, 23, 20, 0), rgba(45, 23, 20, 0))], locations: [0, 1])
-    canvas.restore()
-    canvas.save()
-    canvas.clipPath(path: vfPath043)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 0, y1: 240, x2: 34, y2: 240, colors: [vfPaint(ctx, rgba(255, 72, 42, 0.19), rgba(255, 72, 42, 0.19), rgba(255, 72, 42, 0.19)), vfPaint(ctx, rgba(255, 72, 42, 0), rgba(255, 72, 42, 0), rgba(255, 72, 42, 0))], locations: [0, 1])
-    canvas.restore()
-    canvas.fillRect(rect: DashRect(x: 0, y: 0, width: 2, height: 480), color: rgba(255, 72, 42, 0.36))
-    canvas.save()
-    canvas.clipPath(path: vfPath044)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 848, y1: 240, x2: 814, y2: 240, colors: [vfPaint(ctx, rgba(255, 152, 36, 0.19), rgba(255, 152, 36, 0.19), rgba(255, 152, 36, 0.19)), vfPaint(ctx, rgba(255, 152, 36, 0), rgba(255, 152, 36, 0), rgba(255, 152, 36, 0))], locations: [0, 1])
-    canvas.restore()
-    canvas.fillRect(rect: DashRect(x: 846, y: 0, width: 2, height: 480), color: rgba(255, 152, 36, 0.36))
-    drawGearshiftCurtain(canvas: canvas, ctx: ctx)
-}
-func vfForeground0(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.fillPath(path: vfPath001, color: vfGearInk(ctx, 0, rgba(87, 172, 234, 0), rgba(87, 172, 234, 0.023)))
-    canvas.fillPath(path: vfPath001, color: vfGearInk(ctx, 0.066666666666667, rgba(90, 231, 173, 0), rgba(90, 231, 173, 0.023)))
-    canvas.fillPath(path: vfPath001, color: vfGearInk(ctx, 0.13333333333333, rgba(84, 185, 255, 0), rgba(84, 185, 255, 0.023)))
-    canvas.fillPath(path: vfPath001, color: vfGearInk(ctx, 0.2, rgba(253, 74, 41, 0), rgba(253, 74, 41, 0.023)))
-    canvas.fillPath(path: vfPath001, color: vfGearInk(ctx, 0.33333333333333, rgba(246, 150, 47, 0), rgba(246, 150, 47, 0.023)))
-    canvas.fillPath(path: vfPath001, color: vfGearInk(ctx, 0.4, rgba(202, 121, 255, 0), rgba(202, 121, 255, 0.023)))
-    canvas.fillPath(path: vfPath002, color: vfGearInk(ctx, 0, rgba(87, 172, 234, 0), rgba(87, 172, 234, 0.034)))
-    canvas.fillPath(path: vfPath002, color: vfGearInk(ctx, 0.066666666666667, rgba(90, 231, 173, 0), rgba(90, 231, 173, 0.034)))
-    canvas.fillPath(path: vfPath002, color: vfGearInk(ctx, 0.13333333333333, rgba(84, 185, 255, 0), rgba(84, 185, 255, 0.034)))
-    canvas.fillPath(path: vfPath002, color: vfGearInk(ctx, 0.2, rgba(253, 74, 41, 0), rgba(253, 74, 41, 0.034)))
-    canvas.fillPath(path: vfPath002, color: vfGearInk(ctx, 0.33333333333333, rgba(246, 150, 47, 0), rgba(246, 150, 47, 0.034)))
-    canvas.fillPath(path: vfPath002, color: vfGearInk(ctx, 0.4, rgba(202, 121, 255, 0), rgba(202, 121, 255, 0.034)))
-}
-func vfForeground1(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.fillPath(path: vfPath003, color: vfGearInk(ctx, 0, rgba(87, 172, 234, 0), rgba(87, 172, 234, 0.047)))
-    canvas.fillPath(path: vfPath003, color: vfGearInk(ctx, 0.066666666666667, rgba(90, 231, 173, 0), rgba(90, 231, 173, 0.047)))
-    canvas.fillPath(path: vfPath003, color: vfGearInk(ctx, 0.13333333333333, rgba(84, 185, 255, 0), rgba(84, 185, 255, 0.047)))
-    canvas.fillPath(path: vfPath003, color: vfGearInk(ctx, 0.2, rgba(253, 74, 41, 0), rgba(253, 74, 41, 0.047)))
-    canvas.fillPath(path: vfPath003, color: vfGearInk(ctx, 0.33333333333333, rgba(246, 150, 47, 0), rgba(246, 150, 47, 0.047)))
-    canvas.fillPath(path: vfPath003, color: vfGearInk(ctx, 0.4, rgba(202, 121, 255, 0), rgba(202, 121, 255, 0.047)))
-    canvas.fillPath(path: vfPath004, color: mixColor(rgba(255, 83, 52, 0), rgba(255, 184, 86, 0.04), ctx.fx.gearShiftElapsedSec < 0.2 ? 0.65 : 0.0))
-    canvas.fillPath(path: vfPath005, color: mixColor(rgba(255, 83, 52, 0), rgba(255, 184, 86, 0.045), ctx.fx.gearShiftElapsedSec < 0.2 ? 0.65 : 0.0))
-    canvas.fillPath(path: vfPath006, color: mixColor(rgba(255, 83, 52, 0), rgba(255, 184, 86, 0.052), ctx.fx.gearShiftElapsedSec < 0.2 ? 0.65 : 0.0))
-    canvas.fillPath(path: vfPath007, color: mixColor(rgba(255, 83, 52, 0), rgba(255, 184, 86, 0.048), ctx.fx.gearShiftElapsedSec < 0.2 ? 0.65 : 0.0))
-    canvas.drawLine(x1: 193.6, y1: 72, x2: 422.4, y2: 72, color: rgba(164, 186, 212, 0.12), width: 1.4)
-    vfDrawText(canvas, "A", 208, 63, 12, 0, 0.65, 0, rgba(173, 155, 150, 0.38), DashTextAlign.center, 0)
-}
-func vfForeground2(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.drawLine(x1: 194.4, y1: 72, x2: 221.6, y2: 72, color: vfGearInk(ctx, 0, rgba(87, 172, 234, 0), rgba(87, 172, 234, 1)), width: 2.8)
-    vfDrawText(canvas, "E", 248, 63, 12, 0, 0.65, 0, rgba(173, 155, 150, 0.38), DashTextAlign.center, 0)
-    canvas.drawLine(x1: 234.4, y1: 72, x2: 261.6, y2: 72, color: vfGearInk(ctx, 0.066666666666667, rgba(90, 231, 173, 0), rgba(90, 231, 173, 1)), width: 2.8)
-    vfDrawText(canvas, "D", 288, 63, 12, 0, 0.65, 0, rgba(173, 155, 150, 0.38), DashTextAlign.center, 0)
-    canvas.drawLine(x1: 274.4, y1: 72, x2: 301.6, y2: 72, color: vfGearInk(ctx, 0.13333333333333, rgba(84, 185, 255, 0), rgba(84, 185, 255, 1)), width: 2.8)
-    vfDrawText(canvas, "S", 328, 63, 12, 0, 0.65, 0, rgba(173, 155, 150, 0.38), DashTextAlign.center, 0)
-    canvas.drawLine(x1: 314.4, y1: 72, x2: 341.6, y2: 72, color: vfGearInk(ctx, 0.2, rgba(253, 74, 41, 0), rgba(253, 74, 41, 1)), width: 2.8)
-    vfDrawText(canvas, "X1", 368, 63, 12, 0, 0.65, 0, rgba(173, 155, 150, 0.38), DashTextAlign.center, 0)
-    canvas.drawLine(x1: 354.4, y1: 72, x2: 381.6, y2: 72, color: vfGearInk(ctx, 0.33333333333333, rgba(246, 150, 47, 0), rgba(246, 150, 47, 1)), width: 2.8)
-    vfDrawText(canvas, "X2", 408, 63, 12, 0, 0.65, 0, rgba(173, 155, 150, 0.38), DashTextAlign.center, 0)
-    canvas.drawLine(x1: 394.4, y1: 72, x2: 421.6, y2: 72, color: vfGearInk(ctx, 0.4, rgba(202, 121, 255, 0), rgba(202, 121, 255, 1)), width: 2.8)
-    canvas.drawLine(x1: 154.70948805347, y1: 218.06524307543, x2: 152.79330097541, y2: 212.48441546577, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.071428571428571, 1, 0, rgba(118, 55, 46, 0.42), rgba(106, 231, 159, 0.57)), width: 4)
-}
-func vfForeground3(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.drawLine(x1: 152.03493428995, y1: 210.07184446036, x2: 150.41345122927, y2: 204.39837969791, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.14285714285714, 1, 0, rgba(118, 55, 46, 0.42), rgba(106, 231, 159, 0.57)), width: 4)
-    canvas.drawLine(x1: 149.78238806956, y1: 201.94942519155, x2: 148.46005339861, y2: 196.19887384886, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.21428571428571, 1, 0, rgba(118, 55, 46, 0.42), rgba(106, 231, 159, 0.57)), width: 4)
-    canvas.drawLine(x1: 147.95802346493, y1: 193.72024825562, x2: 146.93846161113, y2: 187.90837219421, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.28571428571429, 1, 0, rgba(118, 55, 46, 0.42), rgba(106, 231, 159, 0.57)), width: 4)
-    canvas.drawLine(x1: 146.56684093261, y1: 185.40686925457, x2: 145.85284644413, y2: 179.54959842275, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.35714285714286, 1, 0, rgba(118, 55, 46, 0.42), rgba(106, 231, 159, 0.57)), width: 4)
-    canvas.drawLine(x1: 145.61265360723, y1: 177.03207458237, x2: 145.20618349335, y2: 171.14546335235, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.42857142857143, 1, 0, rgba(118, 55, 46, 0.42), rgba(106, 231, 159, 0.57)), width: 4)
-    canvas.drawLine(x1: 145.09807684993, y1: 168.6188189691, x2: 145.00024521696, y2: 162.71900213309, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.5, 1, 0, rgba(118, 55, 46, 0.42), rgba(106, 231, 159, 0.57)), width: 4)
-    canvas.drawLine(x1: 145.02452107982, y1: 160.1901625636, x2: 145.23559607748, y2: 154.29331110945, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.57142857142857, 1, 0, rgba(118, 55, 46, 0.42), rgba(106, 231, 159, 0.57)), width: 4)
-    canvas.drawLine(x1: 145.39218790817, y1: 151.7692077272, x2: 145.91159099455, y2: 145.89148451487, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.64285714285714, 1, 0, rgba(118, 55, 46, 0.42), rgba(106, 231, 159, 0.57)), width: 4)
-    canvas.drawLine(x1: 146.20006958575, y1: 143.37903571177, x2: 147.0263771131, y2: 137.53655117203, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.71428571428571, 1, 0, rgba(118, 55, 46, 0.42), rgba(106, 231, 159, 0.57)), width: 4)
-    canvas.drawLine(x1: 147.44595176503, y1: 135.04264339562, x2: 148.57689888186, y2: 129.25141137248, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.78571428571429, 1, 0, rgba(118, 55, 46, 0.42), rgba(106, 231, 159, 0.57)), width: 4)
-    canvas.drawLine(x1: 149.12641956958, y1: 126.78288025064, x2: 150.55890642844, y2: 121.05877410853, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.85714285714286, 1, 0, rgba(118, 55, 46, 0.42), rgba(106, 231, 159, 0.57)), width: 4)
-    canvas.drawLine(x1: 151.23686695393, y1: 118.62238571346, x2: 152.96696720793, y2: 112.98109482945, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.92857142857143, 1, 0, rgba(118, 55, 46, 0.42), rgba(106, 231, 159, 0.57)), width: 4)
-}
-func vfForeground4(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.drawLine(x1: 153.77150932851, y1: 110.5835271324, x2: 155.7944808931, y2: 105.04051389267, color: vfSignalInk(ctx.fx.loadRegenFrac, 1, 1, 0, rgba(118, 55, 46, 0.42), rgba(106, 231, 159, 0.57)), width: 4)
-    canvas.drawLine(x1: 160.34764377818, y1: 216.01312221548, x2: 158.50286739869, y2: 210.64027575897, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.071428571428571, 1, 0, rgba(240, 96, 70, 0.86), rgba(78, 237, 179, 1)), width: 4)
-    canvas.drawLine(x1: 157.77276282573, y1: 208.31761423202, x2: 156.21170770519, y2: 202.85558293898, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.14285714285714, 1, 0, rgba(240, 96, 70, 0.86), rgba(78, 237, 179, 1)), width: 4)
-    canvas.drawLine(x1: 155.60416242722, y1: 200.49789381795, x2: 154.33110730922, y2: 194.96164873648, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.21428571428571, 1, 0, rgba(240, 96, 70, 0.86), rgba(78, 237, 179, 1)), width: 4)
-    canvas.drawLine(x1: 153.84778656561, y1: 192.57539428336, x2: 152.86622080574, y2: 186.98010987642, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.28571428571429, 1, 0, rgba(240, 96, 70, 0.86), rgba(78, 237, 179, 1)), width: 4)
-    canvas.drawLine(x1: 152.50844934506, y1: 184.57183064881, x2: 151.82106334684, y2: 178.93284320202, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.35714285714286, 1, 0, rgba(240, 96, 70, 0.86), rgba(78, 237, 179, 1)), width: 4)
-    canvas.drawLine(x1: 151.58982179578, y1: 176.50914012589, x2: 151.19849963645, y2: 170.84190571189, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.42857142857143, 1, 0, rgba(240, 96, 70, 0.86), rgba(78, 237, 179, 1)), width: 4)
-    canvas.drawLine(x1: 151.09442181204, y1: 168.40942198889, x2: 151.00023607844, y2: 162.72947410329, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.5, 1, 0, rgba(240, 96, 70, 0.86), rgba(78, 237, 179, 1)), width: 4)
-    canvas.drawLine(x1: 151.02360725076, y1: 160.29487700222, x2: 151.22681609944, y2: 154.61778398736, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.57142857142857, 1, 0, rgba(240, 96, 70, 0.86), rgba(78, 237, 179, 1)), width: 4)
-    canvas.drawLine(x1: 151.37757220973, y1: 152.18774656966, x2: 151.87761865935, y2: 146.52906894288, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.64285714285714, 1, 0, rgba(240, 96, 70, 0.86), rgba(78, 237, 179, 1)), width: 4)
-    canvas.drawLine(x1: 152.1553464956, y1: 144.1102517722, x2: 152.95085995361, y2: 138.48549957556, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.71428571428571, 1, 0, rgba(240, 96, 70, 0.86), rgba(78, 237, 179, 1)), width: 4)
-    canvas.drawLine(x1: 153.35479828311, y1: 136.08453246163, x2: 154.44359830242, y2: 130.50912274991, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.78571428571429, 1, 0, rgba(240, 96, 70, 0.86), rgba(78, 237, 179, 1)), width: 4)
-}
-func vfForeground5(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.drawLine(x1: 154.97263995829, y1: 128.1325865767, x2: 156.35174221372, y2: 122.62180116039, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.85714285714286, 1, 0, rgba(240, 96, 70, 0.86), rgba(78, 237, 179, 1)), width: 4)
-    canvas.drawLine(x1: 157.00443712956, y1: 120.27620984837, x2: 158.67006159769, y2: 114.84515340724, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.92857142857143, 1, 0, rgba(240, 96, 70, 0.86), rgba(78, 237, 179, 1)), width: 4)
-    canvas.drawLine(x1: 159.44462078211, y1: 112.53693605914, x2: 161.39220210205, y2: 107.20049474139, color: vfSignalInk(ctx.fx.loadRegenFrac, 1, 1, 0, rgba(240, 96, 70, 0.86), rgba(78, 237, 179, 1)), width: 4)
-    canvas.drawLine(x1: 456.30644866605, y1: 220.69723987679, x2: 458.31974277123, y2: 215.1507043299, color: vfSignalInk(ctx.fx.loadOutFrac, 0.071428571428571, 1, 0, rgba(122, 79, 25, 0.52), rgba(244, 133, 68, 0.56)), width: 4)
-    canvas.drawLine(x1: 459.12009912352, y1: 212.75173609437, x2: 460.84035083742, y2: 207.10743420948, color: vfSignalInk(ctx.fx.loadOutFrac, 0.14285714285714, 1, 0, rgba(122, 79, 25, 0.52), rgba(244, 133, 68, 0.56)), width: 4)
-    canvas.drawLine(x1: 461.51405803254, y1: 204.66986626151, x2: 462.93655226479, y2: 198.94326867776, color: vfSignalInk(ctx.fx.loadOutFrac, 0.21428571428571, 1, 0, rgba(122, 79, 25, 0.52), rgba(244, 133, 68, 0.56)), width: 4)
-    canvas.drawLine(x1: 463.48176371814, y1: 196.47378222166, x2: 464.60260151092, y2: 190.68058514498, color: vfSignalInk(ctx.fx.loadOutFrac, 0.28571428571429, 1, 0, rgba(122, 79, 25, 0.52), rgba(244, 133, 68, 0.56)), width: 4)
-    canvas.drawLine(x1: 465.01782283582, y1: 188.18594887148, x2: 465.83393205064, y2: 182.34203105238, color: vfSignalInk(ctx.fx.loadOutFrac, 0.35714285714286, 1, 0, rgba(122, 79, 25, 0.52), rgba(244, 133, 68, 0.56)), width: 4)
-    canvas.drawLine(x1: 466.11802515429, y1: 179.82908258609, x2: 466.62716889253, y2: 173.9504617971, color: vfSignalInk(ctx.fx.loadOutFrac, 0.42857142857143, 1, 0, rgba(122, 79, 25, 0.52), rgba(244, 133, 68, 0.56)), width: 4)
-    canvas.drawLine(x1: 466.77935509549, y1: 171.42608895511, x2: 466.98013782955, y2: 165.5288780872, color: vfSignalInk(ctx.fx.loadOutFrac, 0.5, 1, 0, rgba(122, 79, 25, 0.52), rgba(244, 133, 68, 0.56)), width: 4)
-    canvas.drawLine(x1: 467, y1: 163, x2: 466.89187139836, y2: 157.10036289824, color: vfSignalInk(ctx.fx.loadOutFrac, 0.57142857142857, 1, 0, rgba(122, 79, 25, 0.52), rgba(244, 133, 68, 0.56)), width: 4)
-    canvas.drawLine(x1: 466.77935509549, y1: 154.57391104489, x2: 466.36261153113, y2: 148.6880182045, color: vfSignalInk(ctx.fx.loadOutFrac, 0.64285714285714, 1, 0, rgba(122, 79, 25, 0.52), rgba(244, 133, 68, 0.56)), width: 4)
-}
-func vfForeground6(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.drawLine(x1: 466.11802515429, y1: 146.17091741391, x2: 465.39380889237, y2: 140.31490165805, color: vfSignalInk(ctx.fx.loadOutFrac, 0.71428571428571, 1, 0, rgba(122, 79, 25, 0.52), rgba(244, 133, 68, 0.56)), width: 4)
-    canvas.drawLine(x1: 465.01782283582, y1: 137.81405112852, x2: 463.98811890275, y2: 132.00396338933, color: vfSignalInk(ctx.fx.loadOutFrac, 0.78571428571429, 1, 0, rgba(122, 79, 25, 0.52), rgba(244, 133, 68, 0.56)), width: 4)
-    canvas.drawLine(x1: 463.48176371814, y1: 129.52621777834, x2: 462.14939446084, y2: 123.77798310245, color: vfSignalInk(ctx.fx.loadOutFrac, 0.85714285714286, 1, 0, rgba(122, 79, 25, 0.52), rgba(244, 133, 68, 0.56)), width: 4)
-    canvas.drawLine(x1: 461.51405803254, y1: 121.33013373849, x2: 459.88267538253, y2: 115.6595076376, color: vfSignalInk(ctx.fx.loadOutFrac, 0.92857142857143, 1, 0, rgba(122, 79, 25, 0.52), rgba(244, 133, 68, 0.56)), width: 4)
-    canvas.drawLine(x1: 459.12009912352, y1: 113.24826390563, x2: 457.19417458725, y2: 107.67078917172, color: vfSignalInk(ctx.fx.loadOutFrac, 1, 1, 0, rgba(122, 79, 25, 0.52), rgba(244, 133, 68, 0.56)), width: 4)
-    canvas.drawLine(x1: 450.70496610707, y1: 218.54703217952, x2: 452.64323061827, y2: 213.20719982071, color: vfSignalInk(ctx.fx.loadOutFrac, 0.071428571428571, 1, 0, rgba(228, 133, 72, 0.88), rgba(255, 184, 86, 1)), width: 4)
-    canvas.drawLine(x1: 453.41376002575, y1: 210.89763412812, x2: 455.06990298013, y2: 205.46367889733, color: vfSignalInk(ctx.fx.loadOutFrac, 0.14285714285714, 1, 0, rgba(228, 133, 72, 0.88), rgba(255, 184, 86, 1)), width: 4)
-    canvas.drawLine(x1: 455.71850307481, y1: 203.11695199089, x2: 457.08798509964, y2: 197.6037679817, color: vfSignalInk(ctx.fx.loadOutFrac, 0.21428571428571, 1, 0, rgba(228, 133, 72, 0.88), rgba(255, 184, 86, 1)), width: 4)
-    canvas.drawLine(x1: 457.61287811374, y1: 195.22631207675, x2: 458.69194555399, y2: 189.64901054331, color: vfSignalInk(ctx.fx.loadOutFrac, 0.28571428571429, 1, 0, rgba(228, 133, 72, 0.88), rgba(255, 184, 86, 1)), width: 4)
-    canvas.drawLine(x1: 459.09169279225, y1: 187.24734208124, x2: 459.87738799906, y2: 181.62121001937, color: vfSignalInk(ctx.fx.loadOutFrac, 0.35714285714286, 1, 0, rgba(228, 133, 72, 0.88), rgba(255, 184, 86, 1)), width: 4)
-    canvas.drawLine(x1: 460.15089378208, y1: 179.20191180649, x2: 460.64106321952, y2: 173.54237005311, color: vfSignalInk(ctx.fx.loadOutFrac, 0.42857142857143, 1, 0, rgba(228, 133, 72, 0.88), rgba(255, 184, 86, 1)), width: 4)
-    canvas.drawLine(x1: 460.78757788696, y1: 171.11207321766, x2: 460.98087803466, y2: 165.43463418333, color: vfSignalInk(ctx.fx.loadOutFrac, 0.5, 1, 0, rgba(228, 133, 72, 0.88), rgba(255, 184, 86, 1)), width: 4)
-}
-func vfForeground7(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.drawLine(x1: 461, y1: 163, x2: 460.89590103569, y2: 157.32022515048, color: vfSignalInk(ctx.fx.loadOutFrac, 0.57142857142857, 1, 0, rgba(228, 133, 72, 0.88), rgba(255, 184, 86, 1)), width: 4)
-    canvas.drawLine(x1: 460.78757788696, y1: 154.88792678234, x2: 460.38636513867, y2: 149.2213839857, color: vfSignalInk(ctx.fx.loadOutFrac, 0.64285714285714, 1, 0, rgba(228, 133, 72, 0.88), rgba(255, 184, 86, 1)), width: 4)
-    canvas.drawLine(x1: 460.15089378208, y1: 146.79808819351, x2: 459.45366694607, y2: 141.16030904967, color: vfSignalInk(ctx.fx.loadOutFrac, 0.71428571428571, 1, 0, rgba(228, 133, 72, 0.88), rgba(255, 184, 86, 1)), width: 4)
-    canvas.drawLine(x1: 459.09169279225, y1: 138.75265791876, x2: 458.1003629188, y2: 133.15909518848, color: vfSignalInk(ctx.fx.loadOutFrac, 0.78571428571429, 1, 0, rgba(228, 133, 72, 0.88), rgba(255, 184, 86, 1)), width: 4)
-    canvas.drawLine(x1: 457.61287811374, y1: 130.77368792325, x2: 456.33016236914, y2: 125.23967317317, color: vfSignalInk(ctx.fx.loadOutFrac, 0.85714285714286, 1, 0, rgba(228, 133, 72, 0.88), rgba(255, 184, 86, 1)), width: 4)
-    canvas.drawLine(x1: 455.71850307481, y1: 122.88304800911, x2: 454.14791729374, y2: 117.42374958899, color: vfSignalInk(ctx.fx.loadOutFrac, 0.92857142857143, 1, 0, rgba(228, 133, 72, 0.88), rgba(255, 184, 86, 1)), width: 4)
-    canvas.drawLine(x1: 453.41376002575, y1: 115.10236587188, x2: 451.55960907468, y2: 109.73274733923, color: vfSignalInk(ctx.fx.loadOutFrac, 1, 1, 0, rgba(228, 133, 72, 0.88), rgba(255, 184, 86, 1)), width: 4)
-    vfDrawText(canvas, dashboardSpeedText(s), 306, 169, 193, 306, 0.65, 0, withAlpha(rgba(255, 248, 239, 1), gearshiftSpeedOpacity(ctx)), DashTextAlign.center, 0)
-    vfDrawText(canvas, "km/h", 307, 266, 15, 0, 0.65, 0, rgba(255, 83, 52, 1), DashTextAlign.center, 0)
-    vfDrawText(canvas, vfPower(s), 89, 310, 35, 210, 0.65, 0, rgba(255, 248, 239, 1), DashTextAlign.center, 0)
-    canvas.save()
-    canvas.clipPath(path: vfPath008)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 0, y1: 298, x2: 0, y2: 383, colors: [vfPaint(ctx, rgba(204, 91, 44, 0.29), rgba(204, 91, 44, 0.29), rgba(204, 91, 44, 0.29)), vfPaint(ctx, rgba(204, 91, 44, 0), rgba(204, 91, 44, 0), rgba(204, 91, 44, 0))], locations: [0, 1])
-    canvas.restore()
-    canvas.strokePath(path: vfPath009, color: rgba(204, 91, 44, 0.36), lineWidth: 1, cap: .round, join: .round)
-}
-func vfForeground8(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.save()
-    canvas.clipPath(path: vfPath010)
-    canvas.fillLinearGradient(rect: DashRect(x: 0, y: 0, width: 848, height: 480), x1: 0, y1: 298, x2: 0, y2: 383, colors: [vfPaint(ctx, rgba(170, 57, 33, 0.29), rgba(170, 57, 33, 0.29), rgba(170, 57, 33, 0.29)), vfPaint(ctx, rgba(170, 57, 33, 0), rgba(170, 57, 33, 0), rgba(170, 57, 33, 0))], locations: [0, 1])
-    canvas.restore()
-    canvas.strokePath(path: vfPath011, color: rgba(170, 57, 33, 0.38), lineWidth: 1, cap: .round, join: .round)
-    canvas.fillPath(path: vfPath012, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.92857142857143, 1, 0, rgba(164, 186, 214, 0.15), rgba(78, 237, 179, 1)))
-    canvas.fillPath(path: vfPath013, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.78571428571429, 1, 0, rgba(164, 186, 214, 0.15), rgba(78, 237, 179, 1)))
-    canvas.fillPath(path: vfPath014, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.64285714285714, 1, 0, rgba(164, 186, 214, 0.15), rgba(78, 237, 179, 1)))
-    canvas.fillPath(path: vfPath015, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.5, 1, 0, rgba(164, 186, 214, 0.15), rgba(78, 237, 179, 1)))
-    canvas.fillPath(path: vfPath016, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.35714285714286, 1, 0, rgba(164, 186, 214, 0.15), rgba(78, 237, 179, 1)))
-    canvas.fillPath(path: vfPath017, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.21428571428571, 1, 0, rgba(164, 186, 214, 0.15), rgba(78, 237, 179, 1)))
-    canvas.fillPath(path: vfPath018, color: vfSignalInk(ctx.fx.loadRegenFrac, 0.071428571428571, 1, 0, rgba(164, 186, 214, 0.15), rgba(78, 237, 179, 1)))
-    canvas.fillPath(path: vfPath019, color: vfSignalInk(ctx.fx.loadOutFrac, 0.020833333333333, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 83, 52, 1)))
-    canvas.fillPath(path: vfPath020, color: vfSignalInk(ctx.fx.loadOutFrac, 0.0625, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 90, 54, 1)))
-    canvas.fillPath(path: vfPath021, color: vfSignalInk(ctx.fx.loadOutFrac, 0.10416666666667, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 96, 57, 1)))
-}
-func vfForeground9(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.fillPath(path: vfPath022, color: vfSignalInk(ctx.fx.loadOutFrac, 0.14583333333333, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 103, 59, 1)))
-    canvas.fillPath(path: vfPath023, color: vfSignalInk(ctx.fx.loadOutFrac, 0.1875, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 110, 61, 1)))
-    canvas.fillPath(path: vfPath024, color: vfSignalInk(ctx.fx.loadOutFrac, 0.22916666666667, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 117, 63, 1)))
-    canvas.fillPath(path: vfPath025, color: vfSignalInk(ctx.fx.loadOutFrac, 0.27083333333333, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 123, 66, 1)))
-    canvas.fillPath(path: vfPath026, color: vfSignalInk(ctx.fx.loadOutFrac, 0.3125, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 130, 68, 1)))
-    canvas.fillPath(path: vfPath027, color: vfSignalInk(ctx.fx.loadOutFrac, 0.35416666666667, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 137, 70, 1)))
-    canvas.fillPath(path: vfPath028, color: vfSignalInk(ctx.fx.loadOutFrac, 0.39583333333333, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 144, 72, 1)))
-    canvas.fillPath(path: vfPath029, color: vfSignalInk(ctx.fx.loadOutFrac, 0.4375, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 150, 75, 1)))
-    canvas.fillPath(path: vfPath030, color: vfSignalInk(ctx.fx.loadOutFrac, 0.47916666666667, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 157, 77, 1)))
-    canvas.fillPath(path: vfPath031, color: vfSignalInk(ctx.fx.loadOutFrac, 0.52083333333333, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 164, 79, 1)))
-    canvas.fillPath(path: vfPath032, color: vfSignalInk(ctx.fx.loadOutFrac, 0.5625, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 171, 81, 1)))
-    canvas.fillPath(path: vfPath033, color: vfSignalInk(ctx.fx.loadOutFrac, 0.60416666666667, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 177, 84, 1)))
-}
-func vfForeground10(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    canvas.fillPath(path: vfPath034, color: vfSignalInk(ctx.fx.loadOutFrac, 0.64583333333333, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 184, 86, 1)))
-    canvas.fillPath(path: vfPath035, color: vfSignalInk(ctx.fx.loadOutFrac, 0.6875, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 184, 86, 1)))
-    canvas.fillPath(path: vfPath036, color: vfSignalInk(ctx.fx.loadOutFrac, 0.72916666666667, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 184, 86, 1)))
-    canvas.fillPath(path: vfPath037, color: vfSignalInk(ctx.fx.loadOutFrac, 0.77083333333333, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 184, 86, 1)))
-    canvas.fillPath(path: vfPath038, color: vfSignalInk(ctx.fx.loadOutFrac, 0.8125, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 184, 86, 1)))
-    canvas.fillPath(path: vfPath039, color: vfSignalInk(ctx.fx.loadOutFrac, 0.85416666666667, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 184, 86, 1)))
-    canvas.fillPath(path: vfPath040, color: vfSignalInk(ctx.fx.loadOutFrac, 0.89583333333333, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 184, 86, 1)))
-    canvas.fillPath(path: vfPath041, color: vfSignalInk(ctx.fx.loadOutFrac, 0.9375, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 184, 86, 1)))
-    canvas.fillPath(path: vfPath042, color: vfSignalInk(ctx.fx.loadOutFrac, 0.97916666666667, 1, 0, rgba(164, 186, 214, 0.15), rgba(255, 184, 86, 1)))
-    canvas.drawLine(x1: 199.48, y1: 350, x2: 197.98, y2: 363, color: rgba(255, 248, 237, 0.76), width: 1.6)
-    canvas.drawLine(x1: 18, y1: 385, x2: 829, y2: 385, color: rgba(143, 75, 56, 0.7), width: 1)
-    vfDrawText(canvas, snapshotClockText(s), 19, 414, 20, 62, 0.65, 0, rgba(255, 248, 239, 1), DashTextAlign.left, 0)
-}
-func vfForeground11(_ canvas: DashCanvas, _ ctx: DashThemeContext, _ stage: ResponsiveStage, _ startX: Double, _ fitX: Double) {
-    let s = ctx.s
-    vfDrawText(canvas, fmt1(s.displayedTripDistanceKm) + " km", 89, 414, 19, 133, 0.65, 0, rgba(255, 248, 239, 1), DashTextAlign.left, 0)
-    drawGearshiftReadout(canvas: canvas, ctx: ctx, x: 382, y: 414)
-    vfDrawText(canvas, "电量", 443, 413, 14, 0, 0.65, 0, rgba(78, 237, 179, 1), DashTextAlign.left, 0)
-    vfDrawText(canvas, ctx.battery.percentText, 477, 413, 20, 87, 0.65, 0, rgba(78, 237, 179, 1), DashTextAlign.left, 0)
-    vfDrawText(canvas, ctx.battery.voltageText ?? "", 758, 413, 18, 111, 0.65, 0, rgba(255, 248, 239, 1), DashTextAlign.right, 0)
-    vfDrawText(canvas, vfRange(s.vehicleRangeKm), 830, 413, 18, 72, 0.65, 0, rgba(255, 248, 239, 1), DashTextAlign.right, 0)
-    vfBatteryBar(canvas, ctx, DashRect(x: 442, y: 451.16, width: 388, height: 3.2), rgba(78, 237, 179, 1), rgba(164, 186, 214, 0.14))
-    vfTires(canvas, ctx, DashRect(x: 15, y: 446, width: 392, height: 31), rgba(255, 83, 52, 1), false, ctx.metrics)
-    vfNitroBar(canvas, ctx, DashRect(x: 704, y: 466, width: 77, height: 4), 790, 468, 10, rgba(112, 56, 48, 0.9), rgba(255, 184, 86, 1))
-    drawGearshiftEcho(canvas: canvas, ctx: ctx)
-}
-func drawDashXTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: ReactiveThemeState, s: TelemetrySnapshot) {
-    let ctx = beginReactiveThemeFrame(themeKey: "gearshift", canvas: canvas, state: reactiveFX, powerFX: powerFX, s: s)
-    let stage = resolveResponsiveStage(ctx: ctx, policy: .swapUpperLeftWidget)
-    let screen = ctx.screen
-    let lowerCard = screen.floatingAnchor == KeepoutAnchor.bottomLeft || screen.floatingAnchor == KeepoutAnchor.bottomRight
-    let left = lowerCard ? stage.lowerLeftSlot.rect.minX : stage.workRect.minX
-    let right = lowerCard ? stage.lowerRightSlot.rect.maxX : stage.workRect.maxX
-    let sx = (right - left) / 848.0
-    let sy = stage.workRect.height / 432.0
-    canvas.fillRect(rect: DashRect(x: 0.0, y: 0.0, width: screen.width, height: screen.height), color: rgba(0, 0, 0))
-    advanceGearshiftMotion(ctx)
-    canvas.drawCustomWallpaper(rect: DashRect(x: 0.0, y: 0.0, width: screen.width, height: screen.height))
-    canvas.save()
-    canvas.scale(sx: screen.width / 848.0, sy: screen.height / 480.0)
-    vfScene0(canvas, ctx, stage, left, sx)
-    canvas.restore()
-    canvas.save()
-    canvas.clipOutKeepouts()
-    canvas.translate(dx: left, dy: stage.workRect.y - 48.0 * sy)
-    canvas.scale(sx: sx, sy: sy)
-    vfForeground0(canvas, ctx, stage, left, sx)
-    vfForeground1(canvas, ctx, stage, left, sx)
-    vfForeground2(canvas, ctx, stage, left, sx)
-    vfForeground3(canvas, ctx, stage, left, sx)
-    vfForeground4(canvas, ctx, stage, left, sx)
-    vfForeground5(canvas, ctx, stage, left, sx)
-    vfForeground6(canvas, ctx, stage, left, sx)
-    vfForeground7(canvas, ctx, stage, left, sx)
-    vfForeground8(canvas, ctx, stage, left, sx)
-    vfForeground9(canvas, ctx, stage, left, sx)
-    vfForeground10(canvas, ctx, stage, left, sx)
-    vfForeground11(canvas, ctx, stage, left, sx)
-    canvas.restore()
-    drawNavViewportWidget(canvas: canvas, slot: stage.navSlot, slideOffsetX: stage.navSlideOffsetX, ctx: ctx, pal: vfPalette(rgba(118, 195, 255), false))
 }

@@ -1,10 +1,10 @@
 // Copyright (c) 2026 Fancy (zyfzsi) <https://github.com/zyfzsi/NinebotDash>
 // SPDX-License-Identifier: GPL-3.0-only
 // Licensed under the GNU General Public License v3.0 with additional terms under Section 7 (see NOTICE).
-// Modified for NinebotDashX on 2026-12-02.
-// Upstream source: https://github.com/zyfzsi/NinebotDash/blob/771f4c41aad1ae7668686652c7421bb48d45919b/Sources/NinebotDashCore/Themes/ApexDialTheme.swift
+// Modified for NinebotDashX on 2026-12-11.
+// Upstream source: https://github.com/zyfzsi/NinebotDash/blob/e8b05309e01ca6d458b884eb2ce18e13ceb24b24/Sources/NinebotDashCore/Themes/ApexDialTheme.swift
 
-
+import Foundation
 
 // @ninebot-theme
 // id: dashx_apex
@@ -15,17 +15,19 @@
 // name: 钛曜巨盘
 // shortTag: 超大主表盘
 // subtitle: 纯白巨型座拱表盘 · 极简线性功率 · 单轴无框底栏
-// description: 克制原厂风巨型单表盘座舱：采用纯白与钛灰单色主视觉配高区朱红警示，超大座拱主车速盘占据大幅画面，右翼集成骑行时长与线性功率/纵向 G 共用推进槽，底部单轴无框排布紧凑胎压、内联电量条与里程。
+// description: 克制原厂风巨型单表盘座舱：采用纯白与钛灰单色主视觉配高区朱红警示，超大座拱主车速盘占据大幅画面，右翼集成时间与线性功率/纵向 G 共用推进槽，底部单轴无框排布紧凑胎压、内联电量条与里程。
 // author: @Fancy
 // authorUrl: https://github.com/zyfzsi
 // appearance: dark
 // brands: all
 // screens: all
+// tags: mechanical, minimal
 // entry: drawApexDialTheme
 // reactive: true
 // navigation: true
 // mapBackdrop: true
 // continuousDynamic: false
+// customWallpaper: true
 
 // MARK: - Apex Dial 钛曜巨盘 (Restrained Monochrome + Vermilion Redline — Spec v3.2 Frameless & Multi-Screen)
 // Auto-synced to Android Kotlin via `Tools/sync_themes.py`.
@@ -277,14 +279,14 @@ private func resolveApexLayout(ctx: DashThemeContext, stage: ResponsiveStage) ->
     )
 }
 
-func drawApexDialTheme(
+public func drawApexDialTheme(
     canvas: DashCanvas,
     powerFX: PowerFXState,
     reactiveFX: ReactiveThemeState,
     s: TelemetrySnapshot
 ) {
     let ctx = beginReactiveThemeFrame(
-        themeKey: "dashx_apex",
+        themeKey: "apex",
         canvas: canvas,
         state: reactiveFX,
         powerFX: powerFX,
@@ -293,13 +295,10 @@ func drawApexDialTheme(
     let pal = makeApexPalette()
     let stage = resolveResponsiveStage(ctx: ctx, policy: UpperLayoutPolicy.expandHeroWhenNoNav)
     let lay = resolveApexLayout(ctx: ctx, stage: stage)
-    let sp = ctx.screen
     let pulse = 0.5 + 0.5 * dSin(ctx.now * 2.0 * DASH_PI * 2.0)
 
-    // 1. Pure OLED pitch-black canvas (strictly R+G+B == 0 in all keepouts, zero rectangular boundary seam)
-    canvas.fillRect(rect: DashRect(x: 0.0, y: 0.0, width: sp.width, height: sp.height), color: pal.bgPrimary)
-    // DASHX-ANDROID-WALLPAPER
-
+    // 1. Pure OLED pitch-black canvas (strictly R+G+B == 0 in all keepouts, zero rectangular boundary seam) or custom static wallpaper
+    let _ = drawThemeBackdrop(canvas: canvas, ctx: ctx, fallbackOuterColor: pal.bgPrimary)
 
     // 2. Restrained monochrome satin halo behind the dial (warms ONLY when entering high-output redline)
     let redGlow = dClamp(ctx.fx.redlineGlow, 0.0, 1.0)
@@ -320,12 +319,15 @@ func drawApexDialTheme(
     canvas.save()
     canvas.clipOutKeepouts()
 
-
     // 3. Pluggable Monochrome-Integrated Navigation Viewport
     drawNavViewportWidget(
         canvas: canvas,
         slot: stage.navSlot,
-        slideOffsetX: stage.navSlideOffsetX, ctx: ctx, pal: pal)
+        slideOffsetX: stage.navSlideOffsetX,
+        ctx: ctx,
+        pal: pal,
+        frameStyle: NavFrameStyle.seamlessVignette
+    )
 
     // 4. Unified Architectural Cockpit Frame Lines (open chamfered top brow & bottom horizon rail)
     drawApexCockpitRails(canvas: canvas, lay: lay, stage: stage, ctx: ctx, pal: pal)
@@ -340,6 +342,7 @@ func drawApexDialTheme(
     drawApexBottomStrip(canvas: canvas, lay: lay, ctx: ctx, pal: pal)
 
     canvas.restore()
+    drawWeatherAlertBanner(canvas: canvas, s: s)
 }
 
 private func drawApexCockpitRails(
@@ -555,8 +558,8 @@ private func drawApexMasterDial(
     )
 
     // 6. Calibrated Monochrome + Redline Scale Ticks & Upright Numerals
-    let scaleMax = dMax(40.0, s.maxScaleKmh)
-    let majorStep = scaleMax >= 115.0 ? 20 : 10
+    let scaleMax = dMax(25.0, s.maxScaleKmh)
+    let majorStep = scaleMax == 25.0 ? 5 : (scaleMax >= 115.0 ? 20 : 10)
     let majorCount = iMax(4, roundInt(scaleMax / toDouble(majorStep)))
     let subDivs = 5
     let totalTicks = majorCount * subDivs
@@ -754,11 +757,11 @@ private func drawApexCommandTower(
     let x1 = r.maxX
     let w = r.width
 
-    // === SECTION 1: Ride duration & Subtle Source Status ===
+    // === SECTION 1: Mandatory Current Time (`HH:mm`) & Subtle Source Status ===
     let row1Y = r.minY + dMin(mHy(m, 20.0), r.height * 0.15)
     let clockPt = isCompactW ? mSp(m, 22.0) : mSp(m, 28.0)
     canvas.drawText(
-        text: s.formattedDuration,
+        text: snapshotClockText(s),
         x: x0,
         y: row1Y,
         size: clockPt,
@@ -807,8 +810,8 @@ private func drawApexCommandTower(
 
     if pm > 0.02 {
         let watts = s.vehiclePowerWatts ?? fx.lastValidPowerWatts
-        let parts = splitPowerValue(watts)
-        let wText = parts.value
+        let wInt = roundInt(watts)
+        let wText = "\(wInt)"
         let peakW = roundInt(dMax(s.peakPowerWatts, dMax(0.0, watts)))
         let isReg = watts < -35.0
         let isRed = !isReg && outF >= 0.80
@@ -836,7 +839,7 @@ private func drawApexCommandTower(
         let wideDigits = strLen(wText) >= 4
         let valPt = mSp(m, isCompactW ? (wideDigits ? 28.0 : 32.0) : (wideDigits ? 36.0 : 40.0))
         let unitSz = mSp(m, isCompactW ? 13.5 : 16.5)
-        let unitW = mWx(m, parts.unit == "W%" ? 30.0 : (isCompactW ? 22.0 : 26.0))
+        let unitW = mWx(m, isCompactW ? 22.0 : 26.0)
         let valRightX = x1 - unitW
 
         canvas.drawText(
@@ -848,7 +851,7 @@ private func drawApexCommandTower(
             glowColor: isRed ? withAlpha(pal.accentDanger, 0.30 * pm) : nil
         )
         canvas.drawText(
-            text: parts.unit,
+            text: "W",
             x: valRightX + mWx(m, 4.5), y: loadValY + valPt * 0.13,
             size: unitSz, weight: DashFontWeight.bold,
             color: withAlpha(pal.textSecondary, pm),
@@ -987,7 +990,7 @@ private func drawApexCommandTower(
                 let chartH = chartBot - chartTop
                 let hist = s.speedHistory
                 if chartH >= mHy(m, 26.0) && hist.count >= 2 {
-                    let maxS = dMax(40.0, s.maxScaleKmh)
+                    let maxS = dMax(25.0, s.maxScaleKmh)
                     let spark = DashPath()
                     let fillP = DashPath()
                     var lastX = x0
@@ -1056,14 +1059,14 @@ private func drawApexBottomStrip(
     let row2Y = f.minY + f.height * 0.76
 
     // === 1. LEFT ZONE: Priority Compact Frameless TPMS (`<= 16pt`) <-> Max/Avg Speed Fallback ===
-    let tm = (hasPriorityTirePressure(ctx) ? 1.0 : 0.0)
+    let tm = dClamp(fx.tireMix, 0.0, 1.0)
     let fbAlpha = 1.0 - tm
 
     if tm > 0.02 {
         let tpH = m.isCompactScreen ? dMax(mHy(m, 36.0), f.height) : dMax(20.0, f.height - mHy(m, 4.0))
         let tpY = m.isCompactScreen ? f.minY : (f.minY + mHy(m, 2.0))
         let tpRect = DashRect(x: f.minX, y: tpY, width: leftW, height: tpH)
-        drawTirePressureWidget(canvas: canvas, rect: tpRect, ctx: ctx, pal: pal)
+        drawTirePressureWidget(canvas: canvas, rect: tpRect, ctx: ctx, pal: pal, showFrame: false)
     }
     if fbAlpha > 0.02 {
         if m.isCompactScreen {
@@ -1190,8 +1193,8 @@ private func drawApexBottomStrip(
         }
     }
 
-    // === 3. RIGHT ZONE: Clean Single-Axis Trip Distance (`s.tripDistanceKm`) ===
-    let tripKm = dMax(0.0, s.tripDistanceKm)
+    // === 3. RIGHT ZONE: Clean Single-Axis Trip Distance (`s.displayedTripDistanceKm`) ===
+    let tripKm = dMax(0.0, s.displayedTripDistanceKm)
     let tripTag = s.usesVehicleTripDistance ? "原车" : "里程"
     let rightMax = rightX + rightW
 
@@ -1226,26 +1229,6 @@ private func drawApexBottomStrip(
             color: pal.textMuted, align: DashTextAlign.right
         )
     }
-}
-
-
-private func drawNOSTrack(canvas: DashCanvas, ctx: DashThemeContext, x1: Double, y1: Double,
-                          x2: Double, y2: Double, labelX: Double, labelY: Double,
-                          align: DashTextAlign = .center, light: Bool = false) {
-    let nitro = ctx.s.nitro
-    if !nitro.hasTank {
-        return
-    }
-    let remaining = dClamp(nitro.levelPercent, 0.0, 100.0)
-    let accent = nitro.isActive ? rgba(255.0, 106.0, 137.0) : (light ? rgba(91.0, 49.0, 166.0) : rgba(202.0, 165.0, 255.0))
-    let width = mLine(ctx.metrics, 3.2)
-    canvas.drawLine(x1: x1, y1: y1, x2: x2, y2: y2, color: withAlpha(accent, 0.28), width: width)
-    if remaining > 0.0 {
-        let pct = remaining / 100.0
-        canvas.drawLine(x1: x1, y1: y1, x2: dLerp(x1, x2, pct), y2: dLerp(y1, y2, pct), color: accent, width: width)
-    }
-    canvas.drawText(text: "NOS " + fmt0(remaining) + "%", x: labelX, y: labelY, size: mSp(ctx.metrics, 13.5),
-                    weight: .heavy, color: accent, align: align, monoDigits: true)
 }
 
 private func drawNOSArc(canvas: DashCanvas, ctx: DashThemeContext, cx: Double, cy: Double,

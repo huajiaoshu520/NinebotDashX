@@ -6,7 +6,7 @@
   "author": "@Fancy",
   "authorUrl": "https://github.com/zyfzsi",
   "license": "GPL-3.0-only",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minAppVersion": "1.7.0",
   "entryFile": "theme.swift",
   "entry": "drawAuroraChordTheme",
@@ -29,6 +29,6 @@
   },
   "description": "极简天际光幕",
   "schemaVersion": 1,
-  "sourceUrl": "https://github.com/zyfzsi/NinebotDash/blob/b0044cc011259a944f7d490f93c77542aedfb5b4/Sources/NinebotDashCore/Themes/AuroraChordTheme.swift",
+  "sourceUrl": "https://github.com/zyfzsi/NinebotDash/blob/e8b05309e01ca6d458b884eb2ce18e13ceb24b24/Sources/NinebotDashCore/Themes/AuroraChordTheme.swift",
   "assets": []
 }

@@ -1,10 +1,10 @@
 // Copyright (c) 2026 shaun071212-cell <https://github.com/shaun071212-cell>
 // SPDX-License-Identifier: GPL-3.0-only
 // Licensed under the GNU General Public License v3.0 with additional terms under Section 7 (see NOTICE).
-// Modified for NinebotDashX on 2026-12-02.
-// Upstream source: https://github.com/zyfzsi/NinebotDash/blob/771f4c41aad1ae7668686652c7421bb48d45919b/Sources/NinebotDashCore/Themes/Community/MoonTheme.swift
+// Modified for NinebotDashX on 2026-12-11.
+// Upstream source: https://github.com/zyfzsi/NinebotDash/blob/e8b05309e01ca6d458b884eb2ce18e13ceb24b24/Sources/NinebotDashCore/Themes/Community/MoonTheme.swift
 
-
+import Foundation
 
 // @ninebot-theme
 // id: dashx_moon
@@ -21,6 +21,7 @@
 // appearance: dark
 // brands: all
 // screens: all
+// tags: minimal, scifi
 // entry: drawMoonTheme
 // reactive: true
 // navigation: true
@@ -357,14 +358,14 @@ private func drawMoonMetric(
     }
 }
 
-func drawMoonTheme(
+public func drawMoonTheme(
     canvas: DashCanvas,
     powerFX: PowerFXState,
     reactiveFX: ReactiveThemeState,
     s: TelemetrySnapshot
 ) {
     let ctx = beginReactiveThemeFrame(
-        themeKey: "dashx_moon",
+        themeKey: "moon",
         canvas: canvas,
         state: reactiveFX,
         powerFX: powerFX,
@@ -380,13 +381,10 @@ func drawMoonTheme(
     let reg = dClamp(ctx.fx.loadRegenFrac, 0.0, 1.0)
 
     canvas.fillRect(rect: DashRect(x: 0.0, y: 0.0, width: sp.width, height: sp.height), color: pal.bgPrimary)
-    // DASHX-ANDROID-WALLPAPER
-
     drawMoonStars(canvas: canvas, wr: wr, m: m, now: now)
 
     canvas.save()
     canvas.clipOutKeepouts()
-
 
     let hero = stage.upperHeroSlot.rect
     // Keep the whole moon (rings + top end of the power arc, which reaches ~1.36 R above center)
@@ -426,7 +424,11 @@ func drawMoonTheme(
     drawNavViewportWidget(
         canvas: canvas,
         slot: stage.navSlot,
-        slideOffsetX: stage.navSlideOffsetX, ctx: ctx, pal: pal)
+        slideOffsetX: stage.navSlideOffsetX,
+        ctx: ctx,
+        pal: pal,
+        frameStyle: NavFrameStyle.seamlessVignette
+    )
 
     // Shared motor power (integer W) <-> longitudinal G readout.
     drawSharedLoadReadoutWidget(canvas: canvas, slot: stage.midLoadSlot, ctx: ctx, pal: pal, skew: 0.0, showSubtitle: false)
@@ -439,7 +441,7 @@ func drawMoonTheme(
     if hasPriorityTirePressure(ctx) {
         let tpW = dMin(span, mWx(m, 300.0))
         let tpRect = DashRect(x: bx0 + (span - tpW) * 0.5, y: rowTop, width: tpW, height: mHy(m, 24.0))
-        drawTirePressureWidget(canvas: canvas, rect: tpRect, ctx: ctx, pal: pal)
+        drawTirePressureWidget(canvas: canvas, rect: tpRect, ctx: ctx, pal: pal, showFrame: false)
         rowTop += mHy(m, 28.0)
     }
     canvas.drawLine(
@@ -487,26 +489,7 @@ func drawMoonTheme(
     }
 
     canvas.restore()
-}
-
-
-private func drawNOSTrack(canvas: DashCanvas, ctx: DashThemeContext, x1: Double, y1: Double,
-                          x2: Double, y2: Double, labelX: Double, labelY: Double,
-                          align: DashTextAlign = .center, light: Bool = false) {
-    let nitro = ctx.s.nitro
-    if !nitro.hasTank {
-        return
-    }
-    let remaining = dClamp(nitro.levelPercent, 0.0, 100.0)
-    let accent = nitro.isActive ? rgba(255.0, 106.0, 137.0) : (light ? rgba(91.0, 49.0, 166.0) : rgba(202.0, 165.0, 255.0))
-    let width = mLine(ctx.metrics, 3.2)
-    canvas.drawLine(x1: x1, y1: y1, x2: x2, y2: y2, color: withAlpha(accent, 0.28), width: width)
-    if remaining > 0.0 {
-        let pct = remaining / 100.0
-        canvas.drawLine(x1: x1, y1: y1, x2: dLerp(x1, x2, pct), y2: dLerp(y1, y2, pct), color: accent, width: width)
-    }
-    canvas.drawText(text: "NOS " + fmt0(remaining) + "%", x: labelX, y: labelY, size: mSp(ctx.metrics, 13.5),
-                    weight: .heavy, color: accent, align: align, monoDigits: true)
+    drawWeatherAlertBanner(canvas: canvas, s: s)
 }
 
 private func drawNOSArc(canvas: DashCanvas, ctx: DashThemeContext, cx: Double, cy: Double,
