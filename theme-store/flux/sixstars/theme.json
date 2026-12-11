@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "dashx_sixstars",
+  "version": "1.0.0",
+  "minAppVersion": "1.7.0",
+  "name": "六星通缉 SIX STARS",
+  "shortTag": "落日街头",
+  "subtitle": "海岸落日 · 日夜切换 · 六星氮气",
+  "description": "dowevip 社区主题的 DashX 改编。斜切导航视口、自绘车速和车辆遥测。SIX STAR MODE 随氮气激活切换日落和午夜场景，底栏显示骑行时长。",
+  "author": "dowevip",
+  "authorUrl": "https://github.com/dowevip",
+  "license": "GPL-3.0-only",
+  "appearance": "dark",
+  "brands": [
+    "all"
+  ],
+  "screens": [
+    "all"
+  ],
+  "tags": [
+    "racing",
+    "navigation"
+  ],
+  "entryFile": "SixStarsTheme.swift",
+  "entry": "drawSixStarsTheme",
+  "nitroEntry": "drawSixStarMode",
+  "assets": [
+    "assets/sixstars_coast_extension.png",
+    "assets/sixstars_coast_feather.png",
+    "assets/sixstars_coast_left.png",
+    "assets/sixstars_coast_right.png",
+    "assets/sixstars_midnight_extension.png",
+    "assets/sixstars_midnight_feather.png",
+    "assets/sixstars_midnight_left.png",
+    "assets/sixstars_midnight_right.png"
+  ],
+  "capabilities": {
+    "reactive": true,
+    "navigation": true,
+    "mapBackdrop": true,
+    "continuousDynamic": false,
+    "fullScreenMap": false,
+    "requiresNinebotBLE": false,
+    "usesGear": true,
+    "nitroOpaqueTakeover": false,
+    "customWallpaper": false
+  },
+  "mirrors": [],
+  "sourceUrl": "https://github.com/zyfzsi/NinebotDash/blob/e8b05309e01ca6d458b884eb2ce18e13ceb24b24/Sources/NinebotDashCore/Themes/Community/SixStarsTheme.swift"
+}

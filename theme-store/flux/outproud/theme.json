@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "dashx_outproud",
+  "name": "OUT & PROUD",
+  "shortTag": "多彩竞速",
+  "subtitle": "六色光谱 · 几何竞速 · 专属氮气特效",
+  "description": "六色光谱与几何竞速布局，斜切车速、彩色动力和回收计量、档位、胎压与骑行时长。专属 CHROMATIC RUSH 氮气效果。由 DashX 改编的 Flux 热主题。",
+  "entryFile": "Theme.swift",
+  "entry": "drawOutProudTheme",
+  "nitroEntry": "drawChromaticRush",
+  "version": "1.0.0",
+  "minAppVersion": "1.7.0",
+  "author": "dowevip",
+  "authorUrl": "https://github.com/dowevip",
+  "sourceUrl": "https://github.com/zyfzsi/NinebotDash/blob/e8b05309e01ca6d458b884eb2ce18e13ceb24b24/Sources/NinebotDashCore/Themes/Community/OutProudTheme.swift",
+  "license": "GPL-3.0-only",
+  "appearance": "dark",
+  "brands": [
+    "all"
+  ],
+  "screens": [
+    "all"
+  ],
+  "tags": [
+    "minimal"
+  ],
+  "assets": [],
+  "capabilities": {
+    "reactive": true,
+    "navigation": true,
+    "mapBackdrop": true,
+    "continuousDynamic": false,
+    "fullScreenMap": false,
+    "requiresNinebotBLE": false,
+    "usesGear": true,
+    "nitroOpaqueTakeover": false,
+    "customWallpaper": false
+  }
+}
