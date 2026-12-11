@@ -4,6 +4,179 @@
   "registryRepo": "huajiaoshu520/NinebotDashX",
   "themes": [
     {
+      "id": "dashx_sixstars",
+      "name": "六星通缉 SIX STARS",
+      "shortTag": "落日街头",
+      "subtitle": "海岸落日 · 日夜切换 · 六星氮气",
+      "description": "dowevip 社区主题的 DashX 改编。斜切导航视口、自绘车速和车辆遥测。SIX STAR MODE 随氮气激活切换日落和午夜场景，底栏显示骑行时长。",
+      "author": "dowevip",
+      "license": "GPL-3.0-only",
+      "version": "1.0.0",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "racing",
+        "navigation"
+      ],
+      "entryFile": "SixStarsTheme.swift",
+      "entry": "drawSixStarsTheme",
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": false,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": true,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": false
+      },
+      "installId": "hot.huajiaoshu520.dashx_sixstars",
+      "authorUrl": "https://github.com/dowevip",
+      "minAppVersion": "1.7.0",
+      "nitroEntry": "drawSixStarMode",
+      "repo": "https://github.com/huajiaoshu520/NinebotDashX",
+      "subpath": "theme-store/flux/sixstars",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "44dba59374b0c89fa15f0f64e2ac4c0e4ef1f7c2",
+      "previewPath": null,
+      "packageSizeBytes": 1917146,
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "size": 35147
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "6095c6cc1d5b72a574f521933fd19f2d687e1a8fd77a368c234f4518295e93d1",
+          "size": 8573
+        },
+        {
+          "path": "SixStarsTheme.swift",
+          "sha256": "17bbc9fc0ea5fbf00756e059fc766e1e942ac2ef1dc6acf09ea1f6e00731beac",
+          "size": 82340
+        },
+        {
+          "path": "assets/sixstars_coast_extension.png",
+          "sha256": "6ddc10765933ecec41b601b3221f2fb0040b1316dbd8af433dfcac49b397a54e",
+          "size": 156311
+        },
+        {
+          "path": "assets/sixstars_coast_feather.png",
+          "sha256": "d4c86886516e7053f5d8be9c78335ab681ebef532d339e96d2b619861457ab97",
+          "size": 338888
+        },
+        {
+          "path": "assets/sixstars_coast_left.png",
+          "sha256": "ea15134d9a3ea1f1a1a1edb33523acbf4c6bf9fd0c73e102a05fca8aa0c6fd00",
+          "size": 296578
+        },
+        {
+          "path": "assets/sixstars_coast_right.png",
+          "sha256": "789e7624cc4e36e5e13e1d0b396555111137deedee800bbc5f1afefc735b381f",
+          "size": 235709
+        },
+        {
+          "path": "assets/sixstars_midnight_extension.png",
+          "sha256": "9838c9084ebe8c0944d9129de8ffa213f206f6ccdcd8d160b514e231fef6aa9e",
+          "size": 107321
+        },
+        {
+          "path": "assets/sixstars_midnight_feather.png",
+          "sha256": "9fcc63e9081420c58c61df72bba5b36236c5437610a078d64b5d329bb5a2359e",
+          "size": 262030
+        },
+        {
+          "path": "assets/sixstars_midnight_left.png",
+          "sha256": "733ae63d5e9eabac1b666cd9c10e89750f6a2106eae4069443e1d7477b9d0f3e",
+          "size": 233053
+        },
+        {
+          "path": "assets/sixstars_midnight_right.png",
+          "sha256": "f8dbc6cf0b2c30b34734cb959b286fb68bd1d3dd2ec4558102e69c76b54ebbf4",
+          "size": 159631
+        },
+        {
+          "path": "theme.json",
+          "sha256": "db29a1eec9ab59c6628ec646efb3663e2044d96f88fe6d5f17039b92803591af",
+          "size": 1565
+        }
+      ]
+    },
+    {
+      "id": "dashx_outproud",
+      "name": "OUT & PROUD",
+      "shortTag": "多彩竞速",
+      "subtitle": "六色光谱 · 几何竞速 · 专属氮气特效",
+      "description": "六色光谱与几何竞速布局，斜切车速、彩色动力和回收计量、档位、胎压与骑行时长。专属 CHROMATIC RUSH 氮气效果。由 DashX 改编的 Flux 热主题。",
+      "author": "dowevip",
+      "license": "GPL-3.0-only",
+      "version": "1.0.0",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "minimal"
+      ],
+      "entryFile": "Theme.swift",
+      "entry": "drawOutProudTheme",
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": false,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": true,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": false
+      },
+      "installId": "hot.huajiaoshu520.dashx_outproud",
+      "authorUrl": "https://github.com/dowevip",
+      "minAppVersion": "1.7.0",
+      "nitroEntry": "drawChromaticRush",
+      "repo": "https://github.com/huajiaoshu520/NinebotDashX",
+      "subpath": "theme-store/flux/outproud",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "44dba59374b0c89fa15f0f64e2ac4c0e4ef1f7c2",
+      "previewPath": null,
+      "packageSizeBytes": 80175,
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "size": 35147
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "6095c6cc1d5b72a574f521933fd19f2d687e1a8fd77a368c234f4518295e93d1",
+          "size": 8573
+        },
+        {
+          "path": "Theme.swift",
+          "sha256": "520e67cab1369de473eb2bf3fc38bc110f46732b8f1f9eaeb279b4cf9e74e8da",
+          "size": 35259
+        },
+        {
+          "path": "theme.json",
+          "sha256": "151d76fe71f86278c3854a628b2f6e5f2200dc286d042c5ac0d3ec60ca4aff65",
+          "size": 1196
+        }
+      ]
+    },
+    {
       "id": "dashx_apex",
       "name": "钛曜巨盘",
       "shortTag": "超大主表盘",
