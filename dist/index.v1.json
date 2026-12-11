@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-11T04:52:18Z",
+  "generatedAt": "2026-12-11T09:41:02Z",
   "registryRepo": "huajiaoshu520/NinebotDashX",
   "themes": [
     {
@@ -1023,11 +1023,11 @@
       "id": "dom",
       "name": "DOM",
       "shortTag": "蓝粉光翼",
-      "subtitle": "Flux 热主题 · 工业机甲座舱 · 动态推进光翼",
-      "description": "2.85 秒链路自检、机翼连续焰流、胸肩红色排气、档位眼灯、NOS 锁定和行车 HUD。动画源自 Fancy 的开源渲染代码，使用 DashX 的 DOM 素材。",
-      "author": "NinebotDashX",
+      "subtitle": "Flux 热主题 · 四段自检 · 五彩大炮",
+      "description": "Dash v1.7.0 自由高达渲染移植（NinebotDashX），含四段开机自检、原版布局、五目标锁定与五彩大炮。底栏显示骑行时长，使用 DOM 图稿及配套特效素材。",
+      "author": "@Fancy",
       "license": "GPL-3.0-only",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "appearance": "dark",
       "brands": [
         "all"
@@ -1041,7 +1041,7 @@
         "racing"
       ],
       "entryFile": "DOMTheme.swift",
-      "entry": "drawDOMTheme",
+      "entry": "drawFreedomGundamTheme",
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -1050,25 +1050,25 @@
         "fullScreenMap": false,
         "requiresNinebotBLE": false,
         "usesGear": true,
-        "nitroOpaqueTakeover": false,
+        "nitroOpaqueTakeover": true,
         "customWallpaper": false
       },
       "installId": "hot.huajiaoshu520.dom",
-      "authorUrl": "https://github.com/huajiaoshu520",
+      "authorUrl": "https://github.com/zyfzsi",
       "minAppVersion": "1.7.0",
-      "nitroEntry": null,
+      "nitroEntry": "drawFreedomNitroEffect",
       "repo": "https://github.com/huajiaoshu520/NinebotDashX",
       "subpath": "theme-store/flux/dom",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "commitSha": "8437c5e79474d9cea87d1ebef62c64ac0afa61ec",
       "previewPath": null,
-      "packageSizeBytes": 763218,
+      "packageSizeBytes": 1361470,
       "files": [
         {
           "path": "DOMTheme.swift",
-          "sha256": "a3f9f7eefcc1db4efe173f5b52c48f304eb4f8e1660cfcc505908fb4d242ea53",
-          "size": 48780
+          "sha256": "c4d08e27754105f25d06253737c4d6cd071cd1db0a61fa98bf54d2a1b4cb7461",
+          "size": 131063
         },
         {
           "path": "LICENSE",
@@ -1081,29 +1081,54 @@
           "size": 8573
         },
         {
-          "path": "assets/dom_backdrop.png",
-          "sha256": "64ccf8ccb6361f7e44799b1cb36e94db70295d3bfe7310b8d314981e84e60eb1",
-          "size": 536990
+          "path": "OFL.txt",
+          "sha256": "4a1d840eb0b2df8553804d844960a15773ca5af5d5c9803745307db8c617540b",
+          "size": 4395
         },
         {
-          "path": "assets/dom_wing_blue.png",
+          "path": "assets/freedom_bokeh_mote.png",
+          "sha256": "55a6046a0f314192ad9dd170272f85831cd626134ff96ae133bbcb448c3b1656",
+          "size": 2709
+        },
+        {
+          "path": "assets/freedom_flame_blue.png",
           "sha256": "62fe027645a5ea3c45de4b3f5f56cd884301dc173951a0502f30426a5c5a5322",
           "size": 17982
         },
         {
-          "path": "assets/dom_wing_pink.png",
+          "path": "assets/freedom_flame_pink.png",
           "sha256": "9937bfce832bd5ff1aa1206e698a2c57ea457c737224d37320398246414cf719",
           "size": 9332
         },
         {
+          "path": "assets/freedom_seed_crystal.png",
+          "sha256": "107d246d24f3abbfa7c7cd5a0c98eb4119900deb4a0481c0bed107d9bc96b73f",
+          "size": 39246
+        },
+        {
+          "path": "assets/freedom_wallpaper.png",
+          "sha256": "eaa92d777b94a7cde9621e3413b5bfcf06868fc830ac3d3c3e0f4a2d538c4ca1",
+          "size": 559242
+        },
+        {
+          "path": "assets/freedom_wing_occluder.png",
+          "sha256": "95fac31ed32af0b70e3038bbd58929bb68f8ffca3dd9d985f2773f39a0a24e7e",
+          "size": 443572
+        },
+        {
+          "path": "assets/freedom_zaft_crest.png",
+          "sha256": "0bbb994789a34226131c56bf9123cf28106059756c79216ca3f44fc2e75d54aa",
+          "size": 7653
+        },
+        {
           "path": "preview.jpg",
-          "sha256": "d5ba5c478538043439b56468197ea5d5c7db975a5a93a6a4ca6d1b977a5df7d4",
-          "size": 105194
+          "sha256": "16f7ed13fba115618d476a762743aa4360b82d6e71c88cfe6e3bdc56e1f4f740",
+          "size": 101064
         },
         {
           "path": "theme.json",
-          "sha256": "3eab82929e3bec223e6c27828ca74baf2e8275280ebc79cf8f9bf7fbaf76058d",
-          "size": 1220
+          "sha256": "fa809540bb35ddf70a24a54ea79c8e71fbfdf8c1d58b5d6cff16b37c5e8e1339",
+          "size": 1492
         }
       ]
     },
