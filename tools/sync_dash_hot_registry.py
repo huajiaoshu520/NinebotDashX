@@ -205,6 +205,18 @@ def build_adapted_theme(entry: dict, files: dict[str, bytes], source: str) -> tu
 
 
 def prepare_upstream_entry(entry: dict, download, previous: dict | None, adapted_root: Path | None) -> dict | None:
+    # A reviewed author release can reach DashX before Dash regenerates its index.
+    # Keep that exact package until the upstream index reaches the same or a newer version.
+    if previous and previous.get("preferAuthorRelease") is True and all(
+        previous.get(key) == entry.get(key) for key in ("repo", "subpath")
+    ):
+        pinned_version = VERSION.fullmatch(previous["version"])
+        upstream_version = VERSION.fullmatch(entry["version"])
+        if pinned_version and upstream_version and (
+            tuple(map(int, pinned_version.groups())) > tuple(map(int, upstream_version.groups()))
+        ):
+            return verify_entry(previous, download)
+
     files = download_entry(entry, download)
     if files is None:
         return None

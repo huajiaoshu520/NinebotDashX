@@ -109,6 +109,39 @@ class DashHotRegistryTest(unittest.TestCase):
         self.assertEqual(refreshed["themes"][0], first["themes"][0])
         self.assertEqual(refreshed["themes"][1]["subtitle"], "Upstream description updated")
 
+    def test_preserves_reviewed_author_release_until_registry_catches_up(self):
+        manifest = {**self.manifest, "version": "1.0.10"}
+        files = {**self.files, "theme.json": json.dumps(manifest).encode()}
+        pinned = {
+            **self.entry,
+            "version": manifest["version"],
+            "commitSha": "a" * 40,
+            "preferAuthorRelease": True,
+            "previewPath": None,
+            "packageSizeBytes": sum(map(len, files.values())),
+            "files": [
+                {"path": name, "size": len(data), "sha256": sha256(data).hexdigest()}
+                for name, data in files.items()
+            ],
+        }
+
+        def download(url, limit):
+            if f"/{'a' * 40}/" in url:
+                return files[url.split("/")[-1]]
+            return self.download(url, limit)
+
+        sync(self.output, download=self.download)
+        catalog = json.loads(self.output.read_bytes())
+        catalog["themes"] = [pinned]
+        self.output.write_text(json.dumps(catalog))
+
+        sync(self.output, download=download)
+        self.assertEqual(json.loads(self.output.read_bytes())["themes"], [pinned])
+
+        self.upstream["themes"] = [{key: value for key, value in pinned.items() if key != "preferAuthorRelease"}]
+        sync(self.output, download=download)
+        self.assertNotIn("preferAuthorRelease", json.loads(self.output.read_bytes())["themes"][0])
+
     def test_published_registry_declares_every_runtime_capability(self):
         folder = self.output.parent / "example"
         folder.mkdir(parents=True)
