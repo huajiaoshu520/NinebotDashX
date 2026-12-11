@@ -4,6 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
+from tools.flux_theme_packages import package
 from tools.sync_dash_hot_registry import DESTINATION, UPSTREAM, sync
 
 
@@ -107,3 +108,20 @@ class DashHotRegistryTest(unittest.TestCase):
         refreshed = json.loads(self.output.read_bytes())
         self.assertEqual(refreshed["themes"][0], first["themes"][0])
         self.assertEqual(refreshed["themes"][1]["subtitle"], "Upstream description updated")
+
+    def test_published_registry_declares_every_runtime_capability(self):
+        folder = self.output.parent / "example"
+        folder.mkdir(parents=True)
+        manifest = {
+            **self.manifest, "name": "Example", "shortTag": "", "subtitle": "", "description": "",
+            "author": "Example author", "appearance": "dark", "brands": ["all"], "screens": ["all"],
+            "tags": [], "capabilities": {"continuousDynamic": True, "navigation": False},
+        }
+        (folder / "theme.json").write_text(json.dumps(manifest))
+        (folder / manifest["entryFile"]).write_bytes(self.files[manifest["entryFile"]])
+        row = package(folder, self.output.parent / "archives", revision="f" * 40)
+        self.assertEqual(row["capabilities"], {
+            "reactive": True, "navigation": False, "mapBackdrop": True, "continuousDynamic": True,
+            "fullScreenMap": False, "requiresNinebotBLE": False, "usesGear": False,
+            "nitroOpaqueTakeover": False, "customWallpaper": False,
+        })
