@@ -935,7 +935,7 @@
       "description": "同步 Dash 自由高达档位与渲染，包含四段开机自检、光翼、五目标锁定及五彩大炮。底栏显示骑行时长，使用 DOM 图稿及配套特效素材。",
       "author": "@Fancy",
       "license": "GPL-3.0-only",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "appearance": "dark",
       "brands": [
         "all"
@@ -969,14 +969,14 @@
       "subpath": "theme-store/flux/dom",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "abe8a2c6823a6d8f3334a45d72c04641b708cee4",
+      "commitSha": "bbcc6e6eff4729b86d96dc608b254e6d3ade6474",
       "previewPath": null,
-      "packageSizeBytes": 1361544,
+      "packageSizeBytes": 1362004,
       "files": [
         {
           "path": "DOMTheme.swift",
-          "sha256": "6cd75d27a365904eb0e370820bdbc121ab16a7817cec6feb165e0b22dd0bb39f",
-          "size": 131121
+          "sha256": "ba4851e3ba11070b0b758d309d9338810c761fa7717d435f2ef739e4c6d76d8c",
+          "size": 131581
         },
         {
           "path": "LICENSE",
@@ -1035,7 +1035,7 @@
         },
         {
           "path": "theme.json",
-          "sha256": "194d62993c881422f653346976f91574a8cc76a3c31483188a08314a6891b4d4",
+          "sha256": "58c0cea3638fa77d0781a73dc79179e7e521337c168d38e7f1c3bc409239b6e7",
           "size": 1508
         }
       ]
