@@ -1,0 +1,438 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-11T01:59:17Z",
+  "registryRepo": "huajiaoshu520/NinebotDashX",
+  "themes": [
+    {
+      "installId": "hot.silencexsj.eva",
+      "id": "eva",
+      "name": "EVA",
+      "shortTag": "六档座舱",
+      "subtitle": "绫波零、明日香与碇真嗣 · 初号机与贰号机接战",
+      "description": "A/E 档由绫波零驾驶零号机助力与节能巡航，D 档保留经典红服明日香的单姿态、呼吸与双眼同步眨动。S 档切入碇真嗣的运动座舱，X1 唤醒初号机，X2 进入暴走贰号机。六种目标档转场随实车档位触发，P 档暂用 D 档画面。",
+      "author": "SilenceXSJ",
+      "authorUrl": "https://github.com/SilenceXSJ",
+      "license": "GPL-3.0-only",
+      "version": "1.0.2",
+      "minAppVersion": null,
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "scifi",
+        "mechanical",
+        "racing"
+      ],
+      "repo": "https://github.com/SilenceXSJ/NinebotDash-Theme-EVA",
+      "subpath": "",
+      "mirrors": [
+        "https://gitee.com/SilenceXSJ/NinebotDash-Theme-EVA"
+      ],
+      "ref": "main",
+      "commitSha": "c4e36924bbc7ee4d7a3f5ef73104d22b05c8b257",
+      "entryFile": "themes/eva/EVATheme.swift",
+      "entry": "drawEVATheme",
+      "nitroEntry": null,
+      "previewPath": null,
+      "packageSizeBytes": 1467292,
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": true,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": false
+      },
+      "files": [
+        {
+          "path": "theme.json",
+          "sha256": "220e3c8b0a1af1a9ddbc7336263517dd4105296959a1db467995a516ab591026",
+          "size": 2019
+        },
+        {
+          "path": "themes/eva/EVATheme.swift",
+          "sha256": "19417afcc8d160b70de1ff4af33239f44f3a5d165956c8171204a0b66d777dec",
+          "size": 345687
+        },
+        {
+          "path": "themes/eva/assets/eva_stage_ae_back_hair.png",
+          "sha256": "2bb83db11e265e624d22a676c209ae252de3d14ee787ded557d0c188103ec0dd",
+          "size": 12507
+        },
+        {
+          "path": "themes/eva/assets/eva_stage_ae_body.png",
+          "sha256": "7757cdadbb36254f467652e398c5337266b1ab3c9585fa12fbe51e34b50bbb45",
+          "size": 59566
+        },
+        {
+          "path": "themes/eva/assets/eva_stage_ae_eye_ink.png",
+          "sha256": "1d68084142ab07054718c00f25b65d8dd2ccb5bf9b80933ae96cd91c1340d69e",
+          "size": 4884
+        },
+        {
+          "path": "themes/eva/assets/eva_stage_ae_eyes.png",
+          "sha256": "5f1491507c9b688c20f1b4e1f55c6492b020021d1f573b6b9731e38d41625c59",
+          "size": 5791
+        },
+        {
+          "path": "themes/eva/assets/eva_stage_ae_face.png",
+          "sha256": "3620da4bb90039dfc3f60c2e475f8170a859b44c4d0972b525caae549941f809",
+          "size": 12942
+        },
+        {
+          "path": "themes/eva/assets/eva_stage_ae_fringe.png",
+          "sha256": "9b9ee383b289da2bb7a542123d3d20f0eddf08ccecd1f43442934800d5963a8f",
+          "size": 37239
+        },
+        {
+          "path": "themes/eva/assets/eva_stage_ae_instruments.png",
+          "sha256": "8d9c18fba955f42da0c645af835010eb2fd9d4ca45933c7ab0fe111b5e63ee5b",
+          "size": 10049
+        },
+        {
+          "path": "themes/eva/assets/eva_stage_d.png",
+          "sha256": "58c05474ab591c2b12fa8f6b45c0c6a6109c633fe3d0d0c101918e244d48e855",
+          "size": 201565
+        },
+        {
+          "path": "themes/eva/assets/eva_stage_s_hair.png",
+          "sha256": "9d8cfda2bd3d52466f185b8581808d40a2f08812c12077e136896ba99dcd556e",
+          "size": 34549
+        },
+        {
+          "path": "themes/eva/assets/eva_stage_s_head.png",
+          "sha256": "dddabead70dbf8a69fad86c95584d8e2d40df0b96c46fa2a422d173e792f727c",
+          "size": 26130
+        },
+        {
+          "path": "themes/eva/assets/eva_stage_s_hips.png",
+          "sha256": "d1b2675c91b2426d3a160b0a41c2af5b7660cfe09f2acfba1be4bc5aebf0228c",
+          "size": 15077
+        },
+        {
+          "path": "themes/eva/assets/eva_stage_s_left_arm.png",
+          "sha256": "cdb0942c3f944ad1d07aca63da8228d1961c0c1efcf081451f69fceb6d2ef728",
+          "size": 17285
+        },
+        {
+          "path": "themes/eva/assets/eva_stage_s_right_arm.png",
+          "sha256": "841b23b3d7705c4f5a1a5623f14493ed0e5734411d917720ddcb041f4212969e",
+          "size": 14933
+        },
+        {
+          "path": "themes/eva/assets/eva_stage_s_torso.png",
+          "sha256": "529eee597acdeea1aeffe9e72dc34c340ea2eece64754b6ebccb6db1380f72e4",
+          "size": 96356
+        },
+        {
+          "path": "themes/eva/assets/eva_stage_x1.png",
+          "sha256": "790ac6cef34ff4bac0de05871ce62f4c0fef6571817335d1fb4bf18e74611129",
+          "size": 152063
+        },
+        {
+          "path": "themes/eva/assets/eva_stage_x1_head.png",
+          "sha256": "46650131fa27deda81cb31725facb61dd1787b267464b0e8b9f2436cfc886b4f",
+          "size": 29022
+        },
+        {
+          "path": "themes/eva/assets/eva_stage_x1_jaw.png",
+          "sha256": "9133afc3a691be3900750093ba53e8664b30543a76de1f02bb59b648f50bc11a",
+          "size": 9056
+        },
+        {
+          "path": "themes/eva/assets/eva_stage_x2.png",
+          "sha256": "6c8acfaa9be9f8010ce58b4d2a452f8b2c7e10c33f20bfacf28d1b0cd1f479a6",
+          "size": 168692
+        },
+        {
+          "path": "themes/eva/preview.jpg",
+          "sha256": "b80156575ab42c010a7cb40e81ae214022764a461fe7f0cc1a39c43b51ad2cf7",
+          "size": 211880
+        }
+      ]
+    },
+    {
+      "installId": "hot.silencexsj.eva_x1",
+      "id": "eva_x1",
+      "name": "EVA X1 · 初号机",
+      "shortTag": "初号觉醒",
+      "subtitle": "八角传送门开启，初号机踏裂地面",
+      "description": "选中主题即唤醒初号机。双脚落地后踏裂底板，抬头、张颚并以气浪震动座舱。任意档位或无档位信号时均可使用，车速、功率和氮气继续驱动仪表与机体灯光。",
+      "author": "SilenceXSJ",
+      "authorUrl": "https://github.com/SilenceXSJ",
+      "license": "GPL-3.0-only",
+      "version": "1.0.0",
+      "minAppVersion": null,
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "scifi",
+        "mechanical",
+        "racing"
+      ],
+      "repo": "https://github.com/SilenceXSJ/NinebotDash-Theme-EVA",
+      "subpath": "themes/eva_x1",
+      "mirrors": [
+        "https://gitee.com/SilenceXSJ/NinebotDash-Theme-EVA"
+      ],
+      "ref": "main",
+      "commitSha": "c4e36924bbc7ee4d7a3f5ef73104d22b05c8b257",
+      "entryFile": "EVAX1Theme.swift",
+      "entry": "drawEVAX1Theme",
+      "nitroEntry": null,
+      "previewPath": null,
+      "packageSizeBytes": 524215,
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": false,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": false
+      },
+      "files": [
+        {
+          "path": "theme.json",
+          "sha256": "4568bca6644c39aa520481fd3ff463ff5691ae617fc8c5fc3f411cdbba9b29d8",
+          "size": 1175
+        },
+        {
+          "path": "EVAX1Theme.swift",
+          "sha256": "84f820ef73534d9d84bb35b98f632bcc13f345ee945b6e3596ee8736386d6c65",
+          "size": 160960
+        },
+        {
+          "path": "assets/eva_stage_x1.png",
+          "sha256": "790ac6cef34ff4bac0de05871ce62f4c0fef6571817335d1fb4bf18e74611129",
+          "size": 152063
+        },
+        {
+          "path": "assets/eva_stage_x1_head.png",
+          "sha256": "46650131fa27deda81cb31725facb61dd1787b267464b0e8b9f2436cfc886b4f",
+          "size": 29022
+        },
+        {
+          "path": "assets/eva_stage_x1_jaw.png",
+          "sha256": "9133afc3a691be3900750093ba53e8664b30543a76de1f02bb59b648f50bc11a",
+          "size": 9056
+        },
+        {
+          "path": "preview.jpg",
+          "sha256": "5b426a45235b974f7fe41b01d70aec08e5a4089183dc4d6682ce9d4511e4bea1",
+          "size": 171939
+        }
+      ]
+    },
+    {
+      "installId": "hot.silencexsj.eva_x2",
+      "id": "eva_x2",
+      "name": "EVA X2 · 贰号机",
+      "shortTag": "兽化暴走",
+      "subtitle": "交叉斩击撕开座舱，贰号机解除拘束",
+      "description": "选中主题即触发贰号机的交叉斩击与碎片过场。红甲、四眼与刀锋在暴走座舱中随出力和氮气点亮。任意档位或无档位信号时均可使用。",
+      "author": "SilenceXSJ",
+      "authorUrl": "https://github.com/SilenceXSJ",
+      "license": "GPL-3.0-only",
+      "version": "1.0.0",
+      "minAppVersion": null,
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "scifi",
+        "mechanical",
+        "racing"
+      ],
+      "repo": "https://github.com/SilenceXSJ/NinebotDash-Theme-EVA",
+      "subpath": "themes/eva_x2",
+      "mirrors": [
+        "https://gitee.com/SilenceXSJ/NinebotDash-Theme-EVA"
+      ],
+      "ref": "main",
+      "commitSha": "c4e36924bbc7ee4d7a3f5ef73104d22b05c8b257",
+      "entryFile": "EVAX2Theme.swift",
+      "entry": "drawEVAX2Theme",
+      "nitroEntry": null,
+      "previewPath": null,
+      "packageSizeBytes": 444791,
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": false,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": false
+      },
+      "files": [
+        {
+          "path": "theme.json",
+          "sha256": "1c11481be640a148b7ef6a9b54a58feaca1d708347e458d16d816b83b90710b9",
+          "size": 1074
+        },
+        {
+          "path": "EVAX2Theme.swift",
+          "sha256": "b34b6501f7ae223fd4b076a9c5e1dc17d92427419e8862e29ca7acc1c1f61981",
+          "size": 106524
+        },
+        {
+          "path": "assets/eva_stage_x2.png",
+          "sha256": "6c8acfaa9be9f8010ce58b4d2a452f8b2c7e10c33f20bfacf28d1b0cd1f479a6",
+          "size": 168692
+        },
+        {
+          "path": "preview.jpg",
+          "sha256": "b397369d94961dfce94098864a1a174d1eb63a6881cd1cc49b79d12a8a1b3658",
+          "size": 168501
+        }
+      ]
+    },
+    {
+      "installId": "hot.wsxlma.ride_dash_eva",
+      "id": "ride_dash_eva",
+      "name": "RIDE DASH",
+      "shortTag": "EVA 仪表",
+      "subtitle": "蜂巢网格 · 斜纹警示带 · 自绘切角数字 · 档位六边形",
+      "description": "1:1 复刻 RIDE DASH OS v0.5-EVA 原型：尖顶蜂巢网格、上下斜纹警示带、自绘切角斜体数字（幽灵零补位）、档位双线六边形、输出与量程条、胎压与同步曲线底栏；警告、超载、驻车三种全屏状态按功率、氮气与整车电源触发，蜂巢底色跟随档位切换。",
+      "author": "小刘不柒糖",
+      "authorUrl": "https://github.com/wsxlma",
+      "license": "GPL-3.0-only",
+      "version": "1.7.2",
+      "minAppVersion": "1.7.0",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "scifi",
+        "mechanical",
+        "racing"
+      ],
+      "repo": "https://github.com/wsxlma/ninebot-theme-ride-dash",
+      "subpath": "",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "9b7738ee2a999cd822d553765e858f0fb1660bfe",
+      "entryFile": "RideDashTheme.swift",
+      "entry": "drawRideDashTheme",
+      "nitroEntry": "drawRideDashNitroEffect",
+      "previewPath": null,
+      "packageSizeBytes": 190376,
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": true,
+        "nitroOpaqueTakeover": true,
+        "customWallpaper": false
+      },
+      "files": [
+        {
+          "path": "theme.json",
+          "sha256": "e859e7a113bc2b990c978ead166d0f0ad2e30fe8a3e6e157319766ec80ace46e",
+          "size": 1283
+        },
+        {
+          "path": "RideDashTheme.swift",
+          "sha256": "74d498bc8c27ed02ed74cb7564daaa4210d9f776da71a3f97a3e81312b0fbe8d",
+          "size": 95850
+        },
+        {
+          "path": "preview.jpg",
+          "sha256": "e08011f4ba876b7c748fac10023ea3f790e41b8f027bb13dacde3396da383c79",
+          "size": 93243
+        }
+      ]
+    },
+    {
+      "installId": "hot.zyfzsi.misport",
+      "id": "misport",
+      "name": "MiSport",
+      "shortTag": "无框光域座舱",
+      "subtitle": "下半档位光晕变色 · 弧形滚动速度尺 · 双向无极功率条 · 点阵氮气",
+      "description": "纯黑无框极简座舱：上半纯黑高对比、下半地平线氛围与斜纹碳纤光晕随实车档位丝滑扫屏变色，中央宽体巨幅车速配双侧内弯滚动速度标尺与双向零点无极水平功率条，导航自动切换左侧全高大屏地图与右下角精简车况，支持自定义全屏通透静态壁纸，内置点阵透视流光专属氮气特效。",
+      "author": "@Fancy",
+      "authorUrl": "https://github.com/zyfzsi",
+      "license": "GPL-3.0-only",
+      "version": "1.1.1",
+      "minAppVersion": "1.6.8",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "scifi",
+        "racing",
+        "navigation"
+      ],
+      "repo": "https://github.com/zyfzsi/NinebotDash-Themes",
+      "subpath": "themes/misport",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "8477b896a07f61d0bdac95af3f3388cf7e3f8388",
+      "entryFile": "MiSportTheme.swift",
+      "entry": "drawMiSportTheme",
+      "nitroEntry": "drawMiSportNitro",
+      "previewPath": null,
+      "packageSizeBytes": 171148,
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": false,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": true,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": true
+      },
+      "files": [
+        {
+          "path": "theme.json",
+          "sha256": "5a4890e64c0482000bbad40b1fe693fa51e8be0dd0e8a183bdbf61ca3ab79869",
+          "size": 1306
+        },
+        {
+          "path": "MiSportTheme.swift",
+          "sha256": "ba350524832b028c8efef2f24c05c9e4bb3e5a2d66ad251ac2f9aeabc4338959",
+          "size": 105386
+        },
+        {
+          "path": "preview.jpg",
+          "sha256": "b8696fc615e5fd9c9e40824a2567c6aabd6975ccc223cfa16552658d649d5fd7",
+          "size": 64456
+        }
+      ]
+    }
+  ]
+}
