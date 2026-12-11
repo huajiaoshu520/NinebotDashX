@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "dashx_puremap",
+  "name": "全屏地图",
+  "shortTag": "DashX",
+  "subtitle": "Flux 热主题 · 原色全屏导航",
+  "description": "DashX Flux 版 · 原色全屏导航",
+  "entryFile": "Theme.swift",
+  "entry": "drawDashXTheme",
+  "version": "1.0.0",
+  "minAppVersion": "1.7.0",
+  "author": "@Fancy",
+  "authorUrl": "https://github.com/zyfzsi",
+  "sourceUrl": "https://github.com/zyfzsi/NinebotDash/blob/d77df4b6fb264bba6f0355a6a89e57035513896b/Sources/NinebotDashCore/Themes/PureMapTheme.swift",
+  "license": "GPL-3.0-only",
+  "appearance": "light",
+  "brands": [
+    "all"
+  ],
+  "screens": [
+    "all"
+  ],
+  "tags": [
+    "navigation"
+  ],
+  "assets": [],
+  "capabilities": {
+    "reactive": true,
+    "navigation": true,
+    "mapBackdrop": true,
+    "continuousDynamic": true,
+    "fullScreenMap": true,
+    "usesGear": false,
+    "customWallpaper": false
+  }
+}

@@ -19,6 +19,7 @@ RAW_GITHUB = "https://raw.githubusercontent.com/"
 UPSTREAM = "zyfzsi/NinebotDash-Themes"
 DESTINATION = "huajiaoshu520/NinebotDashX"
 INDEX = Path("dist/index.v1.json")
+LOCAL_THEMES = Path("theme-store/flux")
 MAX_INDEX = 4 * 1024 * 1024
 MAX_THEME = 25 * 1024 * 1024
 MAX_FILE = 2 * 1024 * 1024
@@ -115,12 +116,20 @@ def verify_entry(entry: dict, download) -> dict | None:
     return {**entry, "previewPath": None}
 
 
-def sync(output: Path = INDEX, *, download=fetch) -> None:
+def sync(output: Path = INDEX, *, download=fetch, local_entries: list[dict] | None = None) -> None:
     url = RAW_GITHUB + f"{UPSTREAM}/registry-dist/{INDEX.as_posix()}"
     upstream = json.loads(download(url, MAX_INDEX))
     rows = upstream["themes"]
     if upstream["schemaVersion"] != 1 or upstream["registryRepo"] != UPSTREAM or not rows:
         raise ValueError("Invalid or empty Dash hot-theme registry")
+    existing = json.loads(output.read_bytes()) if output.is_file() else {}
+    if local_entries is None:
+        local_entries = [
+            row for row in existing.get("themes", [])
+            if row["repo"] == f"https://github.com/{DESTINATION}"
+            and row["subpath"].startswith(f"{LOCAL_THEMES.as_posix()}/")
+        ]
+    rows = local_entries + rows
     install_ids = [entry["installId"] for entry in rows]
     if len(set(install_ids)) != len(install_ids):
         raise ValueError("Duplicate hot-theme install ID")
@@ -130,18 +139,16 @@ def sync(output: Path = INDEX, *, download=fetch) -> None:
     catalog = {**upstream, "registryRepo": DESTINATION, "themes": [row for row in verified if row is not None]}
     if not catalog["themes"]:
         raise ValueError("Dash registry has no compatible themes")
-    if output.is_file():
-        existing = json.loads(output.read_bytes())
-        if existing.get("themes") == catalog["themes"] and existing.get("registryRepo") == DESTINATION:
-            print(f"Registry unchanged ({len(catalog['themes'])} themes).")
-            return
+    if existing.get("themes") == catalog["themes"] and existing.get("registryRepo") == DESTINATION:
+        print(f"Registry unchanged ({len(catalog['themes'])} themes).")
+        return
 
     output.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(mode="w", encoding="utf-8", dir=output.parent, delete=False) as staged:
         json.dump(catalog, staged, indent=2, ensure_ascii=False)
         staged.write("\n")
     Path(staged.name).replace(output)
-    print(f"Mirrored {len(catalog['themes'])} verified Dash hot themes.")
+    print(f"Published {len(catalog['themes'])} verified Flux hot themes.")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,34 @@
+{
+  "id": "dashx_moon",
+  "name": "月球",
+  "shortTag": "月面光环",
+  "subtitle": "Flux 热主题 · 冷蓝月面 · 外环脉冲",
+  "author": "@shaun071212-cell",
+  "authorUrl": "https://github.com/shaun071212-cell",
+  "license": "GPL-3.0-only",
+  "version": "1.0.0",
+  "minAppVersion": "1.7.0",
+  "entryFile": "theme.swift",
+  "entry": "drawMoonTheme",
+  "appearance": "dark",
+  "brands": [
+    "ninebot"
+  ],
+  "screens": [
+    "all"
+  ],
+  "tags": [
+    "dashboard",
+    "reactive"
+  ],
+  "capabilities": {
+    "reactive": true,
+    "navigation": true,
+    "mapBackdrop": true,
+    "continuousDynamic": true
+  },
+  "description": "冷蓝月面 · 外环脉冲",
+  "schemaVersion": 1,
+  "sourceUrl": "https://github.com/zyfzsi/NinebotDash/blob/v1.6.2/Sources/NinebotDashCore/Themes/Community/MoonTheme.swift",
+  "assets": []
+}

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "dashx_papaya720",
+  "name": "McLaren 720S",
+  "shortTag": "DashX",
+  "subtitle": "Flux 热主题 · 720S",
+  "description": "DashX Flux 版 · 720S",
+  "entryFile": "Theme.swift",
+  "entry": "drawDashXTheme",
+  "version": "1.0.0",
+  "minAppVersion": "1.7.0",
+  "author": "@chang797",
+  "authorUrl": "https://github.com/chang797",
+  "sourceUrl": "https://github.com/zyfzsi/NinebotDash/blob/2de45ec838c373c1806227d4888041cf60fc8836/Sources/NinebotDashCore/Themes/Community/Papaya720Theme.swift",
+  "license": "GPL-3.0-only",
+  "appearance": "dark",
+  "brands": [
+    "all"
+  ],
+  "screens": [
+    "all"
+  ],
+  "tags": [
+    "navigation"
+  ],
+  "assets": [],
+  "capabilities": {
+    "reactive": true,
+    "navigation": true,
+    "mapBackdrop": true,
+    "continuousDynamic": true,
+    "fullScreenMap": false,
+    "usesGear": true,
+    "customWallpaper": true
+  }
+}

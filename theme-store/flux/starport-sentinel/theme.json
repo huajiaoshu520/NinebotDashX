@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "dashx_starport_sentinel",
+  "name": "星港哨兵",
+  "shortTag": "DashX",
+  "subtitle": "Flux 热主题 · 工业机甲座舱 · 动态推进光翼",
+  "description": "DashX Flux 版 · 工业机甲座舱 · 动态推进光翼",
+  "entryFile": "Theme.swift",
+  "entry": "drawDashXTheme",
+  "version": "1.0.0",
+  "minAppVersion": "1.7.0",
+  "author": "NinebotDashX",
+  "authorUrl": "https://github.com/huajiaoshu520",
+  "sourceUrl": "https://github.com/huajiaoshu520/NinebotDashX",
+  "license": "GPL-3.0-only",
+  "appearance": "dark",
+  "brands": [
+    "all"
+  ],
+  "screens": [
+    "all"
+  ],
+  "tags": [
+    "navigation"
+  ],
+  "assets": [
+    "assets/sprite00_00.png"
+  ],
+  "capabilities": {
+    "reactive": true,
+    "navigation": true,
+    "mapBackdrop": true,
+    "continuousDynamic": true,
+    "fullScreenMap": false,
+    "usesGear": false,
+    "customWallpaper": true
+  }
+}

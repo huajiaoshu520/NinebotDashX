@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "dashx_orbitalpost",
+  "name": "星轨邮局",
+  "shortTag": "DashX",
+  "subtitle": "Flux 热主题 · 深夜星邮",
+  "description": "DashX Flux 版 · 深夜星邮",
+  "entryFile": "Theme.swift",
+  "entry": "drawDashXTheme",
+  "version": "1.0.0",
+  "minAppVersion": "1.7.0",
+  "author": "cixiangtao",
+  "authorUrl": "https://github.com/cixiangtao",
+  "sourceUrl": "https://github.com/zyfzsi/NinebotDash/blob/d77df4b6fb264bba6f0355a6a89e57035513896b/Sources/NinebotDashCore/Themes/Community/OrbitalPostTheme.swift",
+  "license": "GPL-3.0-only",
+  "appearance": "dark",
+  "brands": [
+    "all"
+  ],
+  "screens": [
+    "all"
+  ],
+  "tags": [
+    "navigation"
+  ],
+  "assets": [],
+  "capabilities": {
+    "reactive": true,
+    "navigation": true,
+    "mapBackdrop": true,
+    "continuousDynamic": true,
+    "fullScreenMap": false,
+    "usesGear": false,
+    "customWallpaper": true
+  }
+}

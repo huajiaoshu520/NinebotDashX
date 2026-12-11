@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "dom",
+  "version": "1.0.1",
+  "minAppVersion": "1.7.0",
+  "name": "DOM",
+  "shortTag": "蓝粉光翼",
+  "subtitle": "Flux 热主题 · 工业机甲座舱 · 动态推进光翼",
+  "description": "2.85 秒链路自检、机翼连续焰流、胸肩红色排气、档位眼灯、NOS 锁定和行车 HUD。动画源自 Fancy 的开源渲染代码，使用 DashX 的 DOM 素材。",
+  "author": "NinebotDashX",
+  "authorUrl": "https://github.com/huajiaoshu520",
+  "license": "GPL-3.0-only",
+  "appearance": "dark",
+  "brands": [
+    "all"
+  ],
+  "screens": [
+    "all"
+  ],
+  "tags": [
+    "scifi",
+    "mechanical",
+    "racing"
+  ],
+  "entryFile": "DOMTheme.swift",
+  "entry": "drawDOMTheme",
+  "preview": "preview.jpg",
+  "assets": [
+    "assets/dom_backdrop.png",
+    "assets/dom_wing_blue.png",
+    "assets/dom_wing_pink.png"
+  ],
+  "capabilities": {
+    "reactive": true,
+    "navigation": true,
+    "mapBackdrop": true,
+    "continuousDynamic": true,
+    "fullScreenMap": false,
+    "requiresNinebotBLE": false,
+    "usesGear": true,
+    "nitroOpaqueTakeover": false,
+    "customWallpaper": false
+  },
+  "mirrors": [],
+  "sourceUrl": "https://github.com/huajiaoshu520/NinebotDashX"
+}

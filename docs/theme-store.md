@@ -2,6 +2,14 @@
 
 在 App 的仪表主题列表里打开「主题商店」，下载并使用主题。已安装的主题保存在手机上。切回内置主题时，仍可从商店重新选择已下载的主题。更新目录后，商店会提示哪些已下载的主题有新版。
 
+## Flux 商城
+
+iOS Build 157 和 Android 0.4.47 可在 `dist/index.v1.json` 下载 Flux 主题。DashX 自有主题源码在 `theme-store/flux/`。Dash 上游主题保留原作者、许可和固定提交，和 DashX 主题使用同一份目录。已装的矢量版保留原安装记录，下载 Flux 版后可在主题列表切换。
+
+验证和发布自有主题时，先用实际 Flux 解释器检查主题包。提交主题源码和素材后，通过 `python3 tools/flux_theme_packages.py --output <输出目录> --register <已推送提交>` 生成可导入的 `.ndtheme` 和固定 SHA-256 的商城目录。提交 `dist/index.v1.json` 后，App 可以刷新。每日同步上游时会保留 DashX 自有主题。
+
+以下是旧矢量包的维护说明，适用于已随安装包附带的主题和已安装的矢量主题。
+
 | 系统 | 编辑主题数据 | App 读取的发布目录 |
 | --- | --- | --- |
 | iOS | `theme-store-src/ios/` | `ios/NinebotDashX/NinebotThemes/store/v3/` |

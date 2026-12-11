@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "dashx_gearshift",
+  "name": "脉冲档域",
+  "shortTag": "DashX",
+  "subtitle": "Flux 热主题 · 换挡光晕变色",
+  "description": "DashX Flux 版 · 换挡光晕变色",
+  "entryFile": "Theme.swift",
+  "entry": "drawDashXTheme",
+  "version": "1.0.0",
+  "minAppVersion": "1.7.0",
+  "author": "@Fancy",
+  "authorUrl": "https://github.com/zyfzsi",
+  "sourceUrl": "https://github.com/zyfzsi/NinebotDash/blob/b0044cc011259a944f7d490f93c77542aedfb5b4/Sources/NinebotDashCore/Themes/GearShiftTheme.swift",
+  "license": "GPL-3.0-only",
+  "appearance": "dark",
+  "brands": [
+    "all"
+  ],
+  "screens": [
+    "all"
+  ],
+  "tags": [
+    "navigation"
+  ],
+  "assets": [],
+  "capabilities": {
+    "reactive": true,
+    "navigation": true,
+    "mapBackdrop": true,
+    "continuousDynamic": true,
+    "fullScreenMap": false,
+    "usesGear": true,
+    "customWallpaper": true
+  }
+}

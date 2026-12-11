@@ -84,3 +84,26 @@ class DashHotRegistryTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no compatible themes"):
             sync(self.output, download=self.download)
         self.assertFalse(self.output.exists())
+
+    def test_upstream_sync_keeps_pinned_dashx_theme_entries(self):
+        local = {
+            **self.entry, "repo": f"https://github.com/{DESTINATION}",
+            "subpath": "theme-store/flux/example",
+        }
+        local["installId"] = "hot.huajiaoshu520.example"
+
+        def download(url, limit):
+            if "/theme-store/flux/example/" in url:
+                return self.files[url.split("/")[-1]]
+            return self.download(url, limit)
+
+        sync(self.output, download=download, local_entries=[local])
+        first = json.loads(self.output.read_bytes())
+        self.assertEqual([row["installId"] for row in first["themes"]], [
+            local["installId"], self.entry["installId"],
+        ])
+        self.upstream["themes"] = [{**self.entry, "subtitle": "Upstream description updated"}]
+        sync(self.output, download=download)
+        refreshed = json.loads(self.output.read_bytes())
+        self.assertEqual(refreshed["themes"][0], first["themes"][0])
+        self.assertEqual(refreshed["themes"][1]["subtitle"], "Upstream description updated")
