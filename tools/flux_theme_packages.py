@@ -11,9 +11,9 @@ import subprocess
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 try:
-    from .sync_dash_hot_registry import DESTINATION, INSTALL_ID, LOCAL_THEMES, sync, valid_path
+    from .sync_dash_hot_registry import DESTINATION, INDEX, INSTALL_ID, LOCAL_THEMES, sync, valid_path
 except ImportError:
-    from sync_dash_hot_registry import DESTINATION, INSTALL_ID, LOCAL_THEMES, sync, valid_path
+    from sync_dash_hot_registry import DESTINATION, INDEX, INSTALL_ID, LOCAL_THEMES, sync, valid_path
 
 
 def registry_capabilities(flags: dict[str, bool]) -> dict[str, bool]:
@@ -26,6 +26,18 @@ def registry_capabilities(flags: dict[str, bool]) -> dict[str, bool]:
     return {key: flags.get(key, value) for key, value in defaults.items()}
 
 
+def reuse_unchanged_revisions(entries: list[dict], published: list[dict]) -> list[dict]:
+    previous_by_id = {entry["installId"]: entry for entry in published}
+    resolved = []
+    for entry in entries:
+        previous = previous_by_id.get(entry["installId"])
+        if previous and previous.get("commitSha") and {**previous, "commitSha": entry["commitSha"]} == entry:
+            resolved.append(previous)
+        else:
+            resolved.append(entry)
+    return resolved
+
+
 def package(directory: Path, output: Path, revision: str | None) -> dict:
     manifest = json.loads((directory / "theme.json").read_bytes())
     key = f"hot.{DESTINATION.split('/')[0]}.{manifest['id']}"
@@ -35,7 +47,7 @@ def package(directory: Path, output: Path, revision: str | None) -> dict:
     names = {"theme.json", manifest["entryFile"], *manifest.get("assets", [])}
     if manifest.get("preview"):
         names.add(manifest["preview"])
-    names.update(name for name in ("LICENSE", "NOTICE") if (directory / name).is_file())
+    names.update(name for name in ("LICENSE", "NOTICE", "OFL.txt") if (directory / name).is_file())
     if not all(valid_path(name) for name in names):
         raise ValueError(f"{key}: unsafe package path")
     data = {name: (directory / name).read_bytes() for name in sorted(names)}
@@ -89,6 +101,9 @@ def main() -> None:
     if len({entry["installId"] for entry in entries}) != len(entries):
         parser.error("Duplicate Flux hot-theme install ID")
     if revision:
+        if INDEX.is_file():
+            published = json.loads(INDEX.read_bytes())["themes"]
+            entries = reuse_unchanged_revisions(entries, published)
         sync(local_entries=entries)
     print(f"Packaged {len(entries)} Flux hot themes.")
 

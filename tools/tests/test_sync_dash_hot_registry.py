@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from tools.flux_theme_packages import package
+from tools.flux_theme_packages import package, reuse_unchanged_revisions
 from tools.sync_dash_hot_registry import DESTINATION, UPSTREAM, sync
 
 
@@ -125,3 +125,11 @@ class DashHotRegistryTest(unittest.TestCase):
             "fullScreenMap": False, "requiresNinebotBLE": False, "usesGear": False,
             "nitroOpaqueTakeover": False, "customWallpaper": False,
         })
+
+    def test_local_release_only_repins_packages_with_changes(self):
+        earlier = self.entry
+        new_commit = "a" * 40
+        unchanged = {**earlier, "commitSha": new_commit}
+        changed = {**unchanged, "version": "1.0.1"}
+        self.assertEqual(reuse_unchanged_revisions([unchanged], [earlier]), [earlier])
+        self.assertEqual(reuse_unchanged_revisions([changed], [earlier]), [changed])

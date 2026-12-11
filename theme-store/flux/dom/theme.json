@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "id": "dom",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "minAppVersion": "1.7.0",
   "name": "DOM",
   "shortTag": "蓝粉光翼",
-  "subtitle": "Flux 热主题 · 工业机甲座舱 · 动态推进光翼",
-  "description": "2.85 秒链路自检、机翼连续焰流、胸肩红色排气、档位眼灯、NOS 锁定和行车 HUD。动画源自 Fancy 的开源渲染代码，使用 DashX 的 DOM 素材。",
-  "author": "NinebotDashX",
-  "authorUrl": "https://github.com/huajiaoshu520",
+  "subtitle": "Flux 热主题 · 四段自检 · 五彩大炮",
+  "description": "Dash v1.7.0 自由高达渲染移植（NinebotDashX），含四段开机自检、原版布局、五目标锁定与五彩大炮。底栏显示骑行时长，使用 DOM 图稿及配套特效素材。",
+  "author": "@Fancy",
+  "authorUrl": "https://github.com/zyfzsi",
   "license": "GPL-3.0-only",
   "appearance": "dark",
   "brands": [
@@ -23,12 +23,16 @@
     "racing"
   ],
   "entryFile": "DOMTheme.swift",
-  "entry": "drawDOMTheme",
+  "entry": "drawFreedomGundamTheme",
   "preview": "preview.jpg",
   "assets": [
-    "assets/dom_backdrop.png",
-    "assets/dom_wing_blue.png",
-    "assets/dom_wing_pink.png"
+    "assets/freedom_bokeh_mote.png",
+    "assets/freedom_flame_blue.png",
+    "assets/freedom_flame_pink.png",
+    "assets/freedom_seed_crystal.png",
+    "assets/freedom_wallpaper.png",
+    "assets/freedom_wing_occluder.png",
+    "assets/freedom_zaft_crest.png"
   ],
   "capabilities": {
     "reactive": true,
@@ -38,9 +42,10 @@
     "fullScreenMap": false,
     "requiresNinebotBLE": false,
     "usesGear": true,
-    "nitroOpaqueTakeover": false,
+    "nitroOpaqueTakeover": true,
     "customWallpaper": false
   },
   "mirrors": [],
-  "sourceUrl": "https://github.com/huajiaoshu520/NinebotDashX"
+  "sourceUrl": "https://github.com/zyfzsi/NinebotDash/blob/v1.7.0/Sources/NinebotDashCore/Themes/FreedomGundamTheme.swift",
+  "nitroEntry": "drawFreedomNitroEffect"
 }
