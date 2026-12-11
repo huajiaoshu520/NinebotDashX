@@ -29,7 +29,12 @@
         "reactive": true,
         "navigation": true,
         "mapBackdrop": true,
-        "continuousDynamic": true
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": false,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": false
       },
       "installId": "hot.huajiaoshu520.dashx_apex",
       "authorUrl": "https://github.com/zyfzsi",
@@ -92,7 +97,9 @@
         "mapBackdrop": true,
         "continuousDynamic": true,
         "fullScreenMap": false,
+        "requiresNinebotBLE": false,
         "usesGear": false,
+        "nitroOpaqueTakeover": false,
         "customWallpaper": true
       },
       "installId": "hot.huajiaoshu520.dashx_asuka",
@@ -335,7 +342,12 @@
         "reactive": true,
         "navigation": true,
         "mapBackdrop": true,
-        "continuousDynamic": true
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": false,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": false
       },
       "installId": "hot.huajiaoshu520.dashx_aurorachord",
       "authorUrl": "https://github.com/zyfzsi",
@@ -398,7 +410,9 @@
         "mapBackdrop": true,
         "continuousDynamic": true,
         "fullScreenMap": false,
+        "requiresNinebotBLE": false,
         "usesGear": false,
+        "nitroOpaqueTakeover": false,
         "customWallpaper": true
       },
       "installId": "hot.huajiaoshu520.dashx_bigfish",
@@ -646,7 +660,12 @@
         "reactive": true,
         "navigation": true,
         "mapBackdrop": true,
-        "continuousDynamic": true
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": false,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": false
       },
       "installId": "hot.huajiaoshu520.dashx_chromaflux",
       "authorUrl": "https://github.com/SilenceXSJ",
@@ -709,7 +728,9 @@
         "mapBackdrop": true,
         "continuousDynamic": true,
         "fullScreenMap": false,
+        "requiresNinebotBLE": false,
         "usesGear": false,
+        "nitroOpaqueTakeover": false,
         "customWallpaper": true
       },
       "installId": "hot.huajiaoshu520.dashx_claudenoble",
@@ -957,7 +978,12 @@
         "reactive": true,
         "navigation": true,
         "mapBackdrop": true,
-        "continuousDynamic": true
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": false,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": false
       },
       "installId": "hot.huajiaoshu520.dashx_coinop",
       "authorUrl": "https://github.com/cixiangtao",
@@ -1108,7 +1134,9 @@
         "mapBackdrop": true,
         "continuousDynamic": true,
         "fullScreenMap": false,
+        "requiresNinebotBLE": false,
         "usesGear": true,
+        "nitroOpaqueTakeover": false,
         "customWallpaper": true
       },
       "installId": "hot.huajiaoshu520.dashx_gearshift",
@@ -1172,7 +1200,9 @@
         "mapBackdrop": true,
         "continuousDynamic": true,
         "fullScreenMap": false,
+        "requiresNinebotBLE": false,
         "usesGear": false,
+        "nitroOpaqueTakeover": false,
         "customWallpaper": true
       },
       "installId": "hot.huajiaoshu520.dashx_hajimiao",
@@ -1420,7 +1450,12 @@
         "reactive": true,
         "navigation": true,
         "mapBackdrop": true,
-        "continuousDynamic": true
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": false,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": false
       },
       "installId": "hot.huajiaoshu520.dashx_lightdots",
       "authorUrl": "https://github.com/shaun071212-cell",
@@ -1482,7 +1517,12 @@
         "reactive": true,
         "navigation": true,
         "mapBackdrop": true,
-        "continuousDynamic": true
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": false,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": false
       },
       "installId": "hot.huajiaoshu520.dashx_moon",
       "authorUrl": "https://github.com/shaun071212-cell",
@@ -1545,7 +1585,9 @@
         "mapBackdrop": true,
         "continuousDynamic": true,
         "fullScreenMap": false,
+        "requiresNinebotBLE": false,
         "usesGear": false,
+        "nitroOpaqueTakeover": false,
         "customWallpaper": true
       },
       "installId": "hot.huajiaoshu520.dashx_orbitalpost",
@@ -1609,7 +1651,9 @@
         "mapBackdrop": true,
         "continuousDynamic": true,
         "fullScreenMap": false,
+        "requiresNinebotBLE": false,
         "usesGear": true,
+        "nitroOpaqueTakeover": false,
         "customWallpaper": true
       },
       "installId": "hot.huajiaoshu520.dashx_papaya720",
@@ -1672,7 +1716,12 @@
         "reactive": true,
         "navigation": true,
         "mapBackdrop": true,
-        "continuousDynamic": true
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": false,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": false
       },
       "installId": "hot.huajiaoshu520.dashx_pocketarcade",
       "authorUrl": "https://github.com/cixiangtao",
@@ -1735,7 +1784,9 @@
         "mapBackdrop": true,
         "continuousDynamic": true,
         "fullScreenMap": true,
+        "requiresNinebotBLE": false,
         "usesGear": false,
+        "nitroOpaqueTakeover": false,
         "customWallpaper": false
       },
       "installId": "hot.huajiaoshu520.dashx_puremap",
@@ -1799,7 +1850,9 @@
         "mapBackdrop": true,
         "continuousDynamic": true,
         "fullScreenMap": false,
+        "requiresNinebotBLE": false,
         "usesGear": false,
+        "nitroOpaqueTakeover": false,
         "customWallpaper": true
       },
       "installId": "hot.huajiaoshu520.dashx_starport_sentinel",
@@ -1868,7 +1921,9 @@
         "mapBackdrop": true,
         "continuousDynamic": true,
         "fullScreenMap": false,
+        "requiresNinebotBLE": false,
         "usesGear": false,
+        "nitroOpaqueTakeover": false,
         "customWallpaper": true
       },
       "installId": "hot.huajiaoshu520.dashx_studio4580012345",
@@ -1932,7 +1987,9 @@
         "mapBackdrop": true,
         "continuousDynamic": true,
         "fullScreenMap": false,
+        "requiresNinebotBLE": false,
         "usesGear": false,
+        "nitroOpaqueTakeover": false,
         "customWallpaper": true
       },
       "installId": "hot.huajiaoshu520.dashx_windline",

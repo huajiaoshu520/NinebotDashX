@@ -16,6 +16,16 @@ except ImportError:
     from sync_dash_hot_registry import DESTINATION, INSTALL_ID, LOCAL_THEMES, sync, valid_path
 
 
+def registry_capabilities(flags: dict[str, bool]) -> dict[str, bool]:
+    # Registry decoding requires all nine fields. A package manifest can omit defaults.
+    defaults = {
+        "reactive": True, "navigation": True, "mapBackdrop": True,
+        "continuousDynamic": False, "fullScreenMap": False, "requiresNinebotBLE": False,
+        "usesGear": False, "nitroOpaqueTakeover": False, "customWallpaper": False,
+    }
+    return {key: flags.get(key, value) for key, value in defaults.items()}
+
+
 def package(directory: Path, output: Path, revision: str | None) -> dict:
     manifest = json.loads((directory / "theme.json").read_bytes())
     key = f"hot.{DESTINATION.split('/')[0]}.{manifest['id']}"
@@ -41,8 +51,9 @@ def package(directory: Path, output: Path, revision: str | None) -> dict:
     return {
         **{field: manifest[field] for field in (
             "id", "name", "shortTag", "subtitle", "description", "author", "license", "version",
-            "appearance", "brands", "screens", "tags", "entryFile", "entry", "capabilities",
+            "appearance", "brands", "screens", "tags", "entryFile", "entry",
         )},
+        "capabilities": registry_capabilities(manifest.get("capabilities", {})),
         "installId": key,
         "authorUrl": manifest.get("authorUrl"),
         "minAppVersion": manifest.get("minAppVersion"),
