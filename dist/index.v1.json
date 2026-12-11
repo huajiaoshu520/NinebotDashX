@@ -11,7 +11,7 @@
       "description": "白色巨盘 · 朱红高区",
       "author": "Fancy (zyfzsi)",
       "license": "GPL-3.0-only",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "appearance": "dark",
       "brands": [
         "ninebot"
@@ -44,9 +44,9 @@
       "subpath": "theme-store/flux/apex",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "commitSha": "abe8a2c6823a6d8f3334a45d72c04641b708cee4",
       "previewPath": null,
-      "packageSizeBytes": 97632,
+      "packageSizeBytes": 96794,
       "files": [
         {
           "path": "LICENSE",
@@ -60,13 +60,13 @@
         },
         {
           "path": "theme.json",
-          "sha256": "46a819a1aca5ffadf3ddbf8e0b55e08ad7247368531737ab4cad4262ddcb19c1",
-          "size": 831
+          "sha256": "990a626c5e6ef4ac6b2a2b6a456c75677c3164c6f8579f7b04d457a23649fbb1",
+          "size": 865
         },
         {
           "path": "theme.swift",
-          "sha256": "8aa7c31d78efc0212bd01b9c37ea35ce465352a541482ceeec38029fba0286ab",
-          "size": 53081
+          "sha256": "a671b80f793861a80a43bd5dea3ab86f5269973c24341b0640790f257833729e",
+          "size": 52209
         }
       ]
     },
@@ -78,7 +78,7 @@
       "description": "DashX Flux 版 · 插入栓座舱",
       "author": "SilenceXSJ",
       "license": "GPL-3.0-only",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "appearance": "dark",
       "brands": [
         "all"
@@ -90,7 +90,7 @@
         "navigation"
       ],
       "entryFile": "Theme.swift",
-      "entry": "drawDashXTheme",
+      "entry": "drawAsukaTheme",
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -110,9 +110,9 @@
       "subpath": "theme-store/flux/asuka",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "commitSha": "abe8a2c6823a6d8f3334a45d72c04641b708cee4",
       "previewPath": null,
-      "packageSizeBytes": 1734225,
+      "packageSizeBytes": 542656,
       "files": [
         {
           "path": "LICENSE",
@@ -126,193 +126,13 @@
         },
         {
           "path": "Theme.swift",
-          "sha256": "79adf74d8f96891cf991ef55e081af3cac90b9c5f1cb974b2a4099d77bfe1a30",
-          "size": 176137
-        },
-        {
-          "path": "assets/sprite00_00.png",
-          "sha256": "26ce37fa409fe06fb36155fa28b24a6c967a9b5de7e567f81504aac915addbab",
-          "size": 41771
-        },
-        {
-          "path": "assets/sprite00_01.png",
-          "sha256": "318026725d7ee362f4cb6c11fd9226b17ecd2bc7d37d4994418643e17faf32ca",
-          "size": 42395
-        },
-        {
-          "path": "assets/sprite00_02.png",
-          "sha256": "682ac971eb23a494701d361de83921f05dcfc83d4bf01ab50dfa2a4a94ccd5e6",
-          "size": 41786
-        },
-        {
-          "path": "assets/sprite00_03.png",
-          "sha256": "ed20147148b206273401dbc92bc955336c27ec74dc4e2a9cfb7c1f3295a5619b",
-          "size": 41686
-        },
-        {
-          "path": "assets/sprite00_04.png",
-          "sha256": "2a30aace26848d32d29cc1bc8159ec849744f8daf2ad5e66633e82d23e181fd6",
-          "size": 41594
-        },
-        {
-          "path": "assets/sprite00_05.png",
-          "sha256": "d98b225ada61b816d4588877c8bda4c3b8f58976271a3c4089778b81d489f13c",
-          "size": 42200
-        },
-        {
-          "path": "assets/sprite00_06.png",
-          "sha256": "c522b8acb26a1a4cd5d7cb3aaa489a39ac37fe4181340860c14d3f8fe58444f8",
-          "size": 41761
-        },
-        {
-          "path": "assets/sprite00_07.png",
-          "sha256": "a83f4b50a106698d3f02539ab66699d472816507db23c74670061c10cbf9f080",
-          "size": 40864
-        },
-        {
-          "path": "assets/sprite00_08.png",
-          "sha256": "d21ec0bdd0dea5b8275540399007550b503437ceefc0764b3ff4ba6ad2be9f38",
-          "size": 41445
-        },
-        {
-          "path": "assets/sprite00_09.png",
-          "sha256": "83f2a5c5dee8d35d094d6be40a7b9a138cad21b53f54dc534318abcba8a40b11",
-          "size": 41498
-        },
-        {
-          "path": "assets/sprite00_10.png",
-          "sha256": "1a6e974acad424fff81234f06b67eab8ac939918517749d06dbbc1bc886a7069",
-          "size": 42503
-        },
-        {
-          "path": "assets/sprite00_11.png",
-          "sha256": "a2f29094aab33e07f5d19a2538d5f7565cd49b0d8b5b4aed46ca8b660c2673b1",
-          "size": 42693
-        },
-        {
-          "path": "assets/sprite00_12.png",
-          "sha256": "bd53e086c54adefd25a31b067d2b8c411e22b3a1b5aa453b1bfe5e4b40b4fb64",
-          "size": 42400
-        },
-        {
-          "path": "assets/sprite00_13.png",
-          "sha256": "9c96a4daf9da25482e10863f3a49aa6d70b2c78b11405d2cc3f0279429207363",
-          "size": 42294
-        },
-        {
-          "path": "assets/sprite00_14.png",
-          "sha256": "c163736ee0f06e0d6e156cb29676403bed817edc465ddca40dde431aed6980bb",
-          "size": 42578
-        },
-        {
-          "path": "assets/sprite00_15.png",
-          "sha256": "3b8f8ca449b0b2962c90b95d637f9ad775837324f6dc4d88809a92f43ba1641a",
-          "size": 42460
-        },
-        {
-          "path": "assets/sprite00_16.png",
-          "sha256": "9f7b18d4ed6de1d18150b27afcb82d8a7c97344ae3eae3d13b2ecc1417a2f43c",
-          "size": 42477
-        },
-        {
-          "path": "assets/sprite00_17.png",
-          "sha256": "29675c48b40a22b4c8122d39eb10f9257ee31f65ba54a70adfa79a62651577e3",
-          "size": 42434
-        },
-        {
-          "path": "assets/sprite00_18.png",
-          "sha256": "39623dbe12c7f8dd83f1609976e1e91a725ae61decc904419cbfb51ca6d4d239",
-          "size": 42179
-        },
-        {
-          "path": "assets/sprite00_19.png",
-          "sha256": "c02dacf19d80d36eac706e63bd753ee64a4174dac124625545d4d411310e2796",
-          "size": 42114
-        },
-        {
-          "path": "assets/sprite00_20.png",
-          "sha256": "dd0f9625291d86d4a4487e7874a9b1c2f514835425413df43969c9721c3fddf5",
-          "size": 42305
-        },
-        {
-          "path": "assets/sprite00_21.png",
-          "sha256": "13ef15d1f24bdee78e630c23985f91f7f06593840c90727075f970f7126cd3ad",
-          "size": 42206
-        },
-        {
-          "path": "assets/sprite00_22.png",
-          "sha256": "82989e94a71e7097c5c71ac1576b409d36e4f8229e5825019694cf2b830f0827",
-          "size": 42418
-        },
-        {
-          "path": "assets/sprite00_23.png",
-          "sha256": "af737736e7926cfc3e2df4de5e4c668d0decb8a2ef3f68ad922d697aed2f0a45",
-          "size": 42417
-        },
-        {
-          "path": "assets/sprite00_24.png",
-          "sha256": "bd65931b5a22bb99e25f86ded8796a61e31cebb7139dde26dd35378c8f96c5d7",
-          "size": 42120
-        },
-        {
-          "path": "assets/sprite00_25.png",
-          "sha256": "cc70ac1d6e628a7fb32109ae4c028ff061b355fe61b4ee338c1f5fd8ce97e09f",
-          "size": 41872
-        },
-        {
-          "path": "assets/sprite00_26.png",
-          "sha256": "a17b218ea7e17fc65fffbddd4f19f67bc2b2f3185ad61a2bfb8b0802e429c877",
-          "size": 41695
-        },
-        {
-          "path": "assets/sprite00_27.png",
-          "sha256": "517a48ac55bfe70e1f3463926f7a48ffe16706afa88413b4be39a628e467c8a7",
-          "size": 41997
-        },
-        {
-          "path": "assets/sprite00_28.png",
-          "sha256": "71235fc205f87ef5b3fc69b13582f10e8a52f00549213e5d6dbff45fbc346b14",
-          "size": 42109
-        },
-        {
-          "path": "assets/sprite00_29.png",
-          "sha256": "6c051491307ccefd5a35cee1528eefb932276910503f8531f4ca53172362edb9",
-          "size": 41494
-        },
-        {
-          "path": "assets/sprite00_30.png",
-          "sha256": "18986ae8b694e30201c73442e2fdcf0d016fa8ffbd8970a94108d37662b84410",
-          "size": 41285
-        },
-        {
-          "path": "assets/sprite00_31.png",
-          "sha256": "58939bcfba87fad1aa263bd21d09767b41d79e198d018f8768f866cd7ac3bb8a",
-          "size": 41265
-        },
-        {
-          "path": "assets/sprite00_32.png",
-          "sha256": "5a409bcb64ef2f03e6831e5eebd5966932e09e01247eb7c0daf0caf9c9280799",
-          "size": 42048
-        },
-        {
-          "path": "assets/sprite00_33.png",
-          "sha256": "b9ed26281b1172a36c79b038289deef31d54f489740c936e140ca17d23976bdf",
-          "size": 41939
-        },
-        {
-          "path": "assets/sprite00_34.png",
-          "sha256": "b1e9f2de8d61a52da5b7fd929db9b048fb11d6ee4a981cc3cd778fe37534a92d",
-          "size": 42092
-        },
-        {
-          "path": "assets/sprite00_35.png",
-          "sha256": "6429ffa7719b1ae7f3f454cc4f6931ea14a1d84096bddea38bb58cc48b545537",
-          "size": 41969
+          "sha256": "c62d72d22c383be782e43e465a022cd4ddcfef4adb779c10b04a945ef6c0ec8a",
+          "size": 498013
         },
         {
           "path": "theme.json",
-          "sha256": "45f7392140e0e673e61a5fa5a8f0e1d4edafaa078d760190f9f2d0779c4d60d0",
-          "size": 2005
+          "sha256": "d1f42fa6ed9d907ac9012b8e778190baccad89ca49ce193ba12b5d485fbbf723",
+          "size": 923
         }
       ]
     },
@@ -324,7 +144,7 @@
       "description": "极简天际光幕",
       "author": "@Fancy",
       "license": "GPL-3.0-only",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "appearance": "dark",
       "brands": [
         "ninebot"
@@ -357,9 +177,9 @@
       "subpath": "theme-store/flux/aurorachord",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "commitSha": "abe8a2c6823a6d8f3334a45d72c04641b708cee4",
       "previewPath": null,
-      "packageSizeBytes": 88353,
+      "packageSizeBytes": 88606,
       "files": [
         {
           "path": "LICENSE",
@@ -373,13 +193,13 @@
         },
         {
           "path": "theme.json",
-          "sha256": "f91beed756c93210f93dfa26cfd733e05ec7b46f86a93dc6332802ac228ebbe8",
+          "sha256": "65e5b1aead81b3ddee443af36d8f401c8567ec608f1b871aa8f4dc331bcd7f34",
           "size": 853
         },
         {
           "path": "theme.swift",
-          "sha256": "9c541ae22992ce8cd190d95442d2948e16d8234796e41e159f47b96fe63c9955",
-          "size": 43780
+          "sha256": "35b2650be9a1348b7463282d300a5e47e58ea0bf02b86202ecda39a5a1646abc",
+          "size": 44033
         }
       ]
     },
@@ -391,7 +211,7 @@
       "description": "DashX Flux 版 · 深海鲸鱼娘",
       "author": "@JZSTAR01",
       "license": "GPL-3.0-only",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "appearance": "dark",
       "brands": [
         "all"
@@ -403,7 +223,7 @@
         "navigation"
       ],
       "entryFile": "Theme.swift",
-      "entry": "drawDashXTheme",
+      "entry": "drawBigFishTheme",
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -423,9 +243,9 @@
       "subpath": "theme-store/flux/bigfish",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "commitSha": "abe8a2c6823a6d8f3334a45d72c04641b708cee4",
       "previewPath": null,
-      "packageSizeBytes": 3221405,
+      "packageSizeBytes": 1402402,
       "files": [
         {
           "path": "LICENSE",
@@ -439,198 +259,178 @@
         },
         {
           "path": "Theme.swift",
-          "sha256": "3c609ae5db1353db5884c110c106a03e19fdb1d0f7a1783cbe605cb0b057c58e",
-          "size": 466624
+          "sha256": "e133c2d18b84daf84927eb64e22af80e69e80aef491b06741ebb861267c75846",
+          "size": 74497
         },
         {
-          "path": "assets/sprite00_00.png",
-          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
-          "size": 61668
+          "path": "assets/bf2_ahoge.png",
+          "sha256": "e23a2413570c1f69a9edd36f5c311b3b247e8664f7b8b2e5b41cbb566e3ca5b0",
+          "size": 5045
         },
         {
-          "path": "assets/sprite00_01.png",
-          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
-          "size": 61668
+          "path": "assets/bf2_body.png",
+          "sha256": "b1c15e18e55c1a69986c5dd8a0033d0c444d85aaec1f2655e02ea9d4de837cc0",
+          "size": 192294
         },
         {
-          "path": "assets/sprite00_02.png",
-          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
-          "size": 61668
+          "path": "assets/bf2_fin_l.png",
+          "sha256": "6563836fa146c5475cc0cc6ac6439133e4a34513acf924927610623cf8667c1e",
+          "size": 2942
         },
         {
-          "path": "assets/sprite00_03.png",
-          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
-          "size": 61668
+          "path": "assets/bf2_fin_r.png",
+          "sha256": "ac839b8711e9c7fadf296af76af8c4b1a77918f4f360feeec0e26512b4682a35",
+          "size": 4257
         },
         {
-          "path": "assets/sprite00_04.png",
-          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
-          "size": 61668
+          "path": "assets/bf2_hair_back.png",
+          "sha256": "2fc5b6801de2760803871d3cc522522498dfea59355d64fed5de89ecdc880a02",
+          "size": 122672
         },
         {
-          "path": "assets/sprite00_05.png",
-          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
-          "size": 61668
+          "path": "assets/bf2_head_closed.png",
+          "sha256": "a02a44f5799ecd793ad6872aee201d91f4e4953080e53c5e36dcdbfbdf903ed4",
+          "size": 22095
         },
         {
-          "path": "assets/sprite00_06.png",
-          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
-          "size": 61668
+          "path": "assets/bf2_head_half.png",
+          "sha256": "be933dcea43a9b4f8ad17e97654233915cbe277bab2ba8f655d06ecf36a55a83",
+          "size": 22065
         },
         {
-          "path": "assets/sprite00_07.png",
-          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
-          "size": 61668
+          "path": "assets/bf2_head_happy.png",
+          "sha256": "3ea420f6d3c0c817b4cba04c5e1582314f1b8a5a239e8073cfcb169bda2f8dfd",
+          "size": 22116
         },
         {
-          "path": "assets/sprite00_08.png",
-          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
-          "size": 61668
+          "path": "assets/bf2_head_open.png",
+          "sha256": "d2c9bdf87f6e2678ded7c124cc93ef05946590487fd79af6384c03aa3c21f667",
+          "size": 22149
         },
         {
-          "path": "assets/sprite00_09.png",
-          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
-          "size": 61668
+          "path": "assets/bf2_tail.png",
+          "sha256": "cb86b86e682864e5a498ddcc1b1ef29bf7823d4cf4c984a8a4a1d8a230672742",
+          "size": 15713
         },
         {
-          "path": "assets/sprite00_10.png",
-          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
-          "size": 61668
+          "path": "assets/bf3_ahoge.png",
+          "sha256": "3fe58fa79674128580cebcf00bf833467420cd7f34e240e8c54257fd3c196cd6",
+          "size": 2319
         },
         {
-          "path": "assets/sprite00_11.png",
-          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
-          "size": 61668
+          "path": "assets/bf3_body.png",
+          "sha256": "7455d4c442af706129f401c5e56456d0fde618229045d1a4ca893bd2ddd9fc9c",
+          "size": 240126
         },
         {
-          "path": "assets/sprite01_00.png",
-          "sha256": "80ed3324ef981cebf542d0da22cbe95b79d6056c857365150ab212383471a7db",
-          "size": 79962
+          "path": "assets/bf3_fin_l.png",
+          "sha256": "9d41e5a80c2ecc38139eac93144b8b54d6b2f74aac6999e9a501e6873cf6c8ea",
+          "size": 2972
         },
         {
-          "path": "assets/sprite01_01.png",
-          "sha256": "e5ae1270ae79645dcd9eac652e5ba703b4b19d1cded44e27db67e8a9fb8e8325",
-          "size": 79942
+          "path": "assets/bf3_fin_r.png",
+          "sha256": "bbc529a8d43c8651de0450adbf71b08c2fe65d92cd1f58ddd5ac453e41f90e2e",
+          "size": 2998
         },
         {
-          "path": "assets/sprite01_02.png",
-          "sha256": "785c327acf4611a9a62798f23c5f5597ac37c7027a599f9f31f68c542ba8cdcf",
-          "size": 80074
+          "path": "assets/bf3_hair_back.png",
+          "sha256": "ee6fb0a1691b4ac3fa60ff38d26b6acf21fe6d95b916dd244d732b84079cdc5c",
+          "size": 80909
         },
         {
-          "path": "assets/sprite01_03.png",
-          "sha256": "292bd1b4236ab77661b9c0de54e384690f4133efb3f725e59ed858682bef3e64",
-          "size": 80027
+          "path": "assets/bf3_head_closed.png",
+          "sha256": "082a82a4a41bf5d1336239a5717e8f23cc7547603edd07a99651ce956d51cb48",
+          "size": 13954
         },
         {
-          "path": "assets/sprite01_04.png",
-          "sha256": "61fe4ea00e876528ef248dd39fd293a8ff8a132728cd54b3adf1c68f8d98bde7",
-          "size": 80059
+          "path": "assets/bf3_head_half.png",
+          "sha256": "8edc0010587cf29337eab5903437eb1c7dd71ce3042d0fe9bb78ba06fad0ae0f",
+          "size": 13950
         },
         {
-          "path": "assets/sprite01_05.png",
-          "sha256": "b401454b71046d3b376ac2acf93c56219d2f0172aad6ba65a59c2413a3903081",
-          "size": 79961
+          "path": "assets/bf3_head_open.png",
+          "sha256": "ab4dd38662f58168ac05cc8a35f15a17c838fa4c616d41138d40f027ae802c05",
+          "size": 14071
         },
         {
-          "path": "assets/sprite01_06.png",
-          "sha256": "12b0e19af34e363879883f41ef2486c3324cbdc4d2aa9ce76936dcaf2af54de3",
-          "size": 79969
+          "path": "assets/bf3_head_serene.png",
+          "sha256": "9561caf7aa59c16d44f3f4cf3bce7c140d9f486ab593ec3293d713716048067c",
+          "size": 13966
         },
         {
-          "path": "assets/sprite01_07.png",
-          "sha256": "679b9e112a4cbde9fcf13148204613146223f91141bf514d7462f0417f4f4b4b",
-          "size": 80074
+          "path": "assets/bf3_scepter.png",
+          "sha256": "6a9434de3c2aa1133c6bf4b4e95c3f67680f05a9bc649e679a17a1997d2a6f65",
+          "size": 35896
         },
         {
-          "path": "assets/sprite01_08.png",
-          "sha256": "c4dcef6f5e5e6a85cff46fd3b04eab0689a6ffa87b09ffad91245b104631994d",
-          "size": 80071
+          "path": "assets/bf3_tail.png",
+          "sha256": "d8a5c9dba886455a570012e8fcfc56d6e5a43c9706f9db3c89ec304ff0db407e",
+          "size": 16704
         },
         {
-          "path": "assets/sprite01_09.png",
-          "sha256": "320997448601a4b73a758b3e85706a00338f735a2612327974456a7de5208ad3",
-          "size": 80063
+          "path": "assets/bigfish_ahoge.png",
+          "sha256": "9065bf8b46486fb6eb0c2133fa3a75bfe93b9c330d27bdbe863ca23caed68d5e",
+          "size": 4507
         },
         {
-          "path": "assets/sprite01_10.png",
-          "sha256": "ff676c8c02e86405235535a6de8b096f90d248ef90f711096ccf1349c95fdb1b",
-          "size": 80056
+          "path": "assets/bigfish_arm_wave.png",
+          "sha256": "f8acdd162fbfb25ea5448b492950ed1e6577db297a884700ecd38e7053f76f20",
+          "size": 11498
         },
         {
-          "path": "assets/sprite01_11.png",
-          "sha256": "fc4504ad3e1526545cfece054a1ab55d0c39de6eeb47e03d0370933dae65766b",
-          "size": 80086
+          "path": "assets/bigfish_body.png",
+          "sha256": "b3539eea896ae6fc73261a85e761b9ac48897833f3530138a5f40ffaa5d41dd8",
+          "size": 120423
         },
         {
-          "path": "assets/sprite02_00.png",
-          "sha256": "ba980992386ef8646d06ee8344ae4fc791bdf71529f64e1d567f2ea730d36d0e",
-          "size": 83786
+          "path": "assets/bigfish_fin_l.png",
+          "sha256": "7591f1909a139bd30fa154553e70529b616b24809daaa29479ce7dd877dcd1d9",
+          "size": 4458
         },
         {
-          "path": "assets/sprite02_01.png",
-          "sha256": "c3061f304976ea45f5c70f567b735125e0f05b3bb49bdfeabd7e7971920dfaa9",
-          "size": 83790
+          "path": "assets/bigfish_fin_r.png",
+          "sha256": "094b3aed32b204502767b725dce6805ce694773c814ceb1a016c362a200ca08e",
+          "size": 5149
         },
         {
-          "path": "assets/sprite02_02.png",
-          "sha256": "4271cda286ffc0b1e847a9aa6e080877381a98c0bc71aa4ceb4e8dc5359c078c",
-          "size": 83781
+          "path": "assets/bigfish_hair_back.png",
+          "sha256": "1b3fb5b001cf2d6755cfa59a3373edcf639b2e528114980191dde637d65ed985",
+          "size": 98605
         },
         {
-          "path": "assets/sprite02_03.png",
-          "sha256": "99243b19a208dfc72e877597d4cc7049a3a027252c29589bfff488368bc0daeb",
-          "size": 83786
+          "path": "assets/bigfish_head_closed.png",
+          "sha256": "907f2f11a6820d6415ba3ecefcb6f57c0b5bc8470cb4fd03d8758fc87b9c523f",
+          "size": 36947
         },
         {
-          "path": "assets/sprite02_04.png",
-          "sha256": "7b2c5c61fbd93f3a20b18de0865e7e9756da7f76677a84539e088f810857c47f",
-          "size": 83792
+          "path": "assets/bigfish_head_half.png",
+          "sha256": "5885541dadfe60cc842a2c6ea7a7285ad763492838ed2635f0445e3ab6a9cfbe",
+          "size": 36993
         },
         {
-          "path": "assets/sprite02_05.png",
-          "sha256": "b1aaa13f25b23818640571e1e4ad2dbb81956e1a29882558434f71a3a0224c2b",
-          "size": 83795
+          "path": "assets/bigfish_head_happy.png",
+          "sha256": "97f7f3e0b6cc1feb697d32980acb3c29be43861d48c2f3f3520efbd5df89c053",
+          "size": 36931
         },
         {
-          "path": "assets/sprite02_06.png",
-          "sha256": "1dbbc0eecf79926df79eaba62da797b42ec113d30ec9129b9d6e4b67fa05eb24",
-          "size": 83814
+          "path": "assets/bigfish_head_open.png",
+          "sha256": "fc4684a37a2268cb64ffbd959dcf5a887b8e030b16ab3138701e070ba34cc243",
+          "size": 37363
         },
         {
-          "path": "assets/sprite02_07.png",
-          "sha256": "4a8f81d39f3f9cb52bc8172e6787bd22727abed4ff4654a2663acd6d4177b2ab",
-          "size": 83813
+          "path": "assets/bigfish_tail.png",
+          "sha256": "66e39a41c000a238337847c2b54f26d30ee60d88e30c152245465dc648cb6232",
+          "size": 17076
         },
         {
-          "path": "assets/sprite02_08.png",
-          "sha256": "bc6ad5030c0d286eff35dad7880ede00e0b118e2d4f246e38ddc8988d82636be",
-          "size": 83826
-        },
-        {
-          "path": "assets/sprite02_09.png",
-          "sha256": "cd5cae538b13d7aa98f526308a6e0279ff93a8e6a75f126fe3db0a7aa9d3486f",
-          "size": 83815
-        },
-        {
-          "path": "assets/sprite02_10.png",
-          "sha256": "2feecd1fe5f48056ca7d05838fc29413a5c1824ff46bcd81a0dcb6ca60dc72aa",
-          "size": 83828
-        },
-        {
-          "path": "assets/sprite02_11.png",
-          "sha256": "cfb66e3669e76ee2a9844a94a2fa015707898f8dc246eebfcc4ba93cf9096b1b",
-          "size": 83786
-        },
-        {
-          "path": "assets/sprite03_00.png",
+          "path": "assets/logo_deepseek.png",
           "sha256": "78889f8d292b90ceee58c05e648018d953511174ddc9a2463b485ed480e01337",
           "size": 3060
         },
         {
           "path": "theme.json",
-          "sha256": "fcc79e762d21b9f25d1e37afdc58ee397ad2005baa642a88ca866cc9bf6ef819",
-          "size": 2029
+          "sha256": "354478037c76e7d24f8fa5dc1d1656274dde7df69d5177ab8d6cca2439a65726",
+          "size": 1962
         }
       ]
     },
@@ -642,7 +442,7 @@
       "description": "流光速域",
       "author": "@SilenceXSJ",
       "license": "GPL-3.0-only",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "appearance": "dark",
       "brands": [
         "ninebot"
@@ -675,9 +475,9 @@
       "subpath": "theme-store/flux/chromaflux",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "commitSha": "abe8a2c6823a6d8f3334a45d72c04641b708cee4",
       "previewPath": null,
-      "packageSizeBytes": 99176,
+      "packageSizeBytes": 96360,
       "files": [
         {
           "path": "LICENSE",
@@ -691,13 +491,13 @@
         },
         {
           "path": "theme.json",
-          "sha256": "af2821a6d03e7318f88acb4cdf0443aa1bb2aa73d11c7e07a800b502587358d4",
+          "sha256": "a3e051aa655a5807fc716406452b53a703c0bcd110af6a1413dee0fccc0517f2",
           "size": 851
         },
         {
           "path": "theme.swift",
-          "sha256": "fb9019436712bddc8415a576904df901fffa278406edab0976f5263255ef7b34",
-          "size": 54605
+          "sha256": "8284ee6c7f1fed82c4fc394a01e5e33f7218554a5043e0e44017380586357a2a",
+          "size": 51789
         }
       ]
     },
@@ -709,7 +509,7 @@
       "description": "DashX Flux 版 · 暖橘贵族风",
       "author": "@JZSTAR01",
       "license": "GPL-3.0-only",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "appearance": "dark",
       "brands": [
         "all"
@@ -721,7 +521,7 @@
         "navigation"
       ],
       "entryFile": "Theme.swift",
-      "entry": "drawDashXTheme",
+      "entry": "drawClaudeNobleTheme",
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -741,9 +541,9 @@
       "subpath": "theme-store/flux/claudenoble",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "commitSha": "abe8a2c6823a6d8f3334a45d72c04641b708cee4",
       "previewPath": null,
-      "packageSizeBytes": 3346175,
+      "packageSizeBytes": 1503609,
       "files": [
         {
           "path": "LICENSE",
@@ -757,198 +557,133 @@
         },
         {
           "path": "Theme.swift",
-          "sha256": "3517cf5bc952b8bb54f00f618c69261cd0306a1bcaddefab547c1cc42224e104",
-          "size": 161023
+          "sha256": "c2b9a7937763a7e04ee7ffa77df660964cb90dd4cdf0292371b7144f782d04b9",
+          "size": 70220
         },
         {
-          "path": "assets/sprite00_00.png",
-          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
-          "size": 96897
+          "path": "assets/claude_body.png",
+          "sha256": "c9ed3319c369366d50bb4758580043116c8fe21447c61538bf91fbc01a65ae60",
+          "size": 266495
         },
         {
-          "path": "assets/sprite00_01.png",
-          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
-          "size": 96897
+          "path": "assets/claude_hair_back.png",
+          "sha256": "5dabdb0af6bc2116b1c176b7dce6f704bb45b0c73371f8567864f0477da1f8de",
+          "size": 69842
         },
         {
-          "path": "assets/sprite00_02.png",
-          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
-          "size": 96897
+          "path": "assets/claude_head_closed.png",
+          "sha256": "077e2615d4143496fb87c1340eebe0bc99baa341d19450428e9ce9d1a1690608",
+          "size": 34846
         },
         {
-          "path": "assets/sprite00_03.png",
-          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
-          "size": 96897
+          "path": "assets/claude_head_half.png",
+          "sha256": "ebec09435baa466b6ac6c6efe594ec53440d4207a52c652e77955cb5aafb8893",
+          "size": 34899
         },
         {
-          "path": "assets/sprite00_04.png",
-          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
-          "size": 96897
+          "path": "assets/claude_head_open.png",
+          "sha256": "e18aab3e736e2321535da4e29219119c5323b783b820ff66fbecfcd2e4fbd674",
+          "size": 34935
         },
         {
-          "path": "assets/sprite00_05.png",
-          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
-          "size": 96897
+          "path": "assets/claude_head_tsun.png",
+          "sha256": "b06a2a2daf4eb1e3f692bd3cede282687ac9296dae013cf21c6de95881555c46",
+          "size": 34907
         },
         {
-          "path": "assets/sprite00_06.png",
-          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
-          "size": 96897
+          "path": "assets/claude_tassels.png",
+          "sha256": "77447d54485b23d523eeab36817a9257375660e510bda8c8b0284f482e23f278",
+          "size": 12549
         },
         {
-          "path": "assets/sprite00_07.png",
-          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
-          "size": 96897
+          "path": "assets/cn2_body.png",
+          "sha256": "024cef5ce886a758293c834b39b46eab3a91ab72c5924ecbfa29ca8cfedcc70d",
+          "size": 212111
         },
         {
-          "path": "assets/sprite00_08.png",
-          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
-          "size": 96897
+          "path": "assets/cn2_hair_back.png",
+          "sha256": "965e2ca85b3925779786c954ae263d6fabee4dba773563398aa9281b467ecae5",
+          "size": 155921
         },
         {
-          "path": "assets/sprite00_09.png",
-          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
-          "size": 96897
+          "path": "assets/cn2_head_closed.png",
+          "sha256": "da9e71108b8895017fac4194778a2be908c72bdbc2efa0894db6def77a4bd309",
+          "size": 24645
         },
         {
-          "path": "assets/sprite00_10.png",
-          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
-          "size": 96897
+          "path": "assets/cn2_head_half.png",
+          "sha256": "13d823263db13557ff88e64bd190e0c919236149780d57d54c1076c6e7d8aca0",
+          "size": 24625
         },
         {
-          "path": "assets/sprite00_11.png",
-          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
-          "size": 96897
+          "path": "assets/cn2_head_open.png",
+          "sha256": "15eda37d9070f812cab15f0d78f0c6ef6464e3e32af15f2c3eeee7c58717c269",
+          "size": 24655
         },
         {
-          "path": "assets/sprite01_00.png",
-          "sha256": "76f76b03c92bd740a71409ea79b5adfb709ddcefd215dd8de24a06654e6bf057",
-          "size": 86131
+          "path": "assets/cn2_head_tsun.png",
+          "sha256": "4cae15371fc508274c2196f3b4cba4b4ddbd1b90f625447ecab586e6ae773624",
+          "size": 24657
         },
         {
-          "path": "assets/sprite01_01.png",
-          "sha256": "88df2782dcbb0f04aed0a65c16dacc2edf3e1ec38472b5ce79fffd472ca4bc25",
-          "size": 86166
+          "path": "assets/cn2_tassels.png",
+          "sha256": "2a4cb346bb89cfaa4c7a58a2b1adc7b5c55df28d781c9037da559b13b19027d5",
+          "size": 5239
         },
         {
-          "path": "assets/sprite01_02.png",
-          "sha256": "4fcd0fe1e6f628d37d358857ecbc25051eb0738f8a3dcb76cd1cac9f285d0999",
-          "size": 86185
+          "path": "assets/cn2_tome.png",
+          "sha256": "8c06f2c500bbd71e4ad733ad164d4bf4697325c80988beaa122429c11b10e503",
+          "size": 21020
         },
         {
-          "path": "assets/sprite01_03.png",
-          "sha256": "21bb02f01f3b3514b7854ae183c0955eb056683207f663541ddf0d2bdb321de0",
-          "size": 86176
+          "path": "assets/cn3_body.png",
+          "sha256": "445cdf9d0701fe93f99f6d3c2e49462ded0a89af76e20123a1707a49b1db55d8",
+          "size": 205625
         },
         {
-          "path": "assets/sprite01_04.png",
-          "sha256": "a973a4c2c03b96dad2cfb4061f81968362772d8bc97ac9e10e0f00e05e7058c3",
-          "size": 86167
+          "path": "assets/cn3_hair_back.png",
+          "sha256": "5f820c2c86d835d2585ba0b0d367777739f910d1710a4e94a4d5fca48de59066",
+          "size": 96303
         },
         {
-          "path": "assets/sprite01_05.png",
-          "sha256": "ecbc2751ad6fd72520d58f9f5b0768d64a931de993293f69fc776c259090c279",
-          "size": 86161
+          "path": "assets/cn3_head_closed.png",
+          "sha256": "84798bb05f870a14f4c47c7fab155750fef41a65a0ac138ad16caaab7f92a1b0",
+          "size": 15638
         },
         {
-          "path": "assets/sprite01_06.png",
-          "sha256": "522dd025c7e733fe70002a4626837d3e05bfb9c1d00c22b128b546fa3e115b01",
-          "size": 86144
+          "path": "assets/cn3_head_half.png",
+          "sha256": "1501cdaa4e61e9f35dd0b198196edf69e835f0d88154d93a9eb98e6d524b951f",
+          "size": 15628
         },
         {
-          "path": "assets/sprite01_07.png",
-          "sha256": "ee38535a4f9bc8294f678210e7e49083f6d8506e4170babffa6036a0198d6a14",
-          "size": 86154
+          "path": "assets/cn3_head_open.png",
+          "sha256": "882a8b5f4b458229e49ea2d3d6258b51c3cd7c15662d4302aa581440275d47ed",
+          "size": 15666
         },
         {
-          "path": "assets/sprite01_08.png",
-          "sha256": "6cfdce873a7545cadd027379bf41f4f45e15bb89801aabdd753cdbba7b46d6ca",
-          "size": 86155
+          "path": "assets/cn3_head_serene.png",
+          "sha256": "510c4404ff4ea45450226be7bf5899a3dd0e8507f52ae98dbb00c0c18480784a",
+          "size": 15674
         },
         {
-          "path": "assets/sprite01_09.png",
-          "sha256": "7481b1ea9326185bd8e9e3e527cdc468124d64114de68950eaaa834c9a9b1da7",
-          "size": 86165
+          "path": "assets/cn3_scepter.png",
+          "sha256": "00220abee049700680f1032e24da083e7f347ae8e9863f72368d161bc318a2a8",
+          "size": 33735
         },
         {
-          "path": "assets/sprite01_10.png",
-          "sha256": "8abf570fb362a3ce18fbfc48d75ea9833d941d74361b056b07ba4f9421561705",
-          "size": 86160
+          "path": "assets/cn3_tassels.png",
+          "sha256": "75bcb35abaae3b24c9a48397d6d660450a7b16265c8d377f8dff50c143161235",
+          "size": 3986
         },
         {
-          "path": "assets/sprite01_11.png",
-          "sha256": "f158934c5f58c39884cdb564e0440a4818ff5298e34408da27499878f870c2e5",
-          "size": 86147
-        },
-        {
-          "path": "assets/sprite02_00.png",
-          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
-          "size": 78196
-        },
-        {
-          "path": "assets/sprite02_01.png",
-          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
-          "size": 78196
-        },
-        {
-          "path": "assets/sprite02_02.png",
-          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
-          "size": 78196
-        },
-        {
-          "path": "assets/sprite02_03.png",
-          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
-          "size": 78196
-        },
-        {
-          "path": "assets/sprite02_04.png",
-          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
-          "size": 78196
-        },
-        {
-          "path": "assets/sprite02_05.png",
-          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
-          "size": 78196
-        },
-        {
-          "path": "assets/sprite02_06.png",
-          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
-          "size": 78196
-        },
-        {
-          "path": "assets/sprite02_07.png",
-          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
-          "size": 78196
-        },
-        {
-          "path": "assets/sprite02_08.png",
-          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
-          "size": 78196
-        },
-        {
-          "path": "assets/sprite02_09.png",
-          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
-          "size": 78196
-        },
-        {
-          "path": "assets/sprite02_10.png",
-          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
-          "size": 78196
-        },
-        {
-          "path": "assets/sprite02_11.png",
-          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
-          "size": 78196
-        },
-        {
-          "path": "assets/sprite03_00.png",
+          "path": "assets/logo_claude.png",
           "sha256": "85e749508a350f7f1f0c2d9cdde8c58b8e8dbfde63fd073a5783b4bd7cb82192",
           "size": 4368
         },
         {
           "path": "theme.json",
-          "sha256": "2e095668a38d561daa31767e61e03721b28ff818ca1c9cd7098e6c84d4423ec4",
-          "size": 2037
+          "sha256": "6d2155def2e37d48dffe1169765e68ba7ee2d0ce49061927adc59f71a8d7a50d",
+          "size": 1700
         }
       ]
     },
@@ -960,7 +695,7 @@
       "description": "紫晶棋盘 · 双侧计分",
       "author": "cixiangtao",
       "license": "GPL-3.0-only",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "appearance": "dark",
       "brands": [
         "ninebot"
@@ -993,9 +728,9 @@
       "subpath": "theme-store/flux/coinop",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "commitSha": "abe8a2c6823a6d8f3334a45d72c04641b708cee4",
       "previewPath": null,
-      "packageSizeBytes": 73264,
+      "packageSizeBytes": 73507,
       "files": [
         {
           "path": "LICENSE",
@@ -1009,13 +744,13 @@
         },
         {
           "path": "theme.json",
-          "sha256": "f1acc61951aee8f0e6965977c7b26c1fdef82739296ea6335f3bf42b88222030",
-          "size": 839
+          "sha256": "d10011bfb223cced1257a9ad6238b61c923d4fc541ba4fb0767f29e74752d953",
+          "size": 873
         },
         {
           "path": "theme.swift",
-          "sha256": "4be2e33221bf489e6a682d32c0faa85d7c6f4bb7139bec8887308a45822c5e7f",
-          "size": 28705
+          "sha256": "89cf304d29e41124e55352e8df7ce5332cb0fa759b8b06a5e52d311b4898dd7f",
+          "size": 28914
         }
       ]
     },
@@ -1024,10 +759,10 @@
       "name": "DOM",
       "shortTag": "蓝粉光翼",
       "subtitle": "Flux 热主题 · 四段自检 · 五彩大炮",
-      "description": "Dash v1.7.0 自由高达渲染移植（NinebotDashX），含四段开机自检、原版布局、五目标锁定与五彩大炮。底栏显示骑行时长，使用 DOM 图稿及配套特效素材。",
+      "description": "同步 Dash 自由高达档位与渲染，包含四段开机自检、光翼、五目标锁定及五彩大炮。底栏显示骑行时长，使用 DOM 图稿及配套特效素材。",
       "author": "@Fancy",
       "license": "GPL-3.0-only",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "appearance": "dark",
       "brands": [
         "all"
@@ -1061,14 +796,14 @@
       "subpath": "theme-store/flux/dom",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "8437c5e79474d9cea87d1ebef62c64ac0afa61ec",
+      "commitSha": "abe8a2c6823a6d8f3334a45d72c04641b708cee4",
       "previewPath": null,
-      "packageSizeBytes": 1361470,
+      "packageSizeBytes": 1361544,
       "files": [
         {
           "path": "DOMTheme.swift",
-          "sha256": "c4d08e27754105f25d06253737c4d6cd071cd1db0a61fa98bf54d2a1b4cb7461",
-          "size": 131063
+          "sha256": "6cd75d27a365904eb0e370820bdbc121ab16a7817cec6feb165e0b22dd0bb39f",
+          "size": 131121
         },
         {
           "path": "LICENSE",
@@ -1127,8 +862,8 @@
         },
         {
           "path": "theme.json",
-          "sha256": "fa809540bb35ddf70a24a54ea79c8e71fbfdf8c1d58b5d6cff16b37c5e8e1339",
-          "size": 1492
+          "sha256": "194d62993c881422f653346976f91574a8cc76a3c31483188a08314a6891b4d4",
+          "size": 1508
         }
       ]
     },
@@ -1140,7 +875,7 @@
       "description": "DashX Flux 版 · 换挡光晕变色",
       "author": "@Fancy",
       "license": "GPL-3.0-only",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "appearance": "dark",
       "brands": [
         "all"
@@ -1152,7 +887,7 @@
         "navigation"
       ],
       "entryFile": "Theme.swift",
-      "entry": "drawDashXTheme",
+      "entry": "drawGearShiftTheme",
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -1172,9 +907,9 @@
       "subpath": "theme-store/flux/gearshift",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "commitSha": "abe8a2c6823a6d8f3334a45d72c04641b708cee4",
       "previewPath": null,
-      "packageSizeBytes": 126067,
+      "packageSizeBytes": 116070,
       "files": [
         {
           "path": "LICENSE",
@@ -1188,13 +923,13 @@
         },
         {
           "path": "Theme.swift",
-          "sha256": "4f0092b8bdae64552e19054974bdf1bafaca84ceb39aaef1ffa61f3e10378574",
-          "size": 81439
+          "sha256": "6345a20df5506b50eea67ef89fb62e394f7a64d10f66e4991bb564b0bd4c280f",
+          "size": 71438
         },
         {
           "path": "theme.json",
-          "sha256": "670e51db1e1f4e3cd291e88dd7843e452d9bccda0678c852573164e7a68f3ab3",
-          "size": 908
+          "sha256": "45092d198d3653fb68efda8ab80aa71f959fc7aeab25b1a027bf65e07c47da8b",
+          "size": 912
         }
       ]
     },
@@ -1206,7 +941,7 @@
       "description": "DashX Flux 版 · 异色瞳猫娘",
       "author": "@JZSTAR01",
       "license": "GPL-3.0-only",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "appearance": "dark",
       "brands": [
         "all"
@@ -1218,7 +953,7 @@
         "navigation"
       ],
       "entryFile": "Theme.swift",
-      "entry": "drawDashXTheme",
+      "entry": "drawHajimiaoTheme",
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -1238,9 +973,9 @@
       "subpath": "theme-store/flux/hajimiao",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "commitSha": "abe8a2c6823a6d8f3334a45d72c04641b708cee4",
       "previewPath": null,
-      "packageSizeBytes": 3876099,
+      "packageSizeBytes": 1996628,
       "files": [
         {
           "path": "LICENSE",
@@ -1254,198 +989,158 @@
         },
         {
           "path": "Theme.swift",
-          "sha256": "2962a7f2b10652af274ed9c848c979e6e8e6f2a7405f67e846da77ef086955e5",
-          "size": 215179
+          "sha256": "0808e3fb0c1297b01efe6206da259703e88135edd67dee3bb57f4b214444c372",
+          "size": 73744
         },
         {
-          "path": "assets/sprite00_00.png",
-          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
-          "size": 106627
+          "path": "assets/hajimiao_body.png",
+          "sha256": "7e2697c8c894722dcf266a29b2d47cb032260635f5507a222282088d99fa3934",
+          "size": 195499
         },
         {
-          "path": "assets/sprite00_01.png",
-          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
-          "size": 106627
+          "path": "assets/hajimiao_bubble.png",
+          "sha256": "3b6fbf4d9d90ecaf95d00f9515a99491a2bf0ed27b5a205e19d4875376b86246",
+          "size": 12081
         },
         {
-          "path": "assets/sprite00_02.png",
-          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
-          "size": 106627
+          "path": "assets/hajimiao_ear_l.png",
+          "sha256": "46a446156531c2a56cc0eaa17c664df231c096fd8ae9b8f9a1ce28310671097f",
+          "size": 8861
         },
         {
-          "path": "assets/sprite00_03.png",
-          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
-          "size": 106627
+          "path": "assets/hajimiao_hair_back.png",
+          "sha256": "86c83bbd83b17af9bf372369a5b3e7929f6fd90b93082ae9a17944bbccd28203",
+          "size": 143136
         },
         {
-          "path": "assets/sprite00_04.png",
-          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
-          "size": 106627
+          "path": "assets/hajimiao_head_closed.png",
+          "sha256": "4f7be7aa1c4b9b7ba628245f88944c26975f6c3d4b81cb0751e40705fdc3af1f",
+          "size": 64817
         },
         {
-          "path": "assets/sprite00_05.png",
-          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
-          "size": 106627
+          "path": "assets/hajimiao_head_half.png",
+          "sha256": "34378cd35b71ef1d4268594158a00ba909af7ac861de4c3530b2a0a2ea3518a2",
+          "size": 64831
         },
         {
-          "path": "assets/sprite00_06.png",
-          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
-          "size": 106627
+          "path": "assets/hajimiao_head_open.png",
+          "sha256": "b6d7d396e87927a0f912cf0632c9d1577855211d900b6c3495dbf1f7f0687771",
+          "size": 65105
         },
         {
-          "path": "assets/sprite00_07.png",
-          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
-          "size": 106627
+          "path": "assets/hajimiao_head_wink.png",
+          "sha256": "647e2f49f8d16be4be656ba465495552dee51fd1efc76c4f881fa19766a0bc2c",
+          "size": 65217
         },
         {
-          "path": "assets/sprite00_08.png",
-          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
-          "size": 106627
+          "path": "assets/hajimiao_paws.png",
+          "sha256": "e3abff7236f85fb064cdd20fa81ed87d921743979ec4f5b165e4b4372940109d",
+          "size": 62900
         },
         {
-          "path": "assets/sprite00_09.png",
-          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
-          "size": 106627
+          "path": "assets/hajimiao_tail.png",
+          "sha256": "c37d39228bb82b6b11e3a2a44dd54b87399b68cc63325d9beb7b2be6bc46d1ff",
+          "size": 26619
         },
         {
-          "path": "assets/sprite00_10.png",
-          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
-          "size": 106627
+          "path": "assets/hm2_body.png",
+          "sha256": "8a9a0db4fcd7d9bc2225391fbeb0d7f8ae248fbfe20a1c506ad2b36002ca2bee",
+          "size": 192503
         },
         {
-          "path": "assets/sprite00_11.png",
-          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
-          "size": 106627
+          "path": "assets/hm2_ear_l.png",
+          "sha256": "a377e6997e180e14e227a21972167d150231780ba6145067963b4e34f2c75134",
+          "size": 5600
         },
         {
-          "path": "assets/sprite01_00.png",
-          "sha256": "83909dec1576da5a7c656e71b20778a90498e8946dc96827f04140c65aedbe0e",
-          "size": 92245
+          "path": "assets/hm2_hair_back.png",
+          "sha256": "3d7e539c025de463a0587b419685a93a40f7bf73ad19335e287648dfbef30623",
+          "size": 213288
         },
         {
-          "path": "assets/sprite01_01.png",
-          "sha256": "fded876a42a41946a0778475cfe0a3e9aed44104dabb5b7c60fef5b2a1473a8f",
-          "size": 92224
+          "path": "assets/hm2_head_closed.png",
+          "sha256": "e3d15af7a56058fdc65b422e7b6afe58ee39282bafddaca056d19ecea4243e56",
+          "size": 32344
         },
         {
-          "path": "assets/sprite01_02.png",
-          "sha256": "cd1efb96e0007f9c972ef5ea5db62516fdfb50238fda4b47badfea9a968f677e",
-          "size": 92232
+          "path": "assets/hm2_head_half.png",
+          "sha256": "32b1178d8abdaea248ef29b9fcc851fbcfd224ec4a5805afad49ea75e7c1497f",
+          "size": 32409
         },
         {
-          "path": "assets/sprite01_03.png",
-          "sha256": "4f83596c6a0a08dea6cae519c11a157cd4a82c145d9297d3b9b23a36eb566d89",
-          "size": 92268
+          "path": "assets/hm2_head_open.png",
+          "sha256": "1b255a0999f55e73ed1d7360a8c1659029341038631f394d691a1b9bff58f3c3",
+          "size": 32532
         },
         {
-          "path": "assets/sprite01_04.png",
-          "sha256": "6e58cee4ca1bd1dfe252d41cde20804a51229312e7c6bf4ea4afcd27d51bf342",
-          "size": 92230
+          "path": "assets/hm2_head_wink.png",
+          "sha256": "38a995b15ce48331398bd97ffc1bb3d80380bffca2921836f99e82e0c7219231",
+          "size": 32472
         },
         {
-          "path": "assets/sprite01_05.png",
-          "sha256": "118b89d642a55d77927bd1260945c8224331b59060d858b42515cbe60b73a1eb",
-          "size": 92262
+          "path": "assets/hm2_star_l.png",
+          "sha256": "36e6f486594f2a935ab3a285d079d110ea44224d6b5c9c68a4020f8f9f529432",
+          "size": 4178
         },
         {
-          "path": "assets/sprite01_06.png",
-          "sha256": "70ce93463087b1af6f635ce1093fe2de0c1542f3d91af42f41e4b5323d80d128",
-          "size": 92281
+          "path": "assets/hm2_star_r.png",
+          "sha256": "57b7b81aaf4cea640a264e35b70a117c4e419568c95f1d14dfcc1056564566fd",
+          "size": 5015
         },
         {
-          "path": "assets/sprite01_07.png",
-          "sha256": "99fd6db4146c324e05de5ecfc849ec017b193b233b7e428faeffd7093d50bf53",
-          "size": 92275
+          "path": "assets/hm2_tail.png",
+          "sha256": "86509d58291e25c66305b9d55255df88076638e1deb61ab42f48da850bced6c3",
+          "size": 15872
         },
         {
-          "path": "assets/sprite01_08.png",
-          "sha256": "ba03c2c30316a108db18995ebe9457b87c46e8406d43c417025ea807c681ffb4",
-          "size": 92229
+          "path": "assets/hm3_body.png",
+          "sha256": "03a4ec7202c6151e6f215cf7add09a935775a2dbbbccc27e090fc79da7363046",
+          "size": 279685
         },
         {
-          "path": "assets/sprite01_09.png",
-          "sha256": "66b6b0110e34c5c9fcecf57bf4c5464a65cd24f42b64fd7bf5d4e3f0f3c33feb",
-          "size": 92265
+          "path": "assets/hm3_chains.png",
+          "sha256": "a4b9426d4a803c2d4eb21f2c38678b2fffa3dc4a58381e8f12afe95186474645",
+          "size": 13172
         },
         {
-          "path": "assets/sprite01_10.png",
-          "sha256": "8a6945204eadea1ca62ec265b36d4429643dfc2a490405ab57cf39886f8edd95",
-          "size": 92220
+          "path": "assets/hm3_ear_l.png",
+          "sha256": "6f45e331525afdca5affd74c953e9cbc57d09b72916da9e3f604aa767ffb01fd",
+          "size": 8531
         },
         {
-          "path": "assets/sprite01_11.png",
-          "sha256": "3b1a5933cc1f16d94f0cc5e2b2c359c36d9443f7f4af8b84a62e9e8765f20a51",
-          "size": 92291
+          "path": "assets/hm3_hair_back.png",
+          "sha256": "f660becd798daec44233359e14c8f524f8187e046993979dd5117bc119111139",
+          "size": 103941
         },
         {
-          "path": "assets/sprite02_00.png",
-          "sha256": "af2944dde3783c51c8844775b7d8e77bd462a54f2c3f1d9a791fc3f4e9fb5484",
-          "size": 102250
+          "path": "assets/hm3_head_closed.png",
+          "sha256": "f256c30d12be125d712061bd11c8a23975f683315f56a51b2a77b21ed80fd186",
+          "size": 48741
         },
         {
-          "path": "assets/sprite02_01.png",
-          "sha256": "7ec12d5270ee1af8849f4e57ab63057b24069f54257188d6be2807870c008992",
-          "size": 102269
+          "path": "assets/hm3_head_half.png",
+          "sha256": "ff8bd877c1dc52737f0fc9ac2d9148dd7dfe6cbc4a15909ce67597b071dda057",
+          "size": 48811
         },
         {
-          "path": "assets/sprite02_02.png",
-          "sha256": "71566541d252692dfdbe9b01945fa024126764b182478b71a6a00b0995bb8a1d",
-          "size": 102218
+          "path": "assets/hm3_head_open.png",
+          "sha256": "18df5d5c23b2a65aeccc2ed9eea61a5112af3f906aa77d52d5395833e1885ce7",
+          "size": 48806
         },
         {
-          "path": "assets/sprite02_03.png",
-          "sha256": "4ddc6fdcb6338076b934678dc733862d6a0e8dea86a1468a224056ea5dd1b55a",
-          "size": 102160
+          "path": "assets/hm3_head_serene.png",
+          "sha256": "32bbbd11c4fa4a7911582392c5ad7e8ca37ecfa01f9a3fa1191ccd0bd399472a",
+          "size": 48640
         },
         {
-          "path": "assets/sprite02_04.png",
-          "sha256": "3c305c8895977cd370c89491fb60d7999e598cb483a1521e602f2fb4336213ec",
-          "size": 102195
-        },
-        {
-          "path": "assets/sprite02_05.png",
-          "sha256": "2ce5c718379299a4092cb0e612223c8bd3071320c6cbd8611043ae5a16a69863",
-          "size": 102231
-        },
-        {
-          "path": "assets/sprite02_06.png",
-          "sha256": "6643d43afe8e182c8e092ce16f1dde9adfe1c842cf2b6d1b29c362012b724171",
-          "size": 102236
-        },
-        {
-          "path": "assets/sprite02_07.png",
-          "sha256": "0d49dd4e99a6d771d9cbb72933de21b3b8300f29d7c7d83ad0d5b7e40ce97a45",
-          "size": 102261
-        },
-        {
-          "path": "assets/sprite02_08.png",
-          "sha256": "cc1e4341c3c1bd1102e0ac08ce66b603061f992b0e02fae6be91069c8a0292e7",
-          "size": 102262
-        },
-        {
-          "path": "assets/sprite02_09.png",
-          "sha256": "e72e3588648563086ea356ecb8e8176e9d14c45ac429391bc8478c102ba6367b",
-          "size": 102292
-        },
-        {
-          "path": "assets/sprite02_10.png",
-          "sha256": "710169b3f1c19eac5f26c5f2f8ce9d02f1b85b880f7d405b66376ce20af8316f",
-          "size": 102275
-        },
-        {
-          "path": "assets/sprite02_11.png",
-          "sha256": "7e52d7108e46f84c3285b73f5a8357cc375431adf4fb3925830e1c2a9db9d167",
-          "size": 102270
-        },
-        {
-          "path": "assets/sprite03_00.png",
+          "path": "assets/logo_gemini.png",
           "sha256": "686755bc808e337557f6176b338393995477e4425701b01be12f9b849582fd67",
           "size": 1710
         },
         {
           "path": "theme.json",
-          "sha256": "8ed9ea37af711cec58b8d3e37b8a4674687337ec7306b8d9caf7eb0c37a63d68",
-          "size": 2025
+          "sha256": "1e8c3b9b46cb1cdcd92a472f5cc4bf8e678ff66142f10379c0b897c223e7583c",
+          "size": 1848
         }
       ]
     },
@@ -1457,7 +1152,7 @@
       "description": "金色光点 · 脉冲速度环",
       "author": "@shaun071212-cell",
       "license": "GPL-3.0-only",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "appearance": "dark",
       "brands": [
         "ninebot"
@@ -1490,9 +1185,9 @@
       "subpath": "theme-store/flux/lightdots",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "commitSha": "abe8a2c6823a6d8f3334a45d72c04641b708cee4",
       "previewPath": null,
-      "packageSizeBytes": 63797,
+      "packageSizeBytes": 64526,
       "files": [
         {
           "path": "LICENSE",
@@ -1506,13 +1201,13 @@
         },
         {
           "path": "theme.json",
-          "sha256": "9df43327a9054abb5ca5a6324b4bfd275b36b1eabad2e387daaa5862f2079b25",
-          "size": 861
+          "sha256": "fb522a47103c553cc918b346be8e848ee8f50f6b498f61d3fc29b85349d76c47",
+          "size": 895
         },
         {
           "path": "theme.swift",
-          "sha256": "937aecac537e7097b603c97547c469d8a782b707a15c235ad4f8c93630d2285e",
-          "size": 19216
+          "sha256": "17a859b3e77cbe643b1b5e8322bb39841c2e2a7ffdc28a206ec414cbcec56e56",
+          "size": 19911
         }
       ]
     },
@@ -1524,7 +1219,7 @@
       "description": "冷蓝月面 · 外环脉冲",
       "author": "@shaun071212-cell",
       "license": "GPL-3.0-only",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "appearance": "dark",
       "brands": [
         "ninebot"
@@ -1557,9 +1252,9 @@
       "subpath": "theme-store/flux/moon",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "commitSha": "abe8a2c6823a6d8f3334a45d72c04641b708cee4",
       "previewPath": null,
-      "packageSizeBytes": 67667,
+      "packageSizeBytes": 66819,
       "files": [
         {
           "path": "LICENSE",
@@ -1573,13 +1268,13 @@
         },
         {
           "path": "theme.json",
-          "sha256": "8c4bbc7cf58aa4ce44fa0de1e0cea694a8bbab8d822cc1b882156b90b2cc7664",
-          "size": 837
+          "sha256": "063e4c1f6871c0a8fd2b3c1707712b652a5438a0408dedd720053e35e62fe077",
+          "size": 871
         },
         {
           "path": "theme.swift",
-          "sha256": "795cebdb28d90be43efc82a827200901bc1151ee4be877f7792830500da1f69e",
-          "size": 23110
+          "sha256": "121a57bd47af88adc27a2dd6aa1f20d829a223e19e67289b313180fdcc131094",
+          "size": 22228
         }
       ]
     },
@@ -1591,7 +1286,7 @@
       "description": "DashX Flux 版 · 深夜星邮",
       "author": "cixiangtao",
       "license": "GPL-3.0-only",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "appearance": "dark",
       "brands": [
         "all"
@@ -1603,7 +1298,7 @@
         "navigation"
       ],
       "entryFile": "Theme.swift",
-      "entry": "drawDashXTheme",
+      "entry": "drawOrbitalPostTheme",
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -1623,9 +1318,9 @@
       "subpath": "theme-store/flux/orbitalpost",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "commitSha": "abe8a2c6823a6d8f3334a45d72c04641b708cee4",
       "previewPath": null,
-      "packageSizeBytes": 519115,
+      "packageSizeBytes": 153311,
       "files": [
         {
           "path": "LICENSE",
@@ -1639,13 +1334,13 @@
         },
         {
           "path": "Theme.swift",
-          "sha256": "3930463d5524750da28c63ab77afce972651cddcc21589e13deb1df6257dc21b",
-          "size": 474476
+          "sha256": "1a8f08d24fe27b67aabb4e1e4e87f03681d72618394010fd0c8923c39ca1de51",
+          "size": 108666
         },
         {
           "path": "theme.json",
-          "sha256": "67e20043bc54ad5fb1f2b5c8178018400a86e28af69b29fb199ad16d9bf32344",
-          "size": 919
+          "sha256": "e3789a00c7d19e2547f81ac67e345f29bf15fcc6d6e838c7603074a9185af8c5",
+          "size": 925
         }
       ]
     },
@@ -1657,7 +1352,7 @@
       "description": "DashX Flux 版 · 720S",
       "author": "@chang797",
       "license": "GPL-3.0-only",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "appearance": "dark",
       "brands": [
         "all"
@@ -1669,7 +1364,7 @@
         "navigation"
       ],
       "entryFile": "Theme.swift",
-      "entry": "drawDashXTheme",
+      "entry": "drawPapaya720Theme",
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -1689,9 +1384,9 @@
       "subpath": "theme-store/flux/papaya720",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "commitSha": "abe8a2c6823a6d8f3334a45d72c04641b708cee4",
       "previewPath": null,
-      "packageSizeBytes": 92494,
+      "packageSizeBytes": 62453,
       "files": [
         {
           "path": "LICENSE",
@@ -1705,13 +1400,13 @@
         },
         {
           "path": "Theme.swift",
-          "sha256": "422e3a31ebc2ff27a6c585fde75dc2bf43b633267d6dde128308dff69f90b860",
-          "size": 47879
+          "sha256": "f4b5b0d4ee59b548ff5ced88cd6d819dcfcf6f379d05cb423b8d48c64bea2963",
+          "size": 17834
         },
         {
           "path": "theme.json",
-          "sha256": "03c9380e08cac57b67822894fe99897b9ff23798438e5cfd8a3cbef2e2f26556",
-          "size": 895
+          "sha256": "01666e20009f9c029685f3ce52f8a9781e60392562d92e002124df55450c2324",
+          "size": 899
         }
       ]
     },
@@ -1723,7 +1418,7 @@
       "description": "奶油色车速 · 橙色街机",
       "author": "cixiangtao",
       "license": "GPL-3.0-only",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "appearance": "dark",
       "brands": [
         "ninebot"
@@ -1756,9 +1451,9 @@
       "subpath": "theme-store/flux/pocketarcade",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "commitSha": "abe8a2c6823a6d8f3334a45d72c04641b708cee4",
       "previewPath": null,
-      "packageSizeBytes": 72894,
+      "packageSizeBytes": 73108,
       "files": [
         {
           "path": "LICENSE",
@@ -1772,13 +1467,13 @@
         },
         {
           "path": "theme.json",
-          "sha256": "19d2f7cea99e1e822a015c98dcd9f5776116fb6671f3b6b962ee48be035e4093",
-          "size": 860
+          "sha256": "f374b9b2344e4e00134db867ca63114dfa62fb445fa0f1dd1a154c079b2cf502",
+          "size": 894
         },
         {
           "path": "theme.swift",
-          "sha256": "0c88b231e2bb724f26c5032d37f2d32a5e3a89851cace79b04890702026fa585",
-          "size": 28314
+          "sha256": "68b0b858a45da3ea2a486917da16ae88da06805ae09fd78a8135f06b660f30f3",
+          "size": 28494
         }
       ]
     },
@@ -1790,7 +1485,7 @@
       "description": "DashX Flux 版 · 原色全屏导航",
       "author": "@Fancy",
       "license": "GPL-3.0-only",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "appearance": "light",
       "brands": [
         "all"
@@ -1802,7 +1497,7 @@
         "navigation"
       ],
       "entryFile": "Theme.swift",
-      "entry": "drawDashXTheme",
+      "entry": "drawPureMapTheme",
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -1822,9 +1517,9 @@
       "subpath": "theme-store/flux/puremap",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "commitSha": "abe8a2c6823a6d8f3334a45d72c04641b708cee4",
       "previewPath": null,
-      "packageSizeBytes": 62254,
+      "packageSizeBytes": 96952,
       "files": [
         {
           "path": "LICENSE",
@@ -1838,13 +1533,13 @@
         },
         {
           "path": "Theme.swift",
-          "sha256": "d49c0437120f5e21ca94f17c6f5cca4a71cab1367ee87ccaba88ff8a538fc870",
-          "size": 17628
+          "sha256": "1095955139542e20946eb989feec581582ca6563a5b8c328422a279f580fa4a5",
+          "size": 52324
         },
         {
           "path": "theme.json",
-          "sha256": "73c1f61abd2afdc0d44d734e9f0df811d9f9193eadbe8e901023e01ee1752e9a",
-          "size": 906
+          "sha256": "aee58fd6bcba988eab3826387cf4dc55adc742cb5173d5c916557d016ae3cb98",
+          "size": 908
         }
       ]
     },
@@ -1927,7 +1622,7 @@
       "description": "DashX Flux 版 · Ferrari Giallo",
       "author": "@chang797",
       "license": "GPL-3.0-only",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "appearance": "dark",
       "brands": [
         "all"
@@ -1939,7 +1634,7 @@
         "navigation"
       ],
       "entryFile": "Theme.swift",
-      "entry": "drawDashXTheme",
+      "entry": "drawStudio4580012345Theme",
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -1959,9 +1654,9 @@
       "subpath": "theme-store/flux/studio4580012345",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "commitSha": "abe8a2c6823a6d8f3334a45d72c04641b708cee4",
       "previewPath": null,
-      "packageSizeBytes": 226723,
+      "packageSizeBytes": 88791,
       "files": [
         {
           "path": "LICENSE",
@@ -1975,13 +1670,13 @@
         },
         {
           "path": "Theme.swift",
-          "sha256": "e2b4ac2ed6b171a429994c5e1767940f395a36dc1fd30c2038e243cfae636a94",
-          "size": 182071
+          "sha256": "54ee185002509028dd99de5b3cbaf5b335c635f6629ae66f1e6c946c72a33986",
+          "size": 44128
         },
         {
           "path": "theme.json",
-          "sha256": "cfe58f7283b0954352d05fe011d3c9578c9e40e885f3511c88e3a7d839f35c7a",
-          "size": 932
+          "sha256": "6091a88d1e578ff32886ed7c80e5a1ac8ce0d48c340b458d7fdb46590667c03f",
+          "size": 943
         }
       ]
     },
@@ -1993,7 +1688,7 @@
       "description": "DashX Flux 版 · 弯线赛道",
       "author": "cixiangtao",
       "license": "GPL-3.0-only",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "appearance": "dark",
       "brands": [
         "all"
@@ -2005,7 +1700,7 @@
         "navigation"
       ],
       "entryFile": "Theme.swift",
-      "entry": "drawDashXTheme",
+      "entry": "drawWindlineTheme",
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -2025,9 +1720,9 @@
       "subpath": "theme-store/flux/windline",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "commitSha": "abe8a2c6823a6d8f3334a45d72c04641b708cee4",
       "previewPath": null,
-      "packageSizeBytes": 409697,
+      "packageSizeBytes": 169971,
       "files": [
         {
           "path": "LICENSE",
@@ -2041,13 +1736,13 @@
         },
         {
           "path": "Theme.swift",
-          "sha256": "c16096821122823e8c1b8d8df2bd671d55c38e640c6ea2151fc3e00d46ddcf91",
-          "size": 365067
+          "sha256": "6e7effa6900a5bfcde3233f0a878b6ea8e82cc389a0cffa53d4ab57dbf84aa14",
+          "size": 125338
         },
         {
           "path": "theme.json",
-          "sha256": "b62c6da610ea66f102778060bf39791c728696bf9aa89a5457090a89730798e1",
-          "size": 910
+          "sha256": "a580d9e02c11158cca84e0319255c09adadef8d83513ed6a316af100d85ec0fb",
+          "size": 913
         }
       ]
     },
