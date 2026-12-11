@@ -4,6 +4,1972 @@
   "registryRepo": "huajiaoshu520/NinebotDashX",
   "themes": [
     {
+      "id": "dashx_apex",
+      "name": "钛曜巨盘",
+      "shortTag": "超大主表盘",
+      "subtitle": "Flux 热主题 · 白色巨盘 · 朱红高区",
+      "description": "白色巨盘 · 朱红高区",
+      "author": "Fancy (zyfzsi)",
+      "license": "GPL-3.0-only",
+      "version": "1.0.0",
+      "appearance": "dark",
+      "brands": [
+        "ninebot"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "dashboard",
+        "reactive"
+      ],
+      "entryFile": "theme.swift",
+      "entry": "drawApexDialTheme",
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true
+      },
+      "installId": "hot.huajiaoshu520.dashx_apex",
+      "authorUrl": "https://github.com/zyfzsi",
+      "minAppVersion": "1.7.0",
+      "nitroEntry": null,
+      "repo": "https://github.com/huajiaoshu520/NinebotDashX",
+      "subpath": "theme-store/flux/apex",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "previewPath": null,
+      "packageSizeBytes": 97632,
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "size": 35147
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "6095c6cc1d5b72a574f521933fd19f2d687e1a8fd77a368c234f4518295e93d1",
+          "size": 8573
+        },
+        {
+          "path": "theme.json",
+          "sha256": "46a819a1aca5ffadf3ddbf8e0b55e08ad7247368531737ab4cad4262ddcb19c1",
+          "size": 831
+        },
+        {
+          "path": "theme.swift",
+          "sha256": "8aa7c31d78efc0212bd01b9c37ea35ce465352a541482ceeec38029fba0286ab",
+          "size": 53081
+        }
+      ]
+    },
+    {
+      "id": "dashx_asuka",
+      "name": "明日香 · 贰号机",
+      "shortTag": "DashX",
+      "subtitle": "Flux 热主题 · 插入栓座舱",
+      "description": "DashX Flux 版 · 插入栓座舱",
+      "author": "SilenceXSJ",
+      "license": "GPL-3.0-only",
+      "version": "1.0.0",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "navigation"
+      ],
+      "entryFile": "Theme.swift",
+      "entry": "drawDashXTheme",
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "usesGear": false,
+        "customWallpaper": true
+      },
+      "installId": "hot.huajiaoshu520.dashx_asuka",
+      "authorUrl": "https://github.com/SilenceXSJ",
+      "minAppVersion": "1.7.0",
+      "nitroEntry": null,
+      "repo": "https://github.com/huajiaoshu520/NinebotDashX",
+      "subpath": "theme-store/flux/asuka",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "previewPath": null,
+      "packageSizeBytes": 1734225,
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "size": 35147
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "6095c6cc1d5b72a574f521933fd19f2d687e1a8fd77a368c234f4518295e93d1",
+          "size": 8573
+        },
+        {
+          "path": "Theme.swift",
+          "sha256": "79adf74d8f96891cf991ef55e081af3cac90b9c5f1cb974b2a4099d77bfe1a30",
+          "size": 176137
+        },
+        {
+          "path": "assets/sprite00_00.png",
+          "sha256": "26ce37fa409fe06fb36155fa28b24a6c967a9b5de7e567f81504aac915addbab",
+          "size": 41771
+        },
+        {
+          "path": "assets/sprite00_01.png",
+          "sha256": "318026725d7ee362f4cb6c11fd9226b17ecd2bc7d37d4994418643e17faf32ca",
+          "size": 42395
+        },
+        {
+          "path": "assets/sprite00_02.png",
+          "sha256": "682ac971eb23a494701d361de83921f05dcfc83d4bf01ab50dfa2a4a94ccd5e6",
+          "size": 41786
+        },
+        {
+          "path": "assets/sprite00_03.png",
+          "sha256": "ed20147148b206273401dbc92bc955336c27ec74dc4e2a9cfb7c1f3295a5619b",
+          "size": 41686
+        },
+        {
+          "path": "assets/sprite00_04.png",
+          "sha256": "2a30aace26848d32d29cc1bc8159ec849744f8daf2ad5e66633e82d23e181fd6",
+          "size": 41594
+        },
+        {
+          "path": "assets/sprite00_05.png",
+          "sha256": "d98b225ada61b816d4588877c8bda4c3b8f58976271a3c4089778b81d489f13c",
+          "size": 42200
+        },
+        {
+          "path": "assets/sprite00_06.png",
+          "sha256": "c522b8acb26a1a4cd5d7cb3aaa489a39ac37fe4181340860c14d3f8fe58444f8",
+          "size": 41761
+        },
+        {
+          "path": "assets/sprite00_07.png",
+          "sha256": "a83f4b50a106698d3f02539ab66699d472816507db23c74670061c10cbf9f080",
+          "size": 40864
+        },
+        {
+          "path": "assets/sprite00_08.png",
+          "sha256": "d21ec0bdd0dea5b8275540399007550b503437ceefc0764b3ff4ba6ad2be9f38",
+          "size": 41445
+        },
+        {
+          "path": "assets/sprite00_09.png",
+          "sha256": "83f2a5c5dee8d35d094d6be40a7b9a138cad21b53f54dc534318abcba8a40b11",
+          "size": 41498
+        },
+        {
+          "path": "assets/sprite00_10.png",
+          "sha256": "1a6e974acad424fff81234f06b67eab8ac939918517749d06dbbc1bc886a7069",
+          "size": 42503
+        },
+        {
+          "path": "assets/sprite00_11.png",
+          "sha256": "a2f29094aab33e07f5d19a2538d5f7565cd49b0d8b5b4aed46ca8b660c2673b1",
+          "size": 42693
+        },
+        {
+          "path": "assets/sprite00_12.png",
+          "sha256": "bd53e086c54adefd25a31b067d2b8c411e22b3a1b5aa453b1bfe5e4b40b4fb64",
+          "size": 42400
+        },
+        {
+          "path": "assets/sprite00_13.png",
+          "sha256": "9c96a4daf9da25482e10863f3a49aa6d70b2c78b11405d2cc3f0279429207363",
+          "size": 42294
+        },
+        {
+          "path": "assets/sprite00_14.png",
+          "sha256": "c163736ee0f06e0d6e156cb29676403bed817edc465ddca40dde431aed6980bb",
+          "size": 42578
+        },
+        {
+          "path": "assets/sprite00_15.png",
+          "sha256": "3b8f8ca449b0b2962c90b95d637f9ad775837324f6dc4d88809a92f43ba1641a",
+          "size": 42460
+        },
+        {
+          "path": "assets/sprite00_16.png",
+          "sha256": "9f7b18d4ed6de1d18150b27afcb82d8a7c97344ae3eae3d13b2ecc1417a2f43c",
+          "size": 42477
+        },
+        {
+          "path": "assets/sprite00_17.png",
+          "sha256": "29675c48b40a22b4c8122d39eb10f9257ee31f65ba54a70adfa79a62651577e3",
+          "size": 42434
+        },
+        {
+          "path": "assets/sprite00_18.png",
+          "sha256": "39623dbe12c7f8dd83f1609976e1e91a725ae61decc904419cbfb51ca6d4d239",
+          "size": 42179
+        },
+        {
+          "path": "assets/sprite00_19.png",
+          "sha256": "c02dacf19d80d36eac706e63bd753ee64a4174dac124625545d4d411310e2796",
+          "size": 42114
+        },
+        {
+          "path": "assets/sprite00_20.png",
+          "sha256": "dd0f9625291d86d4a4487e7874a9b1c2f514835425413df43969c9721c3fddf5",
+          "size": 42305
+        },
+        {
+          "path": "assets/sprite00_21.png",
+          "sha256": "13ef15d1f24bdee78e630c23985f91f7f06593840c90727075f970f7126cd3ad",
+          "size": 42206
+        },
+        {
+          "path": "assets/sprite00_22.png",
+          "sha256": "82989e94a71e7097c5c71ac1576b409d36e4f8229e5825019694cf2b830f0827",
+          "size": 42418
+        },
+        {
+          "path": "assets/sprite00_23.png",
+          "sha256": "af737736e7926cfc3e2df4de5e4c668d0decb8a2ef3f68ad922d697aed2f0a45",
+          "size": 42417
+        },
+        {
+          "path": "assets/sprite00_24.png",
+          "sha256": "bd65931b5a22bb99e25f86ded8796a61e31cebb7139dde26dd35378c8f96c5d7",
+          "size": 42120
+        },
+        {
+          "path": "assets/sprite00_25.png",
+          "sha256": "cc70ac1d6e628a7fb32109ae4c028ff061b355fe61b4ee338c1f5fd8ce97e09f",
+          "size": 41872
+        },
+        {
+          "path": "assets/sprite00_26.png",
+          "sha256": "a17b218ea7e17fc65fffbddd4f19f67bc2b2f3185ad61a2bfb8b0802e429c877",
+          "size": 41695
+        },
+        {
+          "path": "assets/sprite00_27.png",
+          "sha256": "517a48ac55bfe70e1f3463926f7a48ffe16706afa88413b4be39a628e467c8a7",
+          "size": 41997
+        },
+        {
+          "path": "assets/sprite00_28.png",
+          "sha256": "71235fc205f87ef5b3fc69b13582f10e8a52f00549213e5d6dbff45fbc346b14",
+          "size": 42109
+        },
+        {
+          "path": "assets/sprite00_29.png",
+          "sha256": "6c051491307ccefd5a35cee1528eefb932276910503f8531f4ca53172362edb9",
+          "size": 41494
+        },
+        {
+          "path": "assets/sprite00_30.png",
+          "sha256": "18986ae8b694e30201c73442e2fdcf0d016fa8ffbd8970a94108d37662b84410",
+          "size": 41285
+        },
+        {
+          "path": "assets/sprite00_31.png",
+          "sha256": "58939bcfba87fad1aa263bd21d09767b41d79e198d018f8768f866cd7ac3bb8a",
+          "size": 41265
+        },
+        {
+          "path": "assets/sprite00_32.png",
+          "sha256": "5a409bcb64ef2f03e6831e5eebd5966932e09e01247eb7c0daf0caf9c9280799",
+          "size": 42048
+        },
+        {
+          "path": "assets/sprite00_33.png",
+          "sha256": "b9ed26281b1172a36c79b038289deef31d54f489740c936e140ca17d23976bdf",
+          "size": 41939
+        },
+        {
+          "path": "assets/sprite00_34.png",
+          "sha256": "b1e9f2de8d61a52da5b7fd929db9b048fb11d6ee4a981cc3cd778fe37534a92d",
+          "size": 42092
+        },
+        {
+          "path": "assets/sprite00_35.png",
+          "sha256": "6429ffa7719b1ae7f3f454cc4f6931ea14a1d84096bddea38bb58cc48b545537",
+          "size": 41969
+        },
+        {
+          "path": "theme.json",
+          "sha256": "45f7392140e0e673e61a5fa5a8f0e1d4edafaa078d760190f9f2d0779c4d60d0",
+          "size": 2005
+        }
+      ]
+    },
+    {
+      "id": "dashx_aurorachord",
+      "name": "极光弦澜",
+      "shortTag": "极简天际光幕",
+      "subtitle": "Flux 热主题 · 极简天际光幕",
+      "description": "极简天际光幕",
+      "author": "@Fancy",
+      "license": "GPL-3.0-only",
+      "version": "1.0.0",
+      "appearance": "dark",
+      "brands": [
+        "ninebot"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "dashboard",
+        "reactive"
+      ],
+      "entryFile": "theme.swift",
+      "entry": "drawAuroraChordTheme",
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true
+      },
+      "installId": "hot.huajiaoshu520.dashx_aurorachord",
+      "authorUrl": "https://github.com/zyfzsi",
+      "minAppVersion": "1.7.0",
+      "nitroEntry": null,
+      "repo": "https://github.com/huajiaoshu520/NinebotDashX",
+      "subpath": "theme-store/flux/aurorachord",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "previewPath": null,
+      "packageSizeBytes": 88353,
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "size": 35147
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "6095c6cc1d5b72a574f521933fd19f2d687e1a8fd77a368c234f4518295e93d1",
+          "size": 8573
+        },
+        {
+          "path": "theme.json",
+          "sha256": "f91beed756c93210f93dfa26cfd733e05ec7b46f86a93dc6332802ac228ebbe8",
+          "size": 853
+        },
+        {
+          "path": "theme.swift",
+          "sha256": "9c541ae22992ce8cd190d95442d2948e16d8234796e41e159f47b96fe63c9955",
+          "size": 43780
+        }
+      ]
+    },
+    {
+      "id": "dashx_bigfish",
+      "name": "蓝色大肥鱼",
+      "shortTag": "DashX",
+      "subtitle": "Flux 热主题 · 深海鲸鱼娘",
+      "description": "DashX Flux 版 · 深海鲸鱼娘",
+      "author": "@JZSTAR01",
+      "license": "GPL-3.0-only",
+      "version": "1.0.0",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "navigation"
+      ],
+      "entryFile": "Theme.swift",
+      "entry": "drawDashXTheme",
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "usesGear": false,
+        "customWallpaper": true
+      },
+      "installId": "hot.huajiaoshu520.dashx_bigfish",
+      "authorUrl": "https://github.com/JZSTAR01",
+      "minAppVersion": "1.7.0",
+      "nitroEntry": null,
+      "repo": "https://github.com/huajiaoshu520/NinebotDashX",
+      "subpath": "theme-store/flux/bigfish",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "previewPath": null,
+      "packageSizeBytes": 3221405,
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "size": 35147
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "6095c6cc1d5b72a574f521933fd19f2d687e1a8fd77a368c234f4518295e93d1",
+          "size": 8573
+        },
+        {
+          "path": "Theme.swift",
+          "sha256": "3c609ae5db1353db5884c110c106a03e19fdb1d0f7a1783cbe605cb0b057c58e",
+          "size": 466624
+        },
+        {
+          "path": "assets/sprite00_00.png",
+          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
+          "size": 61668
+        },
+        {
+          "path": "assets/sprite00_01.png",
+          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
+          "size": 61668
+        },
+        {
+          "path": "assets/sprite00_02.png",
+          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
+          "size": 61668
+        },
+        {
+          "path": "assets/sprite00_03.png",
+          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
+          "size": 61668
+        },
+        {
+          "path": "assets/sprite00_04.png",
+          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
+          "size": 61668
+        },
+        {
+          "path": "assets/sprite00_05.png",
+          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
+          "size": 61668
+        },
+        {
+          "path": "assets/sprite00_06.png",
+          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
+          "size": 61668
+        },
+        {
+          "path": "assets/sprite00_07.png",
+          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
+          "size": 61668
+        },
+        {
+          "path": "assets/sprite00_08.png",
+          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
+          "size": 61668
+        },
+        {
+          "path": "assets/sprite00_09.png",
+          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
+          "size": 61668
+        },
+        {
+          "path": "assets/sprite00_10.png",
+          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
+          "size": 61668
+        },
+        {
+          "path": "assets/sprite00_11.png",
+          "sha256": "d2f0b08114f0210f91e0a11b7104d9e669c7865eea06d14a0488b3e84282170f",
+          "size": 61668
+        },
+        {
+          "path": "assets/sprite01_00.png",
+          "sha256": "80ed3324ef981cebf542d0da22cbe95b79d6056c857365150ab212383471a7db",
+          "size": 79962
+        },
+        {
+          "path": "assets/sprite01_01.png",
+          "sha256": "e5ae1270ae79645dcd9eac652e5ba703b4b19d1cded44e27db67e8a9fb8e8325",
+          "size": 79942
+        },
+        {
+          "path": "assets/sprite01_02.png",
+          "sha256": "785c327acf4611a9a62798f23c5f5597ac37c7027a599f9f31f68c542ba8cdcf",
+          "size": 80074
+        },
+        {
+          "path": "assets/sprite01_03.png",
+          "sha256": "292bd1b4236ab77661b9c0de54e384690f4133efb3f725e59ed858682bef3e64",
+          "size": 80027
+        },
+        {
+          "path": "assets/sprite01_04.png",
+          "sha256": "61fe4ea00e876528ef248dd39fd293a8ff8a132728cd54b3adf1c68f8d98bde7",
+          "size": 80059
+        },
+        {
+          "path": "assets/sprite01_05.png",
+          "sha256": "b401454b71046d3b376ac2acf93c56219d2f0172aad6ba65a59c2413a3903081",
+          "size": 79961
+        },
+        {
+          "path": "assets/sprite01_06.png",
+          "sha256": "12b0e19af34e363879883f41ef2486c3324cbdc4d2aa9ce76936dcaf2af54de3",
+          "size": 79969
+        },
+        {
+          "path": "assets/sprite01_07.png",
+          "sha256": "679b9e112a4cbde9fcf13148204613146223f91141bf514d7462f0417f4f4b4b",
+          "size": 80074
+        },
+        {
+          "path": "assets/sprite01_08.png",
+          "sha256": "c4dcef6f5e5e6a85cff46fd3b04eab0689a6ffa87b09ffad91245b104631994d",
+          "size": 80071
+        },
+        {
+          "path": "assets/sprite01_09.png",
+          "sha256": "320997448601a4b73a758b3e85706a00338f735a2612327974456a7de5208ad3",
+          "size": 80063
+        },
+        {
+          "path": "assets/sprite01_10.png",
+          "sha256": "ff676c8c02e86405235535a6de8b096f90d248ef90f711096ccf1349c95fdb1b",
+          "size": 80056
+        },
+        {
+          "path": "assets/sprite01_11.png",
+          "sha256": "fc4504ad3e1526545cfece054a1ab55d0c39de6eeb47e03d0370933dae65766b",
+          "size": 80086
+        },
+        {
+          "path": "assets/sprite02_00.png",
+          "sha256": "ba980992386ef8646d06ee8344ae4fc791bdf71529f64e1d567f2ea730d36d0e",
+          "size": 83786
+        },
+        {
+          "path": "assets/sprite02_01.png",
+          "sha256": "c3061f304976ea45f5c70f567b735125e0f05b3bb49bdfeabd7e7971920dfaa9",
+          "size": 83790
+        },
+        {
+          "path": "assets/sprite02_02.png",
+          "sha256": "4271cda286ffc0b1e847a9aa6e080877381a98c0bc71aa4ceb4e8dc5359c078c",
+          "size": 83781
+        },
+        {
+          "path": "assets/sprite02_03.png",
+          "sha256": "99243b19a208dfc72e877597d4cc7049a3a027252c29589bfff488368bc0daeb",
+          "size": 83786
+        },
+        {
+          "path": "assets/sprite02_04.png",
+          "sha256": "7b2c5c61fbd93f3a20b18de0865e7e9756da7f76677a84539e088f810857c47f",
+          "size": 83792
+        },
+        {
+          "path": "assets/sprite02_05.png",
+          "sha256": "b1aaa13f25b23818640571e1e4ad2dbb81956e1a29882558434f71a3a0224c2b",
+          "size": 83795
+        },
+        {
+          "path": "assets/sprite02_06.png",
+          "sha256": "1dbbc0eecf79926df79eaba62da797b42ec113d30ec9129b9d6e4b67fa05eb24",
+          "size": 83814
+        },
+        {
+          "path": "assets/sprite02_07.png",
+          "sha256": "4a8f81d39f3f9cb52bc8172e6787bd22727abed4ff4654a2663acd6d4177b2ab",
+          "size": 83813
+        },
+        {
+          "path": "assets/sprite02_08.png",
+          "sha256": "bc6ad5030c0d286eff35dad7880ede00e0b118e2d4f246e38ddc8988d82636be",
+          "size": 83826
+        },
+        {
+          "path": "assets/sprite02_09.png",
+          "sha256": "cd5cae538b13d7aa98f526308a6e0279ff93a8e6a75f126fe3db0a7aa9d3486f",
+          "size": 83815
+        },
+        {
+          "path": "assets/sprite02_10.png",
+          "sha256": "2feecd1fe5f48056ca7d05838fc29413a5c1824ff46bcd81a0dcb6ca60dc72aa",
+          "size": 83828
+        },
+        {
+          "path": "assets/sprite02_11.png",
+          "sha256": "cfb66e3669e76ee2a9844a94a2fa015707898f8dc246eebfcc4ba93cf9096b1b",
+          "size": 83786
+        },
+        {
+          "path": "assets/sprite03_00.png",
+          "sha256": "78889f8d292b90ceee58c05e648018d953511174ddc9a2463b485ed480e01337",
+          "size": 3060
+        },
+        {
+          "path": "theme.json",
+          "sha256": "fcc79e762d21b9f25d1e37afdc58ee397ad2005baa642a88ca866cc9bf6ef819",
+          "size": 2029
+        }
+      ]
+    },
+    {
+      "id": "dashx_chromaflux",
+      "name": "流光速域",
+      "shortTag": "流光速域",
+      "subtitle": "Flux 热主题 · 流光速域",
+      "description": "流光速域",
+      "author": "@SilenceXSJ",
+      "license": "GPL-3.0-only",
+      "version": "1.0.0",
+      "appearance": "dark",
+      "brands": [
+        "ninebot"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "dashboard",
+        "reactive"
+      ],
+      "entryFile": "theme.swift",
+      "entry": "drawChromaFluxTheme",
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true
+      },
+      "installId": "hot.huajiaoshu520.dashx_chromaflux",
+      "authorUrl": "https://github.com/SilenceXSJ",
+      "minAppVersion": "1.7.0",
+      "nitroEntry": null,
+      "repo": "https://github.com/huajiaoshu520/NinebotDashX",
+      "subpath": "theme-store/flux/chromaflux",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "previewPath": null,
+      "packageSizeBytes": 99176,
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "size": 35147
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "6095c6cc1d5b72a574f521933fd19f2d687e1a8fd77a368c234f4518295e93d1",
+          "size": 8573
+        },
+        {
+          "path": "theme.json",
+          "sha256": "af2821a6d03e7318f88acb4cdf0443aa1bb2aa73d11c7e07a800b502587358d4",
+          "size": 851
+        },
+        {
+          "path": "theme.swift",
+          "sha256": "fb9019436712bddc8415a576904df901fffa278406edab0976f5263255ef7b34",
+          "size": 54605
+        }
+      ]
+    },
+    {
+      "id": "dashx_claudenoble",
+      "name": "傲娇大小姐",
+      "shortTag": "DashX",
+      "subtitle": "Flux 热主题 · 暖橘贵族风",
+      "description": "DashX Flux 版 · 暖橘贵族风",
+      "author": "@JZSTAR01",
+      "license": "GPL-3.0-only",
+      "version": "1.0.0",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "navigation"
+      ],
+      "entryFile": "Theme.swift",
+      "entry": "drawDashXTheme",
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "usesGear": false,
+        "customWallpaper": true
+      },
+      "installId": "hot.huajiaoshu520.dashx_claudenoble",
+      "authorUrl": "https://github.com/JZSTAR01",
+      "minAppVersion": "1.7.0",
+      "nitroEntry": null,
+      "repo": "https://github.com/huajiaoshu520/NinebotDashX",
+      "subpath": "theme-store/flux/claudenoble",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "previewPath": null,
+      "packageSizeBytes": 3346175,
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "size": 35147
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "6095c6cc1d5b72a574f521933fd19f2d687e1a8fd77a368c234f4518295e93d1",
+          "size": 8573
+        },
+        {
+          "path": "Theme.swift",
+          "sha256": "3517cf5bc952b8bb54f00f618c69261cd0306a1bcaddefab547c1cc42224e104",
+          "size": 161023
+        },
+        {
+          "path": "assets/sprite00_00.png",
+          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
+          "size": 96897
+        },
+        {
+          "path": "assets/sprite00_01.png",
+          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
+          "size": 96897
+        },
+        {
+          "path": "assets/sprite00_02.png",
+          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
+          "size": 96897
+        },
+        {
+          "path": "assets/sprite00_03.png",
+          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
+          "size": 96897
+        },
+        {
+          "path": "assets/sprite00_04.png",
+          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
+          "size": 96897
+        },
+        {
+          "path": "assets/sprite00_05.png",
+          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
+          "size": 96897
+        },
+        {
+          "path": "assets/sprite00_06.png",
+          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
+          "size": 96897
+        },
+        {
+          "path": "assets/sprite00_07.png",
+          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
+          "size": 96897
+        },
+        {
+          "path": "assets/sprite00_08.png",
+          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
+          "size": 96897
+        },
+        {
+          "path": "assets/sprite00_09.png",
+          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
+          "size": 96897
+        },
+        {
+          "path": "assets/sprite00_10.png",
+          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
+          "size": 96897
+        },
+        {
+          "path": "assets/sprite00_11.png",
+          "sha256": "c359ae2c4596c921c374fde115b1ce5527154464ef04e5b67f9077cc36a552bf",
+          "size": 96897
+        },
+        {
+          "path": "assets/sprite01_00.png",
+          "sha256": "76f76b03c92bd740a71409ea79b5adfb709ddcefd215dd8de24a06654e6bf057",
+          "size": 86131
+        },
+        {
+          "path": "assets/sprite01_01.png",
+          "sha256": "88df2782dcbb0f04aed0a65c16dacc2edf3e1ec38472b5ce79fffd472ca4bc25",
+          "size": 86166
+        },
+        {
+          "path": "assets/sprite01_02.png",
+          "sha256": "4fcd0fe1e6f628d37d358857ecbc25051eb0738f8a3dcb76cd1cac9f285d0999",
+          "size": 86185
+        },
+        {
+          "path": "assets/sprite01_03.png",
+          "sha256": "21bb02f01f3b3514b7854ae183c0955eb056683207f663541ddf0d2bdb321de0",
+          "size": 86176
+        },
+        {
+          "path": "assets/sprite01_04.png",
+          "sha256": "a973a4c2c03b96dad2cfb4061f81968362772d8bc97ac9e10e0f00e05e7058c3",
+          "size": 86167
+        },
+        {
+          "path": "assets/sprite01_05.png",
+          "sha256": "ecbc2751ad6fd72520d58f9f5b0768d64a931de993293f69fc776c259090c279",
+          "size": 86161
+        },
+        {
+          "path": "assets/sprite01_06.png",
+          "sha256": "522dd025c7e733fe70002a4626837d3e05bfb9c1d00c22b128b546fa3e115b01",
+          "size": 86144
+        },
+        {
+          "path": "assets/sprite01_07.png",
+          "sha256": "ee38535a4f9bc8294f678210e7e49083f6d8506e4170babffa6036a0198d6a14",
+          "size": 86154
+        },
+        {
+          "path": "assets/sprite01_08.png",
+          "sha256": "6cfdce873a7545cadd027379bf41f4f45e15bb89801aabdd753cdbba7b46d6ca",
+          "size": 86155
+        },
+        {
+          "path": "assets/sprite01_09.png",
+          "sha256": "7481b1ea9326185bd8e9e3e527cdc468124d64114de68950eaaa834c9a9b1da7",
+          "size": 86165
+        },
+        {
+          "path": "assets/sprite01_10.png",
+          "sha256": "8abf570fb362a3ce18fbfc48d75ea9833d941d74361b056b07ba4f9421561705",
+          "size": 86160
+        },
+        {
+          "path": "assets/sprite01_11.png",
+          "sha256": "f158934c5f58c39884cdb564e0440a4818ff5298e34408da27499878f870c2e5",
+          "size": 86147
+        },
+        {
+          "path": "assets/sprite02_00.png",
+          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
+          "size": 78196
+        },
+        {
+          "path": "assets/sprite02_01.png",
+          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
+          "size": 78196
+        },
+        {
+          "path": "assets/sprite02_02.png",
+          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
+          "size": 78196
+        },
+        {
+          "path": "assets/sprite02_03.png",
+          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
+          "size": 78196
+        },
+        {
+          "path": "assets/sprite02_04.png",
+          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
+          "size": 78196
+        },
+        {
+          "path": "assets/sprite02_05.png",
+          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
+          "size": 78196
+        },
+        {
+          "path": "assets/sprite02_06.png",
+          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
+          "size": 78196
+        },
+        {
+          "path": "assets/sprite02_07.png",
+          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
+          "size": 78196
+        },
+        {
+          "path": "assets/sprite02_08.png",
+          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
+          "size": 78196
+        },
+        {
+          "path": "assets/sprite02_09.png",
+          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
+          "size": 78196
+        },
+        {
+          "path": "assets/sprite02_10.png",
+          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
+          "size": 78196
+        },
+        {
+          "path": "assets/sprite02_11.png",
+          "sha256": "136fa78dff4d79384e9c2addd8c62e412059123c79681e28f8faa506f9efa569",
+          "size": 78196
+        },
+        {
+          "path": "assets/sprite03_00.png",
+          "sha256": "85e749508a350f7f1f0c2d9cdde8c58b8e8dbfde63fd073a5783b4bd7cb82192",
+          "size": 4368
+        },
+        {
+          "path": "theme.json",
+          "sha256": "2e095668a38d561daa31767e61e03721b28ff818ca1c9cd7098e6c84d4423ec4",
+          "size": 2037
+        }
+      ]
+    },
+    {
+      "id": "dashx_coinop",
+      "name": "投币乐园",
+      "shortTag": "紫晶游乐厅",
+      "subtitle": "Flux 热主题 · 紫晶棋盘 · 双侧计分",
+      "description": "紫晶棋盘 · 双侧计分",
+      "author": "cixiangtao",
+      "license": "GPL-3.0-only",
+      "version": "1.0.0",
+      "appearance": "dark",
+      "brands": [
+        "ninebot"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "dashboard",
+        "reactive"
+      ],
+      "entryFile": "theme.swift",
+      "entry": "drawCoinOpTheme",
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true
+      },
+      "installId": "hot.huajiaoshu520.dashx_coinop",
+      "authorUrl": "https://github.com/cixiangtao",
+      "minAppVersion": "1.7.0",
+      "nitroEntry": null,
+      "repo": "https://github.com/huajiaoshu520/NinebotDashX",
+      "subpath": "theme-store/flux/coinop",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "previewPath": null,
+      "packageSizeBytes": 73264,
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "size": 35147
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "6095c6cc1d5b72a574f521933fd19f2d687e1a8fd77a368c234f4518295e93d1",
+          "size": 8573
+        },
+        {
+          "path": "theme.json",
+          "sha256": "f1acc61951aee8f0e6965977c7b26c1fdef82739296ea6335f3bf42b88222030",
+          "size": 839
+        },
+        {
+          "path": "theme.swift",
+          "sha256": "4be2e33221bf489e6a682d32c0faa85d7c6f4bb7139bec8887308a45822c5e7f",
+          "size": 28705
+        }
+      ]
+    },
+    {
+      "id": "dom",
+      "name": "DOM",
+      "shortTag": "蓝粉光翼",
+      "subtitle": "Flux 热主题 · 工业机甲座舱 · 动态推进光翼",
+      "description": "2.85 秒链路自检、机翼连续焰流、胸肩红色排气、档位眼灯、NOS 锁定和行车 HUD。动画源自 Fancy 的开源渲染代码，使用 DashX 的 DOM 素材。",
+      "author": "NinebotDashX",
+      "license": "GPL-3.0-only",
+      "version": "1.0.1",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "scifi",
+        "mechanical",
+        "racing"
+      ],
+      "entryFile": "DOMTheme.swift",
+      "entry": "drawDOMTheme",
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": true,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": false
+      },
+      "installId": "hot.huajiaoshu520.dom",
+      "authorUrl": "https://github.com/huajiaoshu520",
+      "minAppVersion": "1.7.0",
+      "nitroEntry": null,
+      "repo": "https://github.com/huajiaoshu520/NinebotDashX",
+      "subpath": "theme-store/flux/dom",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "previewPath": null,
+      "packageSizeBytes": 763218,
+      "files": [
+        {
+          "path": "DOMTheme.swift",
+          "sha256": "a3f9f7eefcc1db4efe173f5b52c48f304eb4f8e1660cfcc505908fb4d242ea53",
+          "size": 48780
+        },
+        {
+          "path": "LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "size": 35147
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "6095c6cc1d5b72a574f521933fd19f2d687e1a8fd77a368c234f4518295e93d1",
+          "size": 8573
+        },
+        {
+          "path": "assets/dom_backdrop.png",
+          "sha256": "64ccf8ccb6361f7e44799b1cb36e94db70295d3bfe7310b8d314981e84e60eb1",
+          "size": 536990
+        },
+        {
+          "path": "assets/dom_wing_blue.png",
+          "sha256": "62fe027645a5ea3c45de4b3f5f56cd884301dc173951a0502f30426a5c5a5322",
+          "size": 17982
+        },
+        {
+          "path": "assets/dom_wing_pink.png",
+          "sha256": "9937bfce832bd5ff1aa1206e698a2c57ea457c737224d37320398246414cf719",
+          "size": 9332
+        },
+        {
+          "path": "preview.jpg",
+          "sha256": "d5ba5c478538043439b56468197ea5d5c7db975a5a93a6a4ca6d1b977a5df7d4",
+          "size": 105194
+        },
+        {
+          "path": "theme.json",
+          "sha256": "3eab82929e3bec223e6c27828ca74baf2e8275280ebc79cf8f9bf7fbaf76058d",
+          "size": 1220
+        }
+      ]
+    },
+    {
+      "id": "dashx_gearshift",
+      "name": "脉冲档域",
+      "shortTag": "DashX",
+      "subtitle": "Flux 热主题 · 换挡光晕变色",
+      "description": "DashX Flux 版 · 换挡光晕变色",
+      "author": "@Fancy",
+      "license": "GPL-3.0-only",
+      "version": "1.0.0",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "navigation"
+      ],
+      "entryFile": "Theme.swift",
+      "entry": "drawDashXTheme",
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "usesGear": true,
+        "customWallpaper": true
+      },
+      "installId": "hot.huajiaoshu520.dashx_gearshift",
+      "authorUrl": "https://github.com/zyfzsi",
+      "minAppVersion": "1.7.0",
+      "nitroEntry": null,
+      "repo": "https://github.com/huajiaoshu520/NinebotDashX",
+      "subpath": "theme-store/flux/gearshift",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "previewPath": null,
+      "packageSizeBytes": 126067,
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "size": 35147
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "6095c6cc1d5b72a574f521933fd19f2d687e1a8fd77a368c234f4518295e93d1",
+          "size": 8573
+        },
+        {
+          "path": "Theme.swift",
+          "sha256": "4f0092b8bdae64552e19054974bdf1bafaca84ceb39aaef1ffa61f3e10378574",
+          "size": 81439
+        },
+        {
+          "path": "theme.json",
+          "sha256": "670e51db1e1f4e3cd291e88dd7843e452d9bccda0678c852573164e7a68f3ab3",
+          "size": 908
+        }
+      ]
+    },
+    {
+      "id": "dashx_hajimiao",
+      "name": "哈吉喵",
+      "shortTag": "DashX",
+      "subtitle": "Flux 热主题 · 异色瞳猫娘",
+      "description": "DashX Flux 版 · 异色瞳猫娘",
+      "author": "@JZSTAR01",
+      "license": "GPL-3.0-only",
+      "version": "1.0.0",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "navigation"
+      ],
+      "entryFile": "Theme.swift",
+      "entry": "drawDashXTheme",
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "usesGear": false,
+        "customWallpaper": true
+      },
+      "installId": "hot.huajiaoshu520.dashx_hajimiao",
+      "authorUrl": "https://github.com/JZSTAR01",
+      "minAppVersion": "1.7.0",
+      "nitroEntry": null,
+      "repo": "https://github.com/huajiaoshu520/NinebotDashX",
+      "subpath": "theme-store/flux/hajimiao",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "previewPath": null,
+      "packageSizeBytes": 3876099,
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "size": 35147
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "6095c6cc1d5b72a574f521933fd19f2d687e1a8fd77a368c234f4518295e93d1",
+          "size": 8573
+        },
+        {
+          "path": "Theme.swift",
+          "sha256": "2962a7f2b10652af274ed9c848c979e6e8e6f2a7405f67e846da77ef086955e5",
+          "size": 215179
+        },
+        {
+          "path": "assets/sprite00_00.png",
+          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
+          "size": 106627
+        },
+        {
+          "path": "assets/sprite00_01.png",
+          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
+          "size": 106627
+        },
+        {
+          "path": "assets/sprite00_02.png",
+          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
+          "size": 106627
+        },
+        {
+          "path": "assets/sprite00_03.png",
+          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
+          "size": 106627
+        },
+        {
+          "path": "assets/sprite00_04.png",
+          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
+          "size": 106627
+        },
+        {
+          "path": "assets/sprite00_05.png",
+          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
+          "size": 106627
+        },
+        {
+          "path": "assets/sprite00_06.png",
+          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
+          "size": 106627
+        },
+        {
+          "path": "assets/sprite00_07.png",
+          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
+          "size": 106627
+        },
+        {
+          "path": "assets/sprite00_08.png",
+          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
+          "size": 106627
+        },
+        {
+          "path": "assets/sprite00_09.png",
+          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
+          "size": 106627
+        },
+        {
+          "path": "assets/sprite00_10.png",
+          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
+          "size": 106627
+        },
+        {
+          "path": "assets/sprite00_11.png",
+          "sha256": "fb38adc73ed8c742803c2f8dbfb45172926453d5961cda5ff3bd1e91473e12fa",
+          "size": 106627
+        },
+        {
+          "path": "assets/sprite01_00.png",
+          "sha256": "83909dec1576da5a7c656e71b20778a90498e8946dc96827f04140c65aedbe0e",
+          "size": 92245
+        },
+        {
+          "path": "assets/sprite01_01.png",
+          "sha256": "fded876a42a41946a0778475cfe0a3e9aed44104dabb5b7c60fef5b2a1473a8f",
+          "size": 92224
+        },
+        {
+          "path": "assets/sprite01_02.png",
+          "sha256": "cd1efb96e0007f9c972ef5ea5db62516fdfb50238fda4b47badfea9a968f677e",
+          "size": 92232
+        },
+        {
+          "path": "assets/sprite01_03.png",
+          "sha256": "4f83596c6a0a08dea6cae519c11a157cd4a82c145d9297d3b9b23a36eb566d89",
+          "size": 92268
+        },
+        {
+          "path": "assets/sprite01_04.png",
+          "sha256": "6e58cee4ca1bd1dfe252d41cde20804a51229312e7c6bf4ea4afcd27d51bf342",
+          "size": 92230
+        },
+        {
+          "path": "assets/sprite01_05.png",
+          "sha256": "118b89d642a55d77927bd1260945c8224331b59060d858b42515cbe60b73a1eb",
+          "size": 92262
+        },
+        {
+          "path": "assets/sprite01_06.png",
+          "sha256": "70ce93463087b1af6f635ce1093fe2de0c1542f3d91af42f41e4b5323d80d128",
+          "size": 92281
+        },
+        {
+          "path": "assets/sprite01_07.png",
+          "sha256": "99fd6db4146c324e05de5ecfc849ec017b193b233b7e428faeffd7093d50bf53",
+          "size": 92275
+        },
+        {
+          "path": "assets/sprite01_08.png",
+          "sha256": "ba03c2c30316a108db18995ebe9457b87c46e8406d43c417025ea807c681ffb4",
+          "size": 92229
+        },
+        {
+          "path": "assets/sprite01_09.png",
+          "sha256": "66b6b0110e34c5c9fcecf57bf4c5464a65cd24f42b64fd7bf5d4e3f0f3c33feb",
+          "size": 92265
+        },
+        {
+          "path": "assets/sprite01_10.png",
+          "sha256": "8a6945204eadea1ca62ec265b36d4429643dfc2a490405ab57cf39886f8edd95",
+          "size": 92220
+        },
+        {
+          "path": "assets/sprite01_11.png",
+          "sha256": "3b1a5933cc1f16d94f0cc5e2b2c359c36d9443f7f4af8b84a62e9e8765f20a51",
+          "size": 92291
+        },
+        {
+          "path": "assets/sprite02_00.png",
+          "sha256": "af2944dde3783c51c8844775b7d8e77bd462a54f2c3f1d9a791fc3f4e9fb5484",
+          "size": 102250
+        },
+        {
+          "path": "assets/sprite02_01.png",
+          "sha256": "7ec12d5270ee1af8849f4e57ab63057b24069f54257188d6be2807870c008992",
+          "size": 102269
+        },
+        {
+          "path": "assets/sprite02_02.png",
+          "sha256": "71566541d252692dfdbe9b01945fa024126764b182478b71a6a00b0995bb8a1d",
+          "size": 102218
+        },
+        {
+          "path": "assets/sprite02_03.png",
+          "sha256": "4ddc6fdcb6338076b934678dc733862d6a0e8dea86a1468a224056ea5dd1b55a",
+          "size": 102160
+        },
+        {
+          "path": "assets/sprite02_04.png",
+          "sha256": "3c305c8895977cd370c89491fb60d7999e598cb483a1521e602f2fb4336213ec",
+          "size": 102195
+        },
+        {
+          "path": "assets/sprite02_05.png",
+          "sha256": "2ce5c718379299a4092cb0e612223c8bd3071320c6cbd8611043ae5a16a69863",
+          "size": 102231
+        },
+        {
+          "path": "assets/sprite02_06.png",
+          "sha256": "6643d43afe8e182c8e092ce16f1dde9adfe1c842cf2b6d1b29c362012b724171",
+          "size": 102236
+        },
+        {
+          "path": "assets/sprite02_07.png",
+          "sha256": "0d49dd4e99a6d771d9cbb72933de21b3b8300f29d7c7d83ad0d5b7e40ce97a45",
+          "size": 102261
+        },
+        {
+          "path": "assets/sprite02_08.png",
+          "sha256": "cc1e4341c3c1bd1102e0ac08ce66b603061f992b0e02fae6be91069c8a0292e7",
+          "size": 102262
+        },
+        {
+          "path": "assets/sprite02_09.png",
+          "sha256": "e72e3588648563086ea356ecb8e8176e9d14c45ac429391bc8478c102ba6367b",
+          "size": 102292
+        },
+        {
+          "path": "assets/sprite02_10.png",
+          "sha256": "710169b3f1c19eac5f26c5f2f8ce9d02f1b85b880f7d405b66376ce20af8316f",
+          "size": 102275
+        },
+        {
+          "path": "assets/sprite02_11.png",
+          "sha256": "7e52d7108e46f84c3285b73f5a8357cc375431adf4fb3925830e1c2a9db9d167",
+          "size": 102270
+        },
+        {
+          "path": "assets/sprite03_00.png",
+          "sha256": "686755bc808e337557f6176b338393995477e4425701b01be12f9b849582fd67",
+          "size": 1710
+        },
+        {
+          "path": "theme.json",
+          "sha256": "8ed9ea37af711cec58b8d3e37b8a4674687337ec7306b8d9caf7eb0c37a63d68",
+          "size": 2025
+        }
+      ]
+    },
+    {
+      "id": "dashx_lightdots",
+      "name": "光点",
+      "shortTag": "金色光点环",
+      "subtitle": "Flux 热主题 · 金色光点 · 脉冲速度环",
+      "description": "金色光点 · 脉冲速度环",
+      "author": "@shaun071212-cell",
+      "license": "GPL-3.0-only",
+      "version": "1.0.0",
+      "appearance": "dark",
+      "brands": [
+        "ninebot"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "dashboard",
+        "reactive"
+      ],
+      "entryFile": "theme.swift",
+      "entry": "drawLightDotsTheme",
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true
+      },
+      "installId": "hot.huajiaoshu520.dashx_lightdots",
+      "authorUrl": "https://github.com/shaun071212-cell",
+      "minAppVersion": "1.7.0",
+      "nitroEntry": null,
+      "repo": "https://github.com/huajiaoshu520/NinebotDashX",
+      "subpath": "theme-store/flux/lightdots",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "previewPath": null,
+      "packageSizeBytes": 63797,
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "size": 35147
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "6095c6cc1d5b72a574f521933fd19f2d687e1a8fd77a368c234f4518295e93d1",
+          "size": 8573
+        },
+        {
+          "path": "theme.json",
+          "sha256": "9df43327a9054abb5ca5a6324b4bfd275b36b1eabad2e387daaa5862f2079b25",
+          "size": 861
+        },
+        {
+          "path": "theme.swift",
+          "sha256": "937aecac537e7097b603c97547c469d8a782b707a15c235ad4f8c93630d2285e",
+          "size": 19216
+        }
+      ]
+    },
+    {
+      "id": "dashx_moon",
+      "name": "月球",
+      "shortTag": "月面光环",
+      "subtitle": "Flux 热主题 · 冷蓝月面 · 外环脉冲",
+      "description": "冷蓝月面 · 外环脉冲",
+      "author": "@shaun071212-cell",
+      "license": "GPL-3.0-only",
+      "version": "1.0.0",
+      "appearance": "dark",
+      "brands": [
+        "ninebot"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "dashboard",
+        "reactive"
+      ],
+      "entryFile": "theme.swift",
+      "entry": "drawMoonTheme",
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true
+      },
+      "installId": "hot.huajiaoshu520.dashx_moon",
+      "authorUrl": "https://github.com/shaun071212-cell",
+      "minAppVersion": "1.7.0",
+      "nitroEntry": null,
+      "repo": "https://github.com/huajiaoshu520/NinebotDashX",
+      "subpath": "theme-store/flux/moon",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "previewPath": null,
+      "packageSizeBytes": 67667,
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "size": 35147
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "6095c6cc1d5b72a574f521933fd19f2d687e1a8fd77a368c234f4518295e93d1",
+          "size": 8573
+        },
+        {
+          "path": "theme.json",
+          "sha256": "8c4bbc7cf58aa4ce44fa0de1e0cea694a8bbab8d822cc1b882156b90b2cc7664",
+          "size": 837
+        },
+        {
+          "path": "theme.swift",
+          "sha256": "795cebdb28d90be43efc82a827200901bc1151ee4be877f7792830500da1f69e",
+          "size": 23110
+        }
+      ]
+    },
+    {
+      "id": "dashx_orbitalpost",
+      "name": "星轨邮局",
+      "shortTag": "DashX",
+      "subtitle": "Flux 热主题 · 深夜星邮",
+      "description": "DashX Flux 版 · 深夜星邮",
+      "author": "cixiangtao",
+      "license": "GPL-3.0-only",
+      "version": "1.0.0",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "navigation"
+      ],
+      "entryFile": "Theme.swift",
+      "entry": "drawDashXTheme",
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "usesGear": false,
+        "customWallpaper": true
+      },
+      "installId": "hot.huajiaoshu520.dashx_orbitalpost",
+      "authorUrl": "https://github.com/cixiangtao",
+      "minAppVersion": "1.7.0",
+      "nitroEntry": null,
+      "repo": "https://github.com/huajiaoshu520/NinebotDashX",
+      "subpath": "theme-store/flux/orbitalpost",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "previewPath": null,
+      "packageSizeBytes": 519115,
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "size": 35147
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "6095c6cc1d5b72a574f521933fd19f2d687e1a8fd77a368c234f4518295e93d1",
+          "size": 8573
+        },
+        {
+          "path": "Theme.swift",
+          "sha256": "3930463d5524750da28c63ab77afce972651cddcc21589e13deb1df6257dc21b",
+          "size": 474476
+        },
+        {
+          "path": "theme.json",
+          "sha256": "67e20043bc54ad5fb1f2b5c8178018400a86e28af69b29fb199ad16d9bf32344",
+          "size": 919
+        }
+      ]
+    },
+    {
+      "id": "dashx_papaya720",
+      "name": "McLaren 720S",
+      "shortTag": "DashX",
+      "subtitle": "Flux 热主题 · 720S",
+      "description": "DashX Flux 版 · 720S",
+      "author": "@chang797",
+      "license": "GPL-3.0-only",
+      "version": "1.0.0",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "navigation"
+      ],
+      "entryFile": "Theme.swift",
+      "entry": "drawDashXTheme",
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "usesGear": true,
+        "customWallpaper": true
+      },
+      "installId": "hot.huajiaoshu520.dashx_papaya720",
+      "authorUrl": "https://github.com/chang797",
+      "minAppVersion": "1.7.0",
+      "nitroEntry": null,
+      "repo": "https://github.com/huajiaoshu520/NinebotDashX",
+      "subpath": "theme-store/flux/papaya720",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "previewPath": null,
+      "packageSizeBytes": 92494,
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "size": 35147
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "6095c6cc1d5b72a574f521933fd19f2d687e1a8fd77a368c234f4518295e93d1",
+          "size": 8573
+        },
+        {
+          "path": "Theme.swift",
+          "sha256": "422e3a31ebc2ff27a6c585fde75dc2bf43b633267d6dde128308dff69f90b860",
+          "size": 47879
+        },
+        {
+          "path": "theme.json",
+          "sha256": "03c9380e08cac57b67822894fe99897b9ff23798438e5cfd8a3cbef2e2f26556",
+          "size": 895
+        }
+      ]
+    },
+    {
+      "id": "dashx_pocketarcade",
+      "name": "掌上街机",
+      "shortTag": "口袋骑手",
+      "subtitle": "Flux 热主题 · 奶油色车速 · 橙色街机",
+      "description": "奶油色车速 · 橙色街机",
+      "author": "cixiangtao",
+      "license": "GPL-3.0-only",
+      "version": "1.0.0",
+      "appearance": "dark",
+      "brands": [
+        "ninebot"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "dashboard",
+        "reactive"
+      ],
+      "entryFile": "theme.swift",
+      "entry": "drawPocketArcadeTheme",
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true
+      },
+      "installId": "hot.huajiaoshu520.dashx_pocketarcade",
+      "authorUrl": "https://github.com/cixiangtao",
+      "minAppVersion": "1.7.0",
+      "nitroEntry": null,
+      "repo": "https://github.com/huajiaoshu520/NinebotDashX",
+      "subpath": "theme-store/flux/pocketarcade",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "previewPath": null,
+      "packageSizeBytes": 72894,
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "size": 35147
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "6095c6cc1d5b72a574f521933fd19f2d687e1a8fd77a368c234f4518295e93d1",
+          "size": 8573
+        },
+        {
+          "path": "theme.json",
+          "sha256": "19d2f7cea99e1e822a015c98dcd9f5776116fb6671f3b6b962ee48be035e4093",
+          "size": 860
+        },
+        {
+          "path": "theme.swift",
+          "sha256": "0c88b231e2bb724f26c5032d37f2d32a5e3a89851cace79b04890702026fa585",
+          "size": 28314
+        }
+      ]
+    },
+    {
+      "id": "dashx_puremap",
+      "name": "全屏地图",
+      "shortTag": "DashX",
+      "subtitle": "Flux 热主题 · 原色全屏导航",
+      "description": "DashX Flux 版 · 原色全屏导航",
+      "author": "@Fancy",
+      "license": "GPL-3.0-only",
+      "version": "1.0.0",
+      "appearance": "light",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "navigation"
+      ],
+      "entryFile": "Theme.swift",
+      "entry": "drawDashXTheme",
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true,
+        "fullScreenMap": true,
+        "usesGear": false,
+        "customWallpaper": false
+      },
+      "installId": "hot.huajiaoshu520.dashx_puremap",
+      "authorUrl": "https://github.com/zyfzsi",
+      "minAppVersion": "1.7.0",
+      "nitroEntry": null,
+      "repo": "https://github.com/huajiaoshu520/NinebotDashX",
+      "subpath": "theme-store/flux/puremap",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "previewPath": null,
+      "packageSizeBytes": 62254,
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "size": 35147
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "6095c6cc1d5b72a574f521933fd19f2d687e1a8fd77a368c234f4518295e93d1",
+          "size": 8573
+        },
+        {
+          "path": "Theme.swift",
+          "sha256": "d49c0437120f5e21ca94f17c6f5cca4a71cab1367ee87ccaba88ff8a538fc870",
+          "size": 17628
+        },
+        {
+          "path": "theme.json",
+          "sha256": "73c1f61abd2afdc0d44d734e9f0df811d9f9193eadbe8e901023e01ee1752e9a",
+          "size": 906
+        }
+      ]
+    },
+    {
+      "id": "dashx_starport_sentinel",
+      "name": "星港哨兵",
+      "shortTag": "DashX",
+      "subtitle": "Flux 热主题 · 工业机甲座舱 · 动态推进光翼",
+      "description": "DashX Flux 版 · 工业机甲座舱 · 动态推进光翼",
+      "author": "NinebotDashX",
+      "license": "GPL-3.0-only",
+      "version": "1.0.0",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "navigation"
+      ],
+      "entryFile": "Theme.swift",
+      "entry": "drawDashXTheme",
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "usesGear": false,
+        "customWallpaper": true
+      },
+      "installId": "hot.huajiaoshu520.dashx_starport_sentinel",
+      "authorUrl": "https://github.com/huajiaoshu520",
+      "minAppVersion": "1.7.0",
+      "nitroEntry": null,
+      "repo": "https://github.com/huajiaoshu520/NinebotDashX",
+      "subpath": "theme-store/flux/starport-sentinel",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "previewPath": null,
+      "packageSizeBytes": 644978,
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "size": 35147
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "6095c6cc1d5b72a574f521933fd19f2d687e1a8fd77a368c234f4518295e93d1",
+          "size": 8573
+        },
+        {
+          "path": "Theme.swift",
+          "sha256": "7bbabc9afb935fbf69e810b0890336023557130c5416fed20f744603708577a5",
+          "size": 36644
+        },
+        {
+          "path": "assets/sprite00_00.png",
+          "sha256": "6ffdf634b95db6d32b84f44f2466e255a7ac7e11b0c041f24f1cf642776cf3ae",
+          "size": 563698
+        },
+        {
+          "path": "theme.json",
+          "sha256": "ef9d919a4f39fd2310e767adef6ad091d95638745c95cad29bd4724afef72b4b",
+          "size": 916
+        }
+      ]
+    },
+    {
+      "id": "dashx_studio4580012345",
+      "name": "Ferrari Giallo",
+      "shortTag": "DashX",
+      "subtitle": "Flux 热主题 · Ferrari Giallo",
+      "description": "DashX Flux 版 · Ferrari Giallo",
+      "author": "@chang797",
+      "license": "GPL-3.0-only",
+      "version": "1.0.0",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "navigation"
+      ],
+      "entryFile": "Theme.swift",
+      "entry": "drawDashXTheme",
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "usesGear": false,
+        "customWallpaper": true
+      },
+      "installId": "hot.huajiaoshu520.dashx_studio4580012345",
+      "authorUrl": "https://github.com/chang797",
+      "minAppVersion": "1.7.0",
+      "nitroEntry": null,
+      "repo": "https://github.com/huajiaoshu520/NinebotDashX",
+      "subpath": "theme-store/flux/studio4580012345",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "previewPath": null,
+      "packageSizeBytes": 226723,
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "size": 35147
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "6095c6cc1d5b72a574f521933fd19f2d687e1a8fd77a368c234f4518295e93d1",
+          "size": 8573
+        },
+        {
+          "path": "Theme.swift",
+          "sha256": "e2b4ac2ed6b171a429994c5e1767940f395a36dc1fd30c2038e243cfae636a94",
+          "size": 182071
+        },
+        {
+          "path": "theme.json",
+          "sha256": "cfe58f7283b0954352d05fe011d3c9578c9e40e885f3511c88e3a7d839f35c7a",
+          "size": 932
+        }
+      ]
+    },
+    {
+      "id": "dashx_windline",
+      "name": "风切线",
+      "shortTag": "DashX",
+      "subtitle": "Flux 热主题 · 弯线赛道",
+      "description": "DashX Flux 版 · 弯线赛道",
+      "author": "cixiangtao",
+      "license": "GPL-3.0-only",
+      "version": "1.0.0",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "navigation"
+      ],
+      "entryFile": "Theme.swift",
+      "entry": "drawDashXTheme",
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "usesGear": false,
+        "customWallpaper": true
+      },
+      "installId": "hot.huajiaoshu520.dashx_windline",
+      "authorUrl": "https://github.com/cixiangtao",
+      "minAppVersion": "1.7.0",
+      "nitroEntry": null,
+      "repo": "https://github.com/huajiaoshu520/NinebotDashX",
+      "subpath": "theme-store/flux/windline",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "757b51d88621492bf492c6b60ad1617cf5139e94",
+      "previewPath": null,
+      "packageSizeBytes": 409697,
+      "files": [
+        {
+          "path": "LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "size": 35147
+        },
+        {
+          "path": "NOTICE",
+          "sha256": "6095c6cc1d5b72a574f521933fd19f2d687e1a8fd77a368c234f4518295e93d1",
+          "size": 8573
+        },
+        {
+          "path": "Theme.swift",
+          "sha256": "c16096821122823e8c1b8d8df2bd671d55c38e640c6ea2151fc3e00d46ddcf91",
+          "size": 365067
+        },
+        {
+          "path": "theme.json",
+          "sha256": "b62c6da610ea66f102778060bf39791c728696bf9aa89a5457090a89730798e1",
+          "size": 910
+        }
+      ]
+    },
+    {
       "installId": "hot.silencexsj.eva",
       "id": "eva",
       "name": "EVA",
