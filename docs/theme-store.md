@@ -11,6 +11,14 @@
 
 两端各有一份 V3 商店目录。目录中的 `schema: 3` 表示索引版本，每个条目仍对应实际采用的 V1、V2 或 V3 绘制格式。同一主题 ID 采用版本最高的有效源码。新索引发布后，支持该目录的 App 可刷新、下载或更新主题包。
 
+## Dash 热主题
+
+iOS Build 156 和 Android 0.4.47 起，商店从 `dist/index.v1.json` 获取 Dash 热主题目录。主题仍按清单从原作者的固定提交下载，保留作者、许可证、安装 ID 和文件 SHA-256。现有 DashX 主题继续由 `theme-store/hot/index.json` 提供。
+
+「Sync Dash hot themes」每天北京时间 04:17 同步。也可在 Actions 手动运行，勾选 `dry_run` 只验证。工作流校验上游清单和每个文件的字节数、SHA-256 后，才发布变化的目录。
+
+热主题中的 `snapshotClockText(s)` 在 DashX 显示车辆本次运行时长。车辆暂未提供运行时长时使用 App 本次骑行计时。用于动画的 `snapshotClockSec(s)` 保留时间基准。
+
 ## 主题包 v1
 
 主题包是 JSON，包含 `schema`、`id`、`title`、`subtitle`、`background` 和 `layers`。图层按声明顺序绘制，坐标为 848×480，`rect` 为 `[x,y,宽,高]`。颜色使用 `#RRGGBB`。优先把导航和读数放在原车状态栏及右上浮窗之外。主题包示例位于各平台的源码目录。

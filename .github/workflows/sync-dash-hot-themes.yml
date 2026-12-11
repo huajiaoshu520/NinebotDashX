@@ -1,0 +1,45 @@
+name: Sync Dash hot themes
+
+on:
+  schedule:
+    - cron: '17 20 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Verify the candidate without publishing
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dash-hot-theme-registry
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: main
+          persist-credentials: ${{ !inputs.dry_run }}
+      - name: Verify sync behavior
+        run: python3 -m unittest discover -s tools/tests -p test_sync_dash_hot_registry.py
+      - name: Verify packages and generate the storefront index
+        run: python3 tools/sync_dash_hot_registry.py
+      - name: Publish changed registry
+        if: ${{ !inputs.dry_run }}
+        run: |
+          git add -- dist/index.v1.json
+          if git diff --cached --quiet; then
+            echo 'Dash hot-theme registry already up to date.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Sync Dash hot-theme registry'
+          git push origin HEAD:main

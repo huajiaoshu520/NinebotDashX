@@ -1,0 +1,86 @@
+from hashlib import sha256
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from tools.sync_dash_hot_registry import DESTINATION, UPSTREAM, sync
+
+
+class DashHotRegistryTest(unittest.TestCase):
+    def setUp(self):
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.output = Path(directory.name) / "dist/index.v1.json"
+        self.manifest = {
+            "schemaVersion": 1,
+            "id": "example",
+            "version": "1.0.0",
+            "license": "GPL-3.0-only",
+            "entryFile": "Example.swift",
+            "entry": "drawExample",
+        }
+        self.files = {
+            "theme.json": json.dumps(self.manifest).encode(),
+            "Example.swift": b"let time = snapshotClockText(s)\nlet phase = snapshotClockSec(s)\n",
+            "cover.png": b"preview fixture",
+        }
+        self.entry = {
+            **self.manifest,
+            "installId": "hot.author.example",
+            "author": "Example author",
+            "repo": "https://github.com/author/example",
+            "ref": "main",
+            "subpath": "themes/example",
+            "commitSha": "f" * 40,
+            "previewPath": "dist/previews/example.jpg",
+            "packageSizeBytes": sum(map(len, self.files.values())),
+            "files": [
+                {"path": name, "size": len(data), "sha256": sha256(data).hexdigest()}
+                for name, data in self.files.items()
+            ],
+        }
+        self.upstream = {
+            "schemaVersion": 1, "registryRepo": UPSTREAM, "generatedAt": "2026-12-11T01:59:00Z",
+            "themes": [self.entry],
+        }
+
+    def download(self, url, limit):
+        if url.endswith("/registry-dist/dist/index.v1.json"):
+            return json.dumps(self.upstream).encode()
+        self.assertIn("/author/example/" + "f" * 40 + "/themes/example/", url)
+        return self.files[url.split("/")[-1]]
+
+    def test_retains_author_and_pinned_files_without_republishing_assets(self):
+        sync(self.output, download=self.download)
+        expected = {**self.upstream, "registryRepo": DESTINATION, "themes": [
+            {**self.entry, "previewPath": None}
+        ]}
+        self.assertEqual(json.loads(self.output.read_bytes()), expected)
+        self.assertEqual(list(self.output.parent.iterdir()), [self.output])
+        original = self.output.read_bytes()
+        self.upstream["generatedAt"] = "2026-12-12T01:59:00Z"
+        sync(self.output, download=self.download)
+        self.assertEqual(self.output.read_bytes(), original)
+
+    def test_corrupt_download_and_empty_registry_leave_last_good_index(self):
+        sync(self.output, download=self.download)
+        original = self.output.read_bytes()
+        self.files["cover.png"] = b"x" * len(self.files["cover.png"])
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            sync(self.output, download=self.download)
+        self.assertEqual(self.output.read_bytes(), original)
+        self.upstream["themes"] = []
+        with self.assertRaisesRegex(ValueError, "empty"):
+            sync(self.output, download=self.download)
+        self.assertEqual(self.output.read_bytes(), original)
+
+    def test_rejects_traversal_and_does_not_list_a_higher_runtime_version(self):
+        self.entry["subpath"] = "../example"
+        with self.assertRaisesRegex(ValueError, "source"):
+            sync(self.output, download=self.download)
+        self.entry["subpath"] = "themes/example"
+        self.entry["minAppVersion"] = "1.8.0"
+        with self.assertRaisesRegex(ValueError, "no compatible themes"):
+            sync(self.output, download=self.download)
+        self.assertFalse(self.output.exists())
