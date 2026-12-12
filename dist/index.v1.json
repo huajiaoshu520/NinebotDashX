@@ -1,101 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-11T22:46:13Z",
+  "generatedAt": "2026-12-12T09:06:19Z",
   "registryRepo": "huajiaoshu520/NinebotDashX",
   "themes": [
-    {
-      "installId": "hot.emilitiy.eva_nerv_console",
-      "id": "eva_nerv_console",
-      "name": "EVA 终端",
-      "shortTag": "NERV",
-      "subtitle": "蜂窝底纹 · 档位立绘 · G值曲线",
-      "description": "以 NERV 座舱界面为语言的无框仪表：全屏蜂窝底纹、45° 危险斜纹、琥珀单线描边与切角面板；电量走分段色块，档位收进六边形徽章并按档位切换立绘，中段是机体 G 值曲线、同步率与蓝绿负载条，驻车时整条危险带横贯全屏。",
-      "author": "Duang",
-      "authorUrl": "https://github.com/Emilitiy",
-      "license": "GPL-3.0-only",
-      "version": "1.1.8",
-      "minAppVersion": "1.7.0",
-      "appearance": "dark",
-      "brands": [
-        "all"
-      ],
-      "screens": [
-        "all"
-      ],
-      "tags": [
-        "scifi",
-        "mechanical"
-      ],
-      "repo": "https://github.com/Emilitiy/NineBot-theme-eva-asuka",
-      "subpath": "",
-      "mirrors": [],
-      "ref": "V1.1.8",
-      "commitSha": "c78d5f40f71fecc4036cd0ed3ec2b6a73d1545b2",
-      "entryFile": "EvaNervConsole.swift",
-      "entry": "drawEvaConsoleTheme",
-      "nitroEntry": "drawEvaNitroEffect",
-      "previewPath": null,
-      "packageSizeBytes": 5168494,
-      "capabilities": {
-        "reactive": true,
-        "navigation": true,
-        "mapBackdrop": true,
-        "continuousDynamic": true,
-        "fullScreenMap": false,
-        "requiresNinebotBLE": true,
-        "usesGear": true,
-        "nitroOpaqueTakeover": true,
-        "customWallpaper": false
-      },
-      "files": [
-        {
-          "path": "theme.json",
-          "sha256": "ada1d770409e0ec179bcda31e3b535bc253e96166d6a8675601df9b38dac984b",
-          "size": 1442
-        },
-        {
-          "path": "EvaNervConsole.swift",
-          "sha256": "9872cef76d2013155bf7b6df49eb4d119626ec258cff2f6e2a2ba19b7da1f818",
-          "size": 84209
-        },
-        {
-          "path": "preview.jpg",
-          "sha256": "d7f07d9e8f165a066dd720cd2d9ae7891ebafb6b94fcf915b97a5a2c5be58d74",
-          "size": 69423
-        },
-        {
-          "path": "assets/evaconsole_02.png",
-          "sha256": "4e11355e1e736c260f88d868da40fc9e9079e3ad1827996a7148abfe91089e20",
-          "size": 511048
-        },
-        {
-          "path": "assets/evaconsole_02_berserk.png",
-          "sha256": "6bc76b7277ef9eaded4d0a0063ed34b6513ad2902caf8704cbb378fe6bcdb99f",
-          "size": 1580632
-        },
-        {
-          "path": "assets/evaconsole_asuka_casual.png",
-          "sha256": "c086c0835c8506fb12cecaf8e5a1bce73e8974fedfe1380a2178af49801c121c",
-          "size": 624404
-        },
-        {
-          "path": "assets/evaconsole_asuka_coast.png",
-          "sha256": "821902dd66bf769538fd8b7b74c833c98b3a60bee644201181af10d859eb3628",
-          "size": 1211115
-        },
-        {
-          "path": "assets/evaconsole_asuka_combat.png",
-          "sha256": "badf2b86d132af21270cc2bf116d8735ac630ead561f32e719222bfa97af1400",
-          "size": 511716
-        },
-        {
-          "path": "assets/evaconsole_asuka_school.png",
-          "sha256": "2a439d05d1f637f7a03aa8502a1d256c0722e81e22f47dcf7573fbe72a99717d",
-          "size": 574505
-        }
-      ],
-      "preferAuthorRelease": true
-    },
     {
       "id": "dashx_sixstars",
       "name": "六星通缉 SIX STARS",
@@ -2013,6 +1920,98 @@
       ]
     },
     {
+      "installId": "hot.emilitiy.eva_nerv_console",
+      "id": "eva_nerv_console",
+      "name": "EVA 终端",
+      "shortTag": "NERV",
+      "subtitle": "蜂窝底纹 · 档位立绘 · G值曲线",
+      "description": "以 NERV 座舱界面为语言的无框仪表：全屏蜂窝底纹、45° 危险斜纹、琥珀单线描边与切角面板；电量走分段色块，档位收进六边形徽章并按档位切换立绘，中段是机体 G 值曲线、同步率与蓝绿负载条，驻车时整条危险带横贯全屏。",
+      "author": "Duang",
+      "authorUrl": "https://github.com/Emilitiy",
+      "license": "GPL-3.0-only",
+      "version": "1.1.8",
+      "minAppVersion": "1.7.0",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "scifi",
+        "mechanical"
+      ],
+      "repo": "https://github.com/Emilitiy/NineBot-theme-eva-asuka",
+      "subpath": "",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "c78d5f40f71fecc4036cd0ed3ec2b6a73d1545b2",
+      "entryFile": "EvaNervConsole.swift",
+      "entry": "drawEvaConsoleTheme",
+      "nitroEntry": "drawEvaNitroEffect",
+      "previewPath": null,
+      "packageSizeBytes": 5168494,
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": true,
+        "usesGear": true,
+        "nitroOpaqueTakeover": true,
+        "customWallpaper": false
+      },
+      "files": [
+        {
+          "path": "theme.json",
+          "sha256": "ada1d770409e0ec179bcda31e3b535bc253e96166d6a8675601df9b38dac984b",
+          "size": 1442
+        },
+        {
+          "path": "EvaNervConsole.swift",
+          "sha256": "9872cef76d2013155bf7b6df49eb4d119626ec258cff2f6e2a2ba19b7da1f818",
+          "size": 84209
+        },
+        {
+          "path": "assets/evaconsole_02.png",
+          "sha256": "4e11355e1e736c260f88d868da40fc9e9079e3ad1827996a7148abfe91089e20",
+          "size": 511048
+        },
+        {
+          "path": "assets/evaconsole_02_berserk.png",
+          "sha256": "6bc76b7277ef9eaded4d0a0063ed34b6513ad2902caf8704cbb378fe6bcdb99f",
+          "size": 1580632
+        },
+        {
+          "path": "assets/evaconsole_asuka_casual.png",
+          "sha256": "c086c0835c8506fb12cecaf8e5a1bce73e8974fedfe1380a2178af49801c121c",
+          "size": 624404
+        },
+        {
+          "path": "assets/evaconsole_asuka_coast.png",
+          "sha256": "821902dd66bf769538fd8b7b74c833c98b3a60bee644201181af10d859eb3628",
+          "size": 1211115
+        },
+        {
+          "path": "assets/evaconsole_asuka_combat.png",
+          "sha256": "badf2b86d132af21270cc2bf116d8735ac630ead561f32e719222bfa97af1400",
+          "size": 511716
+        },
+        {
+          "path": "assets/evaconsole_asuka_school.png",
+          "sha256": "2a439d05d1f637f7a03aa8502a1d256c0722e81e22f47dcf7573fbe72a99717d",
+          "size": 574505
+        },
+        {
+          "path": "preview.jpg",
+          "sha256": "d7f07d9e8f165a066dd720cd2d9ae7891ebafb6b94fcf915b97a5a2c5be58d74",
+          "size": 69423
+        }
+      ]
+    },
+    {
       "installId": "hot.silencexsj.eva",
       "id": "eva",
       "name": "EVA",
@@ -2407,7 +2406,7 @@
       "subpath": "themes/kuromi",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "e19643f9067973ddeba6ebd1ec1d297fed5215aa",
+      "commitSha": "dcb9a169d3bea7cdc210969f15de7d696506deb9",
       "entryFile": "KuromiTheme.swift",
       "entry": "drawKuromiTheme",
       "nitroEntry": "drawKuromiNitro",
@@ -2595,7 +2594,7 @@
       "subpath": "themes/misport",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "e19643f9067973ddeba6ebd1ec1d297fed5215aa",
+      "commitSha": "dcb9a169d3bea7cdc210969f15de7d696506deb9",
       "entryFile": "MiSportTheme.swift",
       "entry": "drawMiSportTheme",
       "nitroEntry": "drawMiSportNitro",
