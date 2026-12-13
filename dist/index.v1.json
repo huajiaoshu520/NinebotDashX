@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T09:06:19Z",
+  "generatedAt": "2026-12-13T03:47:38Z",
   "registryRepo": "huajiaoshu520/NinebotDashX",
   "themes": [
     {
@@ -1929,7 +1929,7 @@
       "author": "Duang",
       "authorUrl": "https://github.com/Emilitiy",
       "license": "GPL-3.0-only",
-      "version": "1.1.8",
+      "version": "1.2.0",
       "minAppVersion": "1.7.0",
       "appearance": "dark",
       "brands": [
@@ -1946,12 +1946,12 @@
       "subpath": "",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "c78d5f40f71fecc4036cd0ed3ec2b6a73d1545b2",
+      "commitSha": "be39f4f3c761d7648da7e10802122986a71b0325",
       "entryFile": "EvaNervConsole.swift",
       "entry": "drawEvaConsoleTheme",
       "nitroEntry": "drawEvaNitroEffect",
       "previewPath": null,
-      "packageSizeBytes": 5168494,
+      "packageSizeBytes": 2535429,
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -1966,43 +1966,43 @@
       "files": [
         {
           "path": "theme.json",
-          "sha256": "ada1d770409e0ec179bcda31e3b535bc253e96166d6a8675601df9b38dac984b",
+          "sha256": "4f38e7720263d60d9f8b47fdc049deb466a426ecd66f0dd9c8f18531df40eb99",
           "size": 1442
         },
         {
           "path": "EvaNervConsole.swift",
-          "sha256": "9872cef76d2013155bf7b6df49eb4d119626ec258cff2f6e2a2ba19b7da1f818",
-          "size": 84209
+          "sha256": "9d5f420ddcaa55ee271ac44f2ac8c92eaf86de2954f295d72b3c00943fe27b95",
+          "size": 86570
         },
         {
           "path": "assets/evaconsole_02.png",
-          "sha256": "4e11355e1e736c260f88d868da40fc9e9079e3ad1827996a7148abfe91089e20",
-          "size": 511048
+          "sha256": "de8c13a3bc7b71ec77f162428c65e14dbc8c91d01189f4a2db0d2d41ac861e41",
+          "size": 245238
         },
         {
           "path": "assets/evaconsole_02_berserk.png",
-          "sha256": "6bc76b7277ef9eaded4d0a0063ed34b6513ad2902caf8704cbb378fe6bcdb99f",
-          "size": 1580632
+          "sha256": "32e7411ba9ca96e79b141ba187bd3378cb18b5c57197695bdf960d158cf5f705",
+          "size": 565563
         },
         {
           "path": "assets/evaconsole_asuka_casual.png",
-          "sha256": "c086c0835c8506fb12cecaf8e5a1bce73e8974fedfe1380a2178af49801c121c",
-          "size": 624404
+          "sha256": "0b8003a6e6bc1fbf9263b78957e8e30e71eda4ecc2887f4962dbf77a59fbd3cd",
+          "size": 300267
         },
         {
           "path": "assets/evaconsole_asuka_coast.png",
-          "sha256": "821902dd66bf769538fd8b7b74c833c98b3a60bee644201181af10d859eb3628",
-          "size": 1211115
+          "sha256": "2cd042b3283c878eb4741b73e26903cd1d3569dec8bc1460fccb81fe79a74841",
+          "size": 724764
         },
         {
           "path": "assets/evaconsole_asuka_combat.png",
-          "sha256": "badf2b86d132af21270cc2bf116d8735ac630ead561f32e719222bfa97af1400",
-          "size": 511716
+          "sha256": "42e06988aa9d84c73c0acc28e5122013c6d3dbc9053dd9e1d44715c72e4d455d",
+          "size": 262399
         },
         {
           "path": "assets/evaconsole_asuka_school.png",
-          "sha256": "2a439d05d1f637f7a03aa8502a1d256c0722e81e22f47dcf7573fbe72a99717d",
-          "size": 574505
+          "sha256": "df5b268c3f23bd71234265fe27f0d3994eaf6df235ce38a003c30b3f61cd2940",
+          "size": 279763
         },
         {
           "path": "preview.jpg",
