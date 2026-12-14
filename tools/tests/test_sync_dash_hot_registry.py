@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from tools.flux_theme_packages import package, reuse_unchanged_revisions
-from tools.sync_dash_hot_registry import DESTINATION, UPSTREAM, sync
+from tools.sync_dash_hot_registry import DESTINATION, SIX_STARS_ALIVE_SOURCE, UPSTREAM, is_verified_six_stars_alive, sync
 
 
 class DashHotRegistryTest(unittest.TestCase):
@@ -85,6 +85,22 @@ class DashHotRegistryTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no compatible themes"):
             sync(self.output, download=self.download)
         self.assertFalse(self.output.exists())
+
+    def test_accepts_only_the_verified_six_stars_alive_source(self):
+        entry = {
+            "installId": "hot.dowevip.sixstars_alive",
+            "repo": "https://github.com/dowevip/NinebotDash-Theme-SixStarsAlive",
+            "version": "1.1.0",
+            "minAppVersion": "1.7.1",
+            "entryFile": "SixStarsAliveTheme.swift",
+            "files": [{"path": "SixStarsAliveTheme.swift", "sha256": SIX_STARS_ALIVE_SOURCE}],
+        }
+        self.assertTrue(is_verified_six_stars_alive(entry))
+        self.assertFalse(is_verified_six_stars_alive({**entry, "version": "1.1.1"}))
+        self.assertFalse(is_verified_six_stars_alive({**entry, "minAppVersion": "1.8.0"}))
+        self.assertFalse(is_verified_six_stars_alive({**entry, "repo": "https://github.com/other/theme"}))
+        changed = [{**entry["files"][0], "sha256": "a" * 64}]
+        self.assertFalse(is_verified_six_stars_alive({**entry, "files": changed}))
 
     def test_upstream_sync_keeps_pinned_dashx_theme_entries(self):
         local = {

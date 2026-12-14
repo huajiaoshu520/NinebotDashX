@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-14T07:51:35Z",
+  "generatedAt": "2026-12-14T12:04:42Z",
   "registryRepo": "huajiaoshu520/NinebotDashX",
   "themes": [
     {
@@ -1916,6 +1916,150 @@
           "path": "theme.json",
           "sha256": "a580d9e02c11158cca84e0319255c09adadef8d83513ed6a316af100d85ec0fb",
           "size": 913
+        }
+      ]
+    },
+    {
+      "installId": "hot.dowevip.sixstars_alive",
+      "id": "sixstars_alive",
+      "name": "SIX STARS ALIVE",
+      "shortTag": "六星通缉",
+      "subtitle": "六星通缉动态版",
+      "description": "独立 FluxVM 动态仪表。湿地晨景、艺术街区、夜城窗格、独立大地图导航与地下隧道 NOS 六星警戒。",
+      "author": "dowevip",
+      "authorUrl": "https://github.com/dowevip",
+      "license": "GPL-3.0-only",
+      "version": "1.1.0",
+      "minAppVersion": "1.7.1",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "racing",
+        "navigation"
+      ],
+      "repo": "https://github.com/dowevip/NinebotDash-Theme-SixStarsAlive",
+      "subpath": "",
+      "mirrors": [
+        "https://gitee.com/dowevip/NinebotDash-Theme-SixStarsAlive"
+      ],
+      "ref": "main",
+      "commitSha": "ab5996672fd56e5242beb7c6860be4ec0d7cc404",
+      "entryFile": "SixStarsAliveTheme.swift",
+      "entry": "drawSixStarsAliveTheme",
+      "nitroEntry": "drawSixStarsAliveNitro",
+      "previewPath": null,
+      "packageSizeBytes": 5909778,
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": true,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": false
+      },
+      "files": [
+        {
+          "path": "theme.json",
+          "sha256": "e077b3e512ed4c879d0e984ef8c6d1cfc05e8458ec9dbc3ab5be523cae096dd1",
+          "size": 1620
+        },
+        {
+          "path": "SixStarsAliveTheme.swift",
+          "sha256": "3987e204b567bbd451855ac6e9bd3f0254aebaa8b83bcea8968976f802883086",
+          "size": 106038
+        },
+        {
+          "path": "assets/alive_canopy.png",
+          "sha256": "0caf3fd8213a0d47eabda5d2309501e58dc386195de2b6ee6bad0b9bc89582d8",
+          "size": 100020
+        },
+        {
+          "path": "assets/alive_coast.jpg",
+          "sha256": "6820252d9a71637d663c6875de3e56e3d13d83c3ab91037695409a758afaf0a9",
+          "size": 397002
+        },
+        {
+          "path": "assets/alive_district.jpg",
+          "sha256": "a162eef430de5f0cea1c73d7171817891c5ee40c0ff2c29ae7ffb9d78915e0bc",
+          "size": 494092
+        },
+        {
+          "path": "assets/alive_duo.png",
+          "sha256": "39b2293f6b10490f1d90462da33ef49e9a626492327ac9d58995c30fb3231e8f",
+          "size": 673160
+        },
+        {
+          "path": "assets/alive_facade_east.png",
+          "sha256": "15e6c49ac5f4d4a1ffa7256a965694dea032677de207bfab369cbad0f0b71bae",
+          "size": 329915
+        },
+        {
+          "path": "assets/alive_facade_reflect.png",
+          "sha256": "93b4e484798b4895a442fbc0bdfc56a5d06685a7b3c28c458e55267a493cef9c",
+          "size": 165646
+        },
+        {
+          "path": "assets/alive_facade_west.png",
+          "sha256": "9d6cd2b8e2ec44680cfd033bb221c78d38cedb78113c149bdcf1919381a7551b",
+          "size": 293425
+        },
+        {
+          "path": "assets/alive_fronds.png",
+          "sha256": "733abf00a460ded022e81256f8033b59e05073a1b4014f3fef7432ee0464e04d",
+          "size": 320191
+        },
+        {
+          "path": "assets/alive_man.png",
+          "sha256": "c0a05be10867799c611fc22faf871f3b846e575d415033ad215a452e650e802d",
+          "size": 646900
+        },
+        {
+          "path": "assets/alive_midnight.jpg",
+          "sha256": "3ead94622fdf3f8b5638bfbc733db73feea4b1c16e50c4e1832cec24f935fc92",
+          "size": 473010
+        },
+        {
+          "path": "assets/alive_reeds.png",
+          "sha256": "4a6e025121c2bd1ba66fe465fdd788a6099d6dc5dc2a9d4b05b9aba7fea79c57",
+          "size": 313707
+        },
+        {
+          "path": "assets/alive_ripple.png",
+          "sha256": "57f9973aeddc8222f5aa43198f655ed684f22a2ce90e8b2679fbdb13ced7793e",
+          "size": 232493
+        },
+        {
+          "path": "assets/alive_tunnel.jpg",
+          "sha256": "926df58e1e0fa741cf649286e6c9941d2e6021ee80996724bb5bf64197722371",
+          "size": 208588
+        },
+        {
+          "path": "assets/alive_tunnel_glint.png",
+          "sha256": "d27f0d6b119dfceaa4ae74bbe1b5ae84ea312f2da88fc265ecf1e70f4237d98a",
+          "size": 45950
+        },
+        {
+          "path": "assets/alive_wetlands.jpg",
+          "sha256": "5ff05a0d76fa49bc27092a39f7fe0fb7b2a859083234d19877252defd8eaf4e1",
+          "size": 306613
+        },
+        {
+          "path": "assets/alive_woman.png",
+          "sha256": "538a9b44e19c7e7aaa65ce9269496ff58386f8f943eb21a2711f984fece7b588",
+          "size": 611865
+        },
+        {
+          "path": "preview.jpg",
+          "sha256": "23d88e43387e06e9e03ba05425a32c4a5cf6fc767ca98f1d0d178e00e7871162",
+          "size": 189543
         }
       ]
     },

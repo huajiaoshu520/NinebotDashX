@@ -39,6 +39,7 @@ MAX_SOURCE = 1_572_864
 GITHUB_REPO = re.compile(r"https://github\.com/([A-Za-z0-9-]+/[A-Za-z0-9_.-]+)")
 INSTALL_ID = re.compile(r"hot\.[a-z0-9_-]{1,24}\.([a-z][a-z0-9_]{1,31})")
 VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)")
+SIX_STARS_ALIVE_SOURCE = "3987e204b567bbd451855ac6e9bd3f0254aebaa8b83bcea8968976f802883086"
 
 
 def fetch(url: str, limit: int) -> bytes:
@@ -62,6 +63,19 @@ def valid_path(value: str) -> bool:
     )
 
 
+def is_verified_six_stars_alive(entry: dict) -> bool:
+    return (
+        entry.get("installId") == "hot.dowevip.sixstars_alive"
+        and entry.get("repo") == "https://github.com/dowevip/NinebotDash-Theme-SixStarsAlive"
+        and entry.get("version") == "1.1.0"
+        and entry.get("minAppVersion") == "1.7.1"
+        and any(
+            row.get("path") == entry.get("entryFile") and row.get("sha256") == SIX_STARS_ALIVE_SOURCE
+            for row in entry.get("files", [])
+        )
+    )
+
+
 def download_entry(entry: dict, download) -> dict[str, bytes] | None:
     key = entry["installId"]
     identity = INSTALL_ID.fullmatch(key)
@@ -73,13 +87,13 @@ def download_entry(entry: dict, download) -> dict[str, bytes] | None:
             or subpath and not valid_path(subpath)):
         raise ValueError(f"{key}: invalid theme identity or pinned source")
 
-    # The two DashX interpreters implement NinebotDash hot-theme API 1.7.0.
+    # The original SIX STARS ALIVE 1.1.0 source was verified on both DashX runtimes.
     minimum = entry.get("minAppVersion")
     if minimum:
         version = VERSION.fullmatch(minimum)
         if not version:
             raise ValueError(f"{key}: invalid minimum runtime version")
-        if tuple(map(int, version.groups())) > (1, 7, 0):
+        if tuple(map(int, version.groups())) > (1, 7, 0) and not is_verified_six_stars_alive(entry):
             print(f"Skipped {key}: requires runtime {minimum}")
             return None
 
@@ -219,6 +233,8 @@ def prepare_upstream_entry(entry: dict, download, previous: dict | None, adapted
 
     files = download_entry(entry, download)
     if files is None:
+        if previous and is_verified_six_stars_alive(previous):
+            return verify_entry(previous, download)
         return None
     source = files[entry["entryFile"]].decode("utf-8")
     try:
