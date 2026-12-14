@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-13T03:47:38Z",
+  "generatedAt": "2026-12-14T07:51:35Z",
   "registryRepo": "huajiaoshu520/NinebotDashX",
   "themes": [
     {
@@ -1929,7 +1929,7 @@
       "author": "Duang",
       "authorUrl": "https://github.com/Emilitiy",
       "license": "GPL-3.0-only",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "minAppVersion": "1.7.0",
       "appearance": "dark",
       "brands": [
@@ -1946,12 +1946,12 @@
       "subpath": "",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "be39f4f3c761d7648da7e10802122986a71b0325",
+      "commitSha": "c76f01a9ea91633325c1d64c2877e88fbe4dcb06",
       "entryFile": "EvaNervConsole.swift",
       "entry": "drawEvaConsoleTheme",
       "nitroEntry": "drawEvaNitroEffect",
       "previewPath": null,
-      "packageSizeBytes": 2535429,
+      "packageSizeBytes": 2536189,
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -1966,13 +1966,13 @@
       "files": [
         {
           "path": "theme.json",
-          "sha256": "4f38e7720263d60d9f8b47fdc049deb466a426ecd66f0dd9c8f18531df40eb99",
+          "sha256": "9638bac74cdd44e087047ef65491bee811422c2dc695bc6e344c7f1c9b87059f",
           "size": 1442
         },
         {
           "path": "EvaNervConsole.swift",
-          "sha256": "9d5f420ddcaa55ee271ac44f2ac8c92eaf86de2954f295d72b3c00943fe27b95",
-          "size": 86570
+          "sha256": "149a17b14fde057697fe86e7bc292f0c852da5626a8f623367f00cba5e642a5b",
+          "size": 87330
         },
         {
           "path": "assets/evaconsole_02.png",
@@ -2380,6 +2380,368 @@
       ]
     },
     {
+      "installId": "hot.yuyaojinyu.remq",
+      "id": "remq",
+      "name": "小蕾姆",
+      "shortTag": "Q版动图",
+      "subtitle": "多档位动态表情",
+      "description": "Q 版蕾姆动态主题，档位一换就换表情，玩法是借鉴社区同人主题的思路，素材自己从片子剪的，蓝白配色。同人自用。",
+      "author": "yuyaojinyu",
+      "authorUrl": "https://github.com/yuyaojinyu",
+      "license": "GPL-3.0-only",
+      "version": "1.6.6",
+      "minAppVersion": "1.6.8",
+      "appearance": "light",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "minimal",
+        "navigation"
+      ],
+      "repo": "https://github.com/yuyaojinyu/remq-theme",
+      "subpath": "",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "17d08919cc3e81aed7e01116b34cd19a2e25ffa4",
+      "entryFile": "RemQTheme.swift",
+      "entry": "drawRemQTheme",
+      "nitroEntry": "drawRemQNitro",
+      "previewPath": null,
+      "packageSizeBytes": 5862420,
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": true,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": true
+      },
+      "files": [
+        {
+          "path": "theme.json",
+          "sha256": "448f13d170225b0240925b3410bbf53a217a685ac5c9bbbe2a70eab0f7697543",
+          "size": 2253
+        },
+        {
+          "path": "RemQTheme.swift",
+          "sha256": "f0565e35ee90f4914c6c3d1331aa0ef04894bebbda4badcdf77a5f485353be2b",
+          "size": 82917
+        },
+        {
+          "path": "remq_a_0.png",
+          "sha256": "cb0bf88bf8d43968dbdbd357cb53463953662c3f64c37a620b62896fb636463a",
+          "size": 98623
+        },
+        {
+          "path": "remq_a_1.png",
+          "sha256": "efd880e429c4192b04608509bab754142ad55a117c1d4abf411e86c9bd24db13",
+          "size": 101261
+        },
+        {
+          "path": "remq_a_2.png",
+          "sha256": "277a3f256f5f431db3cb27e4ace8e8c3f8616a523ebcededceb43466652ba414",
+          "size": 103390
+        },
+        {
+          "path": "remq_a_3.png",
+          "sha256": "a608d0606ac159dbfb7a99f0bec1f4621615398969cd8665fdc62a6a9c8ed8a6",
+          "size": 105171
+        },
+        {
+          "path": "remq_a_4.png",
+          "sha256": "719e9eb91330ea27871449ceadbd120e246853a41146f0f5c62a48fbe3d3e452",
+          "size": 105675
+        },
+        {
+          "path": "remq_a_5.png",
+          "sha256": "5c914869501c1e6a1778fa12d7e5565308e5afb9e7a32ac8e8f38282f9f70841",
+          "size": 103870
+        },
+        {
+          "path": "remq_a_6.png",
+          "sha256": "7b1246aa1dd106cbb63210001331e541d6b7baedec11da229c642216a3947f77",
+          "size": 101189
+        },
+        {
+          "path": "remq_a_7.png",
+          "sha256": "458307d3a8080e4385113e8c818d8e8d0d51272c943d852758fdb26c7a064d8b",
+          "size": 99391
+        },
+        {
+          "path": "remq_e_0.png",
+          "sha256": "497e139a03ae10da2657c7659777cc71a320e72b91e0c2dd3ec50cc1f476fc4b",
+          "size": 85426
+        },
+        {
+          "path": "remq_e_1.png",
+          "sha256": "dcbf841d6115a0904fe0c6774c02389277b3aa2237fb1f5fa0266963890899cf",
+          "size": 88980
+        },
+        {
+          "path": "remq_e_2.png",
+          "sha256": "f0ed6c0acf851181081f3fb8a4c5043e4a9244210c71bf931f02caab6d81e454",
+          "size": 92173
+        },
+        {
+          "path": "remq_e_3.png",
+          "sha256": "4adb3d35c5311219811434f53e3d344c30dd953ea071a235a7c10d4acfcaa239",
+          "size": 93392
+        },
+        {
+          "path": "remq_e_4.png",
+          "sha256": "4e11dd9331ce94087a7ed85e9056dd05df630d54b72d048ebf2123e1fdbab30e",
+          "size": 88954
+        },
+        {
+          "path": "remq_e_5.png",
+          "sha256": "f41f61652c140f687f45dcc995cfc4f614bd122da127bdad0fc704e7a64d2cb9",
+          "size": 89165
+        },
+        {
+          "path": "remq_e_6.png",
+          "sha256": "c47e0a8099254d64020865352e07345b3e41ac855bc7e70a827243704c6ba0bb",
+          "size": 90376
+        },
+        {
+          "path": "remq_e_7.png",
+          "sha256": "db5b6fa025f1a8b2e50fa88e1c8126ba8f4eb9b7bc141a0d8551b8bb93dbd2e2",
+          "size": 89526
+        },
+        {
+          "path": "remq_d_0.png",
+          "sha256": "ab98d5ac3010660479279fefd5e38c5d4d64e8e5e572bffb59ba155f3d357895",
+          "size": 100169
+        },
+        {
+          "path": "remq_d_1.png",
+          "sha256": "d041a70cda09611f5ebeb1baa0122fa03e7c8328eabd76ccdf44a8cab33ef823",
+          "size": 101105
+        },
+        {
+          "path": "remq_d_2.png",
+          "sha256": "77e90f655bd209458b2427a304da220e97986173a86614ae47e1e0ba01acd37d",
+          "size": 102029
+        },
+        {
+          "path": "remq_d_3.png",
+          "sha256": "636f00248b85eef588b5998109d0ebb0de587f676333430b1f67829dca593223",
+          "size": 103926
+        },
+        {
+          "path": "remq_d_4.png",
+          "sha256": "86cfb1a11e0e5fbd30eeeaa7e4bc983f2a5f8807d472e6955ffef8c4bd2355d2",
+          "size": 107824
+        },
+        {
+          "path": "remq_d_5.png",
+          "sha256": "d06b1d01da128659f9e6d8492fcca45728eb9f0d7297db16a03ccc8a87727689",
+          "size": 108796
+        },
+        {
+          "path": "remq_d_6.png",
+          "sha256": "316d2d41ff942b1098499937987470f57db0c2f79004709fb5d75982d31ce822",
+          "size": 109069
+        },
+        {
+          "path": "remq_d_7.png",
+          "sha256": "7d35963f119a63035cb8b25527e8283fe71f9d8634b8203be4138670cde0b4b9",
+          "size": 108991
+        },
+        {
+          "path": "remq_s_0.png",
+          "sha256": "6dd4c9961fc37bea7aa9c50dec388e8965169a8b08f57975fa6cf2469ae4f148",
+          "size": 92206
+        },
+        {
+          "path": "remq_s_1.png",
+          "sha256": "c546a3727149a4f1edfa3f43bd642540d52d23b4285712d735eaad2ab15d826b",
+          "size": 90837
+        },
+        {
+          "path": "remq_s_2.png",
+          "sha256": "eae67aa5c30f994d7345d13e3d3f50897db22b2b871341136ef6742d0f65d380",
+          "size": 88852
+        },
+        {
+          "path": "remq_s_3.png",
+          "sha256": "6bc9c6d72b5a2e34c90f854cd49cbcd3c6b7c96663768144117c2ccafdb91693",
+          "size": 89575
+        },
+        {
+          "path": "remq_s_4.png",
+          "sha256": "8dda3c2a1b86769ac8431c3db2e564a812a270fde08b02bbaeff0a83a3e60edc",
+          "size": 91260
+        },
+        {
+          "path": "remq_s_5.png",
+          "sha256": "0ba47a7cb5d799941984d67ad4cf02207657c926bbdb2c8132087f755bd93cb5",
+          "size": 94345
+        },
+        {
+          "path": "remq_s_6.png",
+          "sha256": "27ed5629b3e2cdad27339f06e54365c8242bf856ade1688ca7a23ca5ebe00520",
+          "size": 97289
+        },
+        {
+          "path": "remq_s_7.png",
+          "sha256": "ee296d2a7993acf843f9129ad5220a24b73d03fffd2539155ee2cd2559b25ee4",
+          "size": 99282
+        },
+        {
+          "path": "remq_x1_0.png",
+          "sha256": "125edeec2b5f858eaf3e2db9c4d1575fdb77914faa97ece421d4e2b855cd6a8c",
+          "size": 100165
+        },
+        {
+          "path": "remq_x1_1.png",
+          "sha256": "e47ca48bdfbe5efb3b5348e37091c202f6cbbeb74ec68c7d544ebbc0e6723135",
+          "size": 99984
+        },
+        {
+          "path": "remq_x1_2.png",
+          "sha256": "ef89ce629d9dfef43086a0103da9f11059e94710455c68ada82d856a6044ed18",
+          "size": 101890
+        },
+        {
+          "path": "remq_x1_3.png",
+          "sha256": "de332ca3df1e56572a2ffc2e23c0d9c4854cfecc7d77135796aaa50b3d637bb1",
+          "size": 104209
+        },
+        {
+          "path": "remq_x1_4.png",
+          "sha256": "2e4665becb5c21c679df6e91fa460e155e30eee16a66ddbd408851037770e776",
+          "size": 105978
+        },
+        {
+          "path": "remq_x1_5.png",
+          "sha256": "f58de8c71de0ce0878455af44c961d7e5d54d8c8184055577fdb2a9754a7eb1c",
+          "size": 106302
+        },
+        {
+          "path": "remq_x1_6.png",
+          "sha256": "037d0da6e04f27a89140855e052e1d8c2af1ed159efaae243dbd4da6514be99b",
+          "size": 109456
+        },
+        {
+          "path": "remq_x1_7.png",
+          "sha256": "378bf123e632acc5c122e0bde74a1165a8cdaba1e225c01810685f8e5912fc35",
+          "size": 110538
+        },
+        {
+          "path": "remq_x2_0.png",
+          "sha256": "047b8744a1d62aa41533ade0b7e6bf35c81c061b08104e42e2b1f4b29f78c1b4",
+          "size": 100299
+        },
+        {
+          "path": "remq_x2_1.png",
+          "sha256": "d99b9a8d73a7658c4d83fcbbcf1b6dd9e9c376571dce4ceccb6431b3f627c87b",
+          "size": 98021
+        },
+        {
+          "path": "remq_x2_2.png",
+          "sha256": "903f3d4cd3f39c2faa48594886f38b5a8ed0fc1969d6efdedfd3b55014b81da4",
+          "size": 98573
+        },
+        {
+          "path": "remq_x2_3.png",
+          "sha256": "15b6a598ff87b7fbb6a84a35e93e16a73f4eb413b02f0426cd67338c0760be37",
+          "size": 100076
+        },
+        {
+          "path": "remq_x2_4.png",
+          "sha256": "0f7ae672429795e4ae138e226f34552c3cae1598517ab263f9cd508b68dfe7db",
+          "size": 101327
+        },
+        {
+          "path": "remq_x2_5.png",
+          "sha256": "22590ca3f147f4421f3366aced01b53cea62e714c0acaeb283ddf5434446a847",
+          "size": 101452
+        },
+        {
+          "path": "remq_x2_6.png",
+          "sha256": "17d16522f35182a894dfe449253b119f31951ca2b52a3dcdc1c12a6c08191d58",
+          "size": 101423
+        },
+        {
+          "path": "remq_x2_7.png",
+          "sha256": "85a18c953402cf20cd7d16b50c114e01db77e53c129eb3e09ed98f33051de06e",
+          "size": 99769
+        },
+        {
+          "path": "remq_p_0.png",
+          "sha256": "9ed81c3357e4ab2bb81158801efa2834079e850582f43e3790bbf1e124415732",
+          "size": 60114
+        },
+        {
+          "path": "remq_p_1.png",
+          "sha256": "e0a65c48736e5c2ea6eb2f4e650028cf4926e7453bcd23fabe54beddff924b05",
+          "size": 60830
+        },
+        {
+          "path": "remq_p_2.png",
+          "sha256": "36327edfd828ac3cce72721307410b820ebc3242d98bf6abe6442d08fe60e2f8",
+          "size": 61944
+        },
+        {
+          "path": "remq_p_3.png",
+          "sha256": "8d7c356e608097c240295a0fdb982cf5bf9ff604577b7d46aef19c9a71f1c709",
+          "size": 64663
+        },
+        {
+          "path": "remq_p_4.png",
+          "sha256": "e1d2cbf9e10a72add45151c5e9514adf51869c1037fc5887f6d4cec6f1db5426",
+          "size": 68347
+        },
+        {
+          "path": "remq_p_5.png",
+          "sha256": "bb5c9ebd4a4c7c16549bb56cf24e948cc32d741b6e7017f5bd3fc0576bdbd911",
+          "size": 69266
+        },
+        {
+          "path": "remq_p_6.png",
+          "sha256": "d7bd794740b11114cf8c6e698ade0f52ec657ee38973cb48194c8d1bab63c0a6",
+          "size": 69435
+        },
+        {
+          "path": "remq_p_7.png",
+          "sha256": "273b473d1479649f7ee27a5565d51dc8722314b93ee99e6c9cf09154f910facd",
+          "size": 68944
+        },
+        {
+          "path": "remq_sing_0.png",
+          "sha256": "79d1bd66a02b269f383ac3837cf786d1320cdf10221952d20a4865e89c07e19f",
+          "size": 101907
+        },
+        {
+          "path": "remq_sing_1.png",
+          "sha256": "68d7d3e29a5952b4573599e59dd97b2511054adafb72ad45b67d452f08db373b",
+          "size": 103772
+        },
+        {
+          "path": "remq_sing_2.png",
+          "sha256": "7313eb3aa49fe1c2e2051ce92e3b9bab14c34094cfea2ccaeb468e1450784e34",
+          "size": 103696
+        },
+        {
+          "path": "remq_sing_3.png",
+          "sha256": "e74398d0d2fb01f157b0be9d35b1176f504be7ba5f42e77b8cd9f3bdea376d6a",
+          "size": 104890
+        },
+        {
+          "path": "preview.jpg",
+          "sha256": "4a48667f57e570261cd27820c3982b26b9ac1cd249553005ba5f642e45904acd",
+          "size": 77863
+        }
+      ]
+    },
+    {
       "installId": "hot.zyfzsi.kuromi",
       "id": "kuromi",
       "name": "库洛米 · 甜酷日记",
@@ -2406,7 +2768,7 @@
       "subpath": "themes/kuromi",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "dcb9a169d3bea7cdc210969f15de7d696506deb9",
+      "commitSha": "f789e1cace20d3ad63e02e2b4ccfd6d27ad40e9d",
       "entryFile": "KuromiTheme.swift",
       "entry": "drawKuromiTheme",
       "nitroEntry": "drawKuromiNitro",
@@ -2594,7 +2956,7 @@
       "subpath": "themes/misport",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "dcb9a169d3bea7cdc210969f15de7d696506deb9",
+      "commitSha": "f789e1cace20d3ad63e02e2b4ccfd6d27ad40e9d",
       "entryFile": "MiSportTheme.swift",
       "entry": "drawMiSportTheme",
       "nitroEntry": "drawMiSportNitro",
