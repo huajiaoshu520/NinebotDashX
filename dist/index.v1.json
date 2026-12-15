@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-14T12:04:42Z",
+  "generatedAt": "2026-12-15T13:39:13Z",
   "registryRepo": "huajiaoshu520/NinebotDashX",
   "themes": [
     {
@@ -2165,7 +2165,7 @@
       "author": "SilenceXSJ",
       "authorUrl": "https://github.com/SilenceXSJ",
       "license": "GPL-3.0-only",
-      "version": "1.0.2",
+      "version": "1.0.4",
       "minAppVersion": null,
       "appearance": "dark",
       "brands": [
@@ -2185,12 +2185,12 @@
         "https://gitee.com/SilenceXSJ/NinebotDash-Theme-EVA"
       ],
       "ref": "main",
-      "commitSha": "c4e36924bbc7ee4d7a3f5ef73104d22b05c8b257",
+      "commitSha": "fd87a6c522dff5e5198a17d4e27d2926ce8b3dc4",
       "entryFile": "themes/eva/EVATheme.swift",
       "entry": "drawEVATheme",
       "nitroEntry": null,
       "previewPath": null,
-      "packageSizeBytes": 1467292,
+      "packageSizeBytes": 1469074,
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -2205,13 +2205,13 @@
       "files": [
         {
           "path": "theme.json",
-          "sha256": "220e3c8b0a1af1a9ddbc7336263517dd4105296959a1db467995a516ab591026",
+          "sha256": "b8bc563fab3e3b2f1d98701f1487664b6fa52af9445a048340baca02f5326b3a",
           "size": 2019
         },
         {
           "path": "themes/eva/EVATheme.swift",
-          "sha256": "19417afcc8d160b70de1ff4af33239f44f3a5d165956c8171204a0b66d777dec",
-          "size": 345687
+          "sha256": "8fb07583f7d290390ddcef78c2404a11a493de6037e7454fcd48ad0d3e1e6110",
+          "size": 347469
         },
         {
           "path": "themes/eva/assets/eva_stage_ae_back_hair.png",
@@ -2320,7 +2320,7 @@
       "author": "SilenceXSJ",
       "authorUrl": "https://github.com/SilenceXSJ",
       "license": "GPL-3.0-only",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "minAppVersion": null,
       "appearance": "dark",
       "brands": [
@@ -2340,12 +2340,12 @@
         "https://gitee.com/SilenceXSJ/NinebotDash-Theme-EVA"
       ],
       "ref": "main",
-      "commitSha": "c4e36924bbc7ee4d7a3f5ef73104d22b05c8b257",
+      "commitSha": "fd87a6c522dff5e5198a17d4e27d2926ce8b3dc4",
       "entryFile": "EVAX1Theme.swift",
       "entry": "drawEVAX1Theme",
       "nitroEntry": null,
       "previewPath": null,
-      "packageSizeBytes": 524215,
+      "packageSizeBytes": 525825,
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -2360,13 +2360,13 @@
       "files": [
         {
           "path": "theme.json",
-          "sha256": "4568bca6644c39aa520481fd3ff463ff5691ae617fc8c5fc3f411cdbba9b29d8",
+          "sha256": "d9217a938665311fbf833553006d424d13e6bb36121ab03f73414bb9970c038b",
           "size": 1175
         },
         {
           "path": "EVAX1Theme.swift",
-          "sha256": "84f820ef73534d9d84bb35b98f632bcc13f345ee945b6e3596ee8736386d6c65",
-          "size": 160960
+          "sha256": "3795d4991e75c226c429e3f815ce34bb05bf7f37a7a4d4d649c01e46653eb35c",
+          "size": 162570
         },
         {
           "path": "assets/eva_stage_x1.png",
@@ -2400,7 +2400,7 @@
       "author": "SilenceXSJ",
       "authorUrl": "https://github.com/SilenceXSJ",
       "license": "GPL-3.0-only",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "minAppVersion": null,
       "appearance": "dark",
       "brands": [
@@ -2420,12 +2420,12 @@
         "https://gitee.com/SilenceXSJ/NinebotDash-Theme-EVA"
       ],
       "ref": "main",
-      "commitSha": "c4e36924bbc7ee4d7a3f5ef73104d22b05c8b257",
+      "commitSha": "fd87a6c522dff5e5198a17d4e27d2926ce8b3dc4",
       "entryFile": "EVAX2Theme.swift",
       "entry": "drawEVAX2Theme",
       "nitroEntry": null,
       "previewPath": null,
-      "packageSizeBytes": 444791,
+      "packageSizeBytes": 446413,
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -2440,13 +2440,13 @@
       "files": [
         {
           "path": "theme.json",
-          "sha256": "1c11481be640a148b7ef6a9b54a58feaca1d708347e458d16d816b83b90710b9",
+          "sha256": "204993479013d3237bcf4e85034869426a314da0c84e10347d9e39e4174c009f",
           "size": 1074
         },
         {
           "path": "EVAX2Theme.swift",
-          "sha256": "b34b6501f7ae223fd4b076a9c5e1dc17d92427419e8862e29ca7acc1c1f61981",
-          "size": 106524
+          "sha256": "76daa4af238dee80ae97109888dde5e2521b906bf2b1e97441e52a55f3c073bb",
+          "size": 108146
         },
         {
           "path": "assets/eva_stage_x2.png",
@@ -2528,12 +2528,12 @@
       "id": "remq",
       "name": "小蕾姆",
       "shortTag": "Q版动图",
-      "subtitle": "多档位动态表情",
-      "description": "Q 版蕾姆动态主题，档位一换就换表情，玩法是借鉴社区同人主题的思路，素材自己从片子剪的，蓝白配色。同人自用。",
+      "subtitle": "多档位动态表情 · 停车秒睡",
+      "description": "Q 版蕾姆动态主题，档位一换就换表情，玩法是借鉴社区同人主题的思路，素材自己从片子剪的，蓝白配色。任何档位下停稳一秒即自动钻进被窝打盹，起步立刻苏醒。同人自用。",
       "author": "yuyaojinyu",
       "authorUrl": "https://github.com/yuyaojinyu",
       "license": "GPL-3.0-only",
-      "version": "1.6.6",
+      "version": "1.6.7",
       "minAppVersion": "1.6.8",
       "appearance": "light",
       "brands": [
@@ -2550,12 +2550,12 @@
       "subpath": "",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "17d08919cc3e81aed7e01116b34cd19a2e25ffa4",
+      "commitSha": "eb554d68c747c94da3f57f88ad05af5e4f1104b2",
       "entryFile": "RemQTheme.swift",
       "entry": "drawRemQTheme",
       "nitroEntry": "drawRemQNitro",
       "previewPath": null,
-      "packageSizeBytes": 5862420,
+      "packageSizeBytes": 5864318,
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -2570,13 +2570,13 @@
       "files": [
         {
           "path": "theme.json",
-          "sha256": "448f13d170225b0240925b3410bbf53a217a685ac5c9bbbe2a70eab0f7697543",
-          "size": 2253
+          "sha256": "3419abd933a99c413e4de86ae45a205445e2a35cf4e409a6d7d0337f92b8e023",
+          "size": 2347
         },
         {
           "path": "RemQTheme.swift",
-          "sha256": "f0565e35ee90f4914c6c3d1331aa0ef04894bebbda4badcdf77a5f485353be2b",
-          "size": 82917
+          "sha256": "14f900daf14f02d16f30c57e54a3114d825c987fdf758eb336cf2a07be2be94e",
+          "size": 84721
         },
         {
           "path": "remq_a_0.png",
