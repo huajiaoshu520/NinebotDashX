@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T13:39:13Z",
+  "generatedAt": "2026-12-16T08:19:56Z",
   "registryRepo": "huajiaoshu520/NinebotDashX",
   "themes": [
     {
@@ -2073,7 +2073,7 @@
       "author": "Duang",
       "authorUrl": "https://github.com/Emilitiy",
       "license": "GPL-3.0-only",
-      "version": "1.2.1",
+      "version": "1.4.0",
       "minAppVersion": "1.7.0",
       "appearance": "dark",
       "brands": [
@@ -2090,12 +2090,12 @@
       "subpath": "",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "c76f01a9ea91633325c1d64c2877e88fbe4dcb06",
+      "commitSha": "8480eff5a3598443308e0fb25375a8a5d03cc3d5",
       "entryFile": "EvaNervConsole.swift",
       "entry": "drawEvaConsoleTheme",
       "nitroEntry": "drawEvaNitroEffect",
       "previewPath": null,
-      "packageSizeBytes": 2536189,
+      "packageSizeBytes": 3415305,
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -2110,13 +2110,13 @@
       "files": [
         {
           "path": "theme.json",
-          "sha256": "9638bac74cdd44e087047ef65491bee811422c2dc695bc6e344c7f1c9b87059f",
-          "size": 1442
+          "sha256": "7c1b56cc840229368defc16cb18eb1660c0c677cebe8bc70416220ffc4c13e03",
+          "size": 1479
         },
         {
           "path": "EvaNervConsole.swift",
-          "sha256": "149a17b14fde057697fe86e7bc292f0c852da5626a8f623367f00cba5e642a5b",
-          "size": 87330
+          "sha256": "a323dde2fba39acad091547b53cf0afd1b7770de77eb83c985ce679384612826",
+          "size": 103971
         },
         {
           "path": "assets/evaconsole_02.png",
@@ -2139,9 +2139,14 @@
           "size": 724764
         },
         {
-          "path": "assets/evaconsole_asuka_combat.png",
-          "sha256": "42e06988aa9d84c73c0acc28e5122013c6d3dbc9053dd9e1d44715c72e4d455d",
-          "size": 262399
+          "path": "assets/evaconsole_asuka_x2.png",
+          "sha256": "3870f13827738f7b3f795e7dbf647c7a60b91af3d657ed912bd0cf5a2f4f57d2",
+          "size": 513345
+        },
+        {
+          "path": "assets/evaconsole_asuka_white.png",
+          "sha256": "1991f181fb486428fecd58b000ea42c54869a1de7323292abf948789546f080d",
+          "size": 611492
         },
         {
           "path": "assets/evaconsole_asuka_school.png",
@@ -2152,6 +2157,180 @@
           "path": "preview.jpg",
           "sha256": "d7f07d9e8f165a066dd720cd2d9ae7891ebafb6b94fcf915b97a5a2c5be58d74",
           "size": 69423
+        }
+      ]
+    },
+    {
+      "installId": "hot.pearlboi111.dust_stage",
+      "id": "dust_stage",
+      "name": "DUST STAGE · JACK WALL /",
+      "shortTag": "JACK",
+      "subtitle": "JACKBOYS · 透明路线导航",
+      "description": "车速右侧的闪电上透明叠加路线，路名与距离居中显示在路线下方。白色斜切竞速字、银灰压边和本程机械里程窗。黄色跑车标记车速，BMS 与外控功率内嵌在速度尺上沿，越过 40 km/h 触发四秒全屏 STRAIGHT UP。",
+      "author": "pearlboi",
+      "authorUrl": "https://github.com/pearlboi111",
+      "license": "UNLICENSED",
+      "version": "1.13.0",
+      "minAppVersion": "1.7.0",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "racing",
+        "navigation"
+      ],
+      "repo": "https://github.com/pearlboi111/ninebot-theme-jack-wall",
+      "subpath": "",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "80f46aa3e11f96686ff828781728aaace91c541e",
+      "entryFile": "DustStageTheme.swift",
+      "entry": "drawDustStageTheme",
+      "nitroEntry": null,
+      "previewPath": null,
+      "packageSizeBytes": 3650466,
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": false,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": false,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": false
+      },
+      "files": [
+        {
+          "path": "theme.json",
+          "sha256": "cb37b30fb4419fa899a7559a9dbd3df8abf6ac222b546fe43520bf4e16173e85",
+          "size": 1323
+        },
+        {
+          "path": "DustStageTheme.swift",
+          "sha256": "18bbb0bc7094f8c2fbf1afd950cee19938ebb8b234889c4eadb6f85b582cabfe",
+          "size": 38317
+        },
+        {
+          "path": "assets/tour_wall.jpg",
+          "sha256": "c0d35e59aaf4eb916477d225cabddb8c396ecd2b2ba22b7f47100eccbc716d2d",
+          "size": 457786
+        },
+        {
+          "path": "assets/straight_up.png",
+          "sha256": "ecfe171fb8d084f133145d69c710c314893293095bedf6d8cce81a6350d2763c",
+          "size": 92392
+        },
+        {
+          "path": "assets/portrait_0.jpg",
+          "sha256": "d902fe3694001c562f8d0a13a52d82bee7a6255ab3ed240bba46ee28f98ffe34",
+          "size": 713454
+        },
+        {
+          "path": "assets/portrait_1.jpg",
+          "sha256": "097af5f998bc07720bd718568d45170d11c8009a03624ddc3a718aed14e522f6",
+          "size": 709783
+        },
+        {
+          "path": "assets/portrait_2.jpg",
+          "sha256": "fed2b39f86ec199fafbf33a5c89f005a9ed3797881d45de4ee41b39b7ff486a9",
+          "size": 714267
+        },
+        {
+          "path": "assets/portrait_3.jpg",
+          "sha256": "be3fae9e9e4cd0968f446c1949f850febef5d7b0a2c5d49e799ef7650b05a6c7",
+          "size": 707861
+        },
+        {
+          "path": "preview.jpg",
+          "sha256": "3a6f1d4bc90a7888b36e0642fdd41a7883905429f6231faa605f169055588710",
+          "size": 215283
+        }
+      ]
+    },
+    {
+      "installId": "hot.pearlboi111.nitrous_19",
+      "id": "nitrous_19",
+      "name": "NITROUS · No.19",
+      "shortTag": "N2O",
+      "subtitle": "Don Toliver · 白昼耐力赛",
+      "description": "白色赛车大灯，背景与路面光轨在减速时转为冰蓝，稳速后渐回红色。支持呼吸、慢眨眼、透明导航与耐力赛计时栏。",
+      "author": "pearlboi",
+      "authorUrl": "https://github.com/pearlboi111",
+      "license": "UNLICENSED",
+      "version": "2.3.0",
+      "minAppVersion": "1.7.0",
+      "appearance": "light",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "racing",
+        "navigation"
+      ],
+      "repo": "https://github.com/pearlboi111/ninebot-theme-nitrous-19",
+      "subpath": "",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "1552702c486abd0738c29c0e0b42a51a242b12fc",
+      "entryFile": "NitrousTheme.swift",
+      "entry": "drawNitrousTheme",
+      "nitroEntry": null,
+      "previewPath": null,
+      "packageSizeBytes": 1907692,
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": false,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": false,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": false
+      },
+      "files": [
+        {
+          "path": "theme.json",
+          "sha256": "32f9a69fcc65a8c179477aa8f47bf97d8e2c03c909e5860dbb30afe467512100",
+          "size": 1114
+        },
+        {
+          "path": "NitrousTheme.swift",
+          "sha256": "5dfc2d82a325376c3e96af2d511ae0bbaaabdc1193e7f4dbe88d455edf984f5f",
+          "size": 34852
+        },
+        {
+          "path": "assets/pitlane.jpg",
+          "sha256": "ec839464e49e1c88adf9b6f75b13f967294b1c087ce7db3234f7b09802f7dc11",
+          "size": 313098
+        },
+        {
+          "path": "assets/breath.jpg",
+          "sha256": "d0416c97d56ed34ea064b9375c7b0bbffc3b2e6cc78251bbfa6b1b9f882b7586",
+          "size": 1102357
+        },
+        {
+          "path": "assets/eyelids.png",
+          "sha256": "9a853f8e3d7e78baa73a2b7aef2c12b2df72b11d215660e975e2fe1ab5a059eb",
+          "size": 74183
+        },
+        {
+          "path": "assets/cooling.png",
+          "sha256": "59b285b62d317951aa1abd94c411f37fb95c1d070ea70c1df6701a2d47ee3809",
+          "size": 250599
+        },
+        {
+          "path": "preview.jpg",
+          "sha256": "73c7692522437202ffcc105f9ce1e844c837e87af6fa63905c9a218a72e72964",
+          "size": 131489
         }
       ]
     },
@@ -2886,6 +3065,63 @@
       ]
     },
     {
+      "installId": "hot.yuyaojinyu.snowy_christmas",
+      "id": "snowy_christmas",
+      "name": "雪夜圣诞",
+      "shortTag": "纯代码3D",
+      "subtitle": "纯代码绘制的雪夜圣诞场景 · 测试版",
+      "description": "测试版主题：纯代码绘制的雪夜圣诞场景，不使用任何贴图。画面包含 3D 圣诞树、雪地倒影、远山星空与落雪，氮气时镜头抬头可以看到圣诞老人雪橇，另有速度环、功率条、档位和底部状态栏。目前仍在调试阶段，显示细节与动效可能随版本调整。",
+      "author": "yuyaojinyu",
+      "authorUrl": "https://github.com/yuyaojinyu",
+      "license": "GPL-3.0-only",
+      "version": "0.1.10",
+      "minAppVersion": "1.6.8",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "minimal",
+        "scifi"
+      ],
+      "repo": "https://github.com/yuyaojinyu/NinebotDash-SnowyChristmas",
+      "subpath": "",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "ac4be13a9fd64b7055a18d2031890512120dabd3",
+      "entryFile": "SnowyChristmasTheme.swift",
+      "entry": "drawSnowyChristmasTheme",
+      "nitroEntry": "drawSnowyChristmasNitro",
+      "previewPath": null,
+      "packageSizeBytes": 122697,
+      "capabilities": {
+        "reactive": true,
+        "navigation": false,
+        "mapBackdrop": false,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": true,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": false
+      },
+      "files": [
+        {
+          "path": "theme.json",
+          "sha256": "2c6db2080fe9db5d2313591622c445c1873dadf58f898d38f4f4d44d68b7af5f",
+          "size": 1260
+        },
+        {
+          "path": "SnowyChristmasTheme.swift",
+          "sha256": "639f4d51061faa4fffb2a2398af531f164b64bc4ef61248b61eb1bc48ce4ef15",
+          "size": 121437
+        }
+      ]
+    },
+    {
       "installId": "hot.zyfzsi.kuromi",
       "id": "kuromi",
       "name": "库洛米 · 甜酷日记",
@@ -2912,7 +3148,7 @@
       "subpath": "themes/kuromi",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "f789e1cace20d3ad63e02e2b4ccfd6d27ad40e9d",
+      "commitSha": "b8a203ac35b48ad693da3341b4a0cc5be0e49a32",
       "entryFile": "KuromiTheme.swift",
       "entry": "drawKuromiTheme",
       "nitroEntry": "drawKuromiNitro",
@@ -3100,7 +3336,7 @@
       "subpath": "themes/misport",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "f789e1cace20d3ad63e02e2b4ccfd6d27ad40e9d",
+      "commitSha": "b8a203ac35b48ad693da3341b4a0cc5be0e49a32",
       "entryFile": "MiSportTheme.swift",
       "entry": "drawMiSportTheme",
       "nitroEntry": "drawMiSportNitro",
