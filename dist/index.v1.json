@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T08:19:56Z",
+  "generatedAt": "2026-12-16T20:43:05Z",
   "registryRepo": "huajiaoshu520/NinebotDashX",
   "themes": [
     {
@@ -2335,6 +2335,105 @@
       ]
     },
     {
+      "installId": "hot.silencexsj.dragon_ball_ssj",
+      "id": "dragon_ball_ssj",
+      "name": "七龙珠·超赛",
+      "shortTag": "超赛觉醒",
+      "subtitle": "黑发蓄力，金焰升腾，雷光破空",
+      "description": "悟空立于夜幕下的玄武岩擂台。随车速从黑发常态突破到超级赛亚人，再到超二。支持高德骑行导航、胎压监测、功率与纵向 G 值切换及专属氮气特效。",
+      "author": "SilenceXSJ",
+      "authorUrl": "https://github.com/SilenceXSJ",
+      "license": "UNLICENSED",
+      "version": "1.0.0",
+      "minAppVersion": "1.6.8",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "racing",
+        "navigation"
+      ],
+      "repo": "https://github.com/SilenceXSJ/NinebotDash-Theme",
+      "subpath": "themes/dragon_ball_ssj",
+      "mirrors": [
+        "https://gitee.com/SilenceXSJ/NinebotDash-Theme"
+      ],
+      "ref": "main",
+      "commitSha": "be51bda3d7055c87a09f837b444f710dece8a642",
+      "entryFile": "DragonBallSSJTheme.swift",
+      "entry": "drawDragonBallSSJTheme",
+      "nitroEntry": "drawDragonBallSSJNitro",
+      "previewPath": null,
+      "packageSizeBytes": 2019927,
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": true,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": false,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": false
+      },
+      "files": [
+        {
+          "path": "theme.json",
+          "sha256": "399f8b48abfd86fba11065e6bed8b7f46fb60fdeded41703eb078d06dcb0def3",
+          "size": 1357
+        },
+        {
+          "path": "DragonBallSSJTheme.swift",
+          "sha256": "e75f784c61b5d5895338c12651fc26760e29e118f65220981fe6d3c88228f4f4",
+          "size": 54626
+        },
+        {
+          "path": "assets/bg_basalt.jpg",
+          "sha256": "049a9177b06ad040b672e761fa794024aeb8caa2d5e70bc9409fbfa4c91005f2",
+          "size": 162500
+        },
+        {
+          "path": "assets/goku_base.webp",
+          "sha256": "0e7687ed5d3228788e6969149041abf1d0da700a53f2931000e98cbf81c36352",
+          "size": 383076
+        },
+        {
+          "path": "assets/goku_ssj1.webp",
+          "sha256": "1bf404ceca590639612d5f5f38b502c9427b8e6e0834bdb1d627583d830dc5bb",
+          "size": 415088
+        },
+        {
+          "path": "assets/goku_ssj2.webp",
+          "sha256": "0f64f90dbaf2324c40e18eae2681f938ad8a0ab954ca2bcde1fab383d3910e82",
+          "size": 422656
+        },
+        {
+          "path": "assets/aura_ssj1.webp",
+          "sha256": "275dcad57f29b8744b1fcabb74fe8aac0f276309be43f9142c242ba230a87789",
+          "size": 151842
+        },
+        {
+          "path": "assets/aura_ssj2.webp",
+          "sha256": "203e170d7244a868ff57ebe247fdc6b11201687ef0d8effe4e70bf869b97e06e",
+          "size": 197782
+        },
+        {
+          "path": "assets/db_rocks.webp",
+          "sha256": "1ce68ad2734695c3a8cc88e44252c6c2308f8c99ffde7f0a8fbe15a72fe92208",
+          "size": 50904
+        },
+        {
+          "path": "preview.jpg",
+          "sha256": "7dab0f3915afe8a59a928eadbd383cce713ac2df6b51f2c7435c6d35ab06a94f",
+          "size": 180096
+        }
+      ]
+    },
+    {
       "installId": "hot.silencexsj.eva",
       "id": "eva",
       "name": "EVA",
@@ -2636,6 +2735,134 @@
           "path": "preview.jpg",
           "sha256": "b397369d94961dfce94098864a1a174d1eb63a6881cd1cc49b79d12a8a1b3658",
           "size": 168501
+        }
+      ]
+    },
+    {
+      "installId": "hot.silencexsj.misport_ultra",
+      "id": "misport_ultra",
+      "name": "MiSport Ultra",
+      "shortTag": "亮金双弧仪表",
+      "subtitle": "SU7 Ultra 风格 · 高能金色点阵 · 氮气加速光浪",
+      "description": "基于 @Fancy 的 MiSport 1.1.1 改制的非官方主题。金色点阵随功率、车速和氮气强度向外推进，放大双弧与车速，功率在码表下方居中，回收时转为绿色。电量和电压在右侧显示。底栏显示时钟、胎压和天气，4.3 寸为原车指示灯分区留位。支持导航分屏与自定义壁纸。",
+      "author": "@Fancy / SilenceXSJ",
+      "authorUrl": "https://github.com/zyfzsi",
+      "license": "GPL-3.0-only",
+      "version": "1.4.8",
+      "minAppVersion": "1.6.8",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "scifi",
+        "racing",
+        "navigation"
+      ],
+      "repo": "https://github.com/SilenceXSJ/NinebotDash-Theme",
+      "subpath": "themes/misport_ultra",
+      "mirrors": [
+        "https://gitee.com/SilenceXSJ/NinebotDash-Theme"
+      ],
+      "ref": "main",
+      "commitSha": "be51bda3d7055c87a09f837b444f710dece8a642",
+      "entryFile": "MiSportUltraTheme.swift",
+      "entry": "drawMiSportUltraTheme",
+      "nitroEntry": "drawMiSportUltraNitro",
+      "previewPath": null,
+      "packageSizeBytes": 205758,
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": false,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": true,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": true
+      },
+      "files": [
+        {
+          "path": "theme.json",
+          "sha256": "3d47e75bb9657a10635dab4bdf3876e9b1de7a220d2d373d567b1fd966e8fab0",
+          "size": 1371
+        },
+        {
+          "path": "MiSportUltraTheme.swift",
+          "sha256": "3dc0829fc8698338f21b3a0846406e5bb85157e8d3e34794b8d6684a54f80788",
+          "size": 83082
+        },
+        {
+          "path": "preview.jpg",
+          "sha256": "571c80fa1eaa39fab91828aff62ccbfb93d17de3cdfa72d3a2f0dc41f6f4db25",
+          "size": 121305
+        }
+      ]
+    },
+    {
+      "installId": "hot.waynedotapk.retro_twin_dial",
+      "id": "retro_twin_dial",
+      "name": "复古双炮筒",
+      "shortTag": "复古双指针",
+      "subtitle": "经典黑盘镀铬双炮筒 · 左速右功 -1.5~7kW · 极核 6.2 寸全宽对称",
+      "description": "致敬经典 Café Racer 复古机车双炮筒机械仪表：哑光炭黑盘面配多层拉丝镀铬金属外圈、暖象牙白精密刻度与配重橘红指针。左盘显示实时车速与滚轮里程窗，右盘采用固定 -1.5~7 kW 机械功率刻度（5-7 kW 红区、0~-1.5 kW 绿色动能回收区，无功率自动切纵向 G 值），中控集成复古油表式电量电压条与时钟，原生适配极核 AE5i 6.2 寸全宽屏、九号屏避让与高德导航热插拔。",
+      "author": "RideSafe Wayne",
+      "authorUrl": "https://github.com/Waynedotapk",
+      "license": "MIT",
+      "version": "1.0.2",
+      "minAppVersion": "1.6.8",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "mechanical",
+        "racing",
+        "navigation"
+      ],
+      "repo": "https://github.com/Waynedotapk/ninebot-theme-retro-twin-dial",
+      "subpath": "",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "1f6c7f454ea70e97c0b5ac6c82bd08b74fa6d1f8",
+      "entryFile": "RetroTwinDialTheme.swift",
+      "entry": "drawRetroTwinDialTheme",
+      "nitroEntry": null,
+      "previewPath": null,
+      "packageSizeBytes": 104605,
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": false,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": false,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": true
+      },
+      "files": [
+        {
+          "path": "theme.json",
+          "sha256": "a3a273e6d1f05f344a08039f77863fd7266a8689f4b4d35a7689241133c1393d",
+          "size": 1399
+        },
+        {
+          "path": "RetroTwinDialTheme.swift",
+          "sha256": "cfd24e881b7b43d81aa4d1827ef6ebc9838acb62b6226fb9d1748bd751f06ee1",
+          "size": 39221
+        },
+        {
+          "path": "preview.jpg",
+          "sha256": "dc03b6102b282a1064c672db6999c6dd23b469207bab393f47bd26b82ce83cd3",
+          "size": 63985
         }
       ]
     },
@@ -3069,8 +3296,8 @@
       "id": "snowy_christmas",
       "name": "雪夜圣诞",
       "shortTag": "纯代码3D",
-      "subtitle": "纯代码绘制的雪夜圣诞场景 · 测试版",
-      "description": "测试版主题：纯代码绘制的雪夜圣诞场景，不使用任何贴图。画面包含 3D 圣诞树、雪地倒影、远山星空与落雪，氮气时镜头抬头可以看到圣诞老人雪橇，另有速度环、功率条、档位和底部状态栏。目前仍在调试阶段，显示细节与动效可能随版本调整。",
+      "subtitle": "纯代码 3D 实体圣诞树 · 测试版",
+      "description": "测试版主题：纯代码绘制的雪夜圣诞场景，不使用任何贴图。11 层 × 20 面真 3D 实体锥形圣诞树，层底外挑松针、双螺旋金色缎带、釉面彩球与松果，配雪地倒影、远山星空、远处雪松林与落雪；氮气抬头可以看到圣诞老人雪橇，另有速度环、功率条、档位礼物盒与底部状态栏。目前仍在调试阶段，显示细节与动效可能随版本调整。",
       "author": "yuyaojinyu",
       "authorUrl": "https://github.com/yuyaojinyu",
       "license": "GPL-3.0-only",
@@ -3091,12 +3318,12 @@
       "subpath": "",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "ac4be13a9fd64b7055a18d2031890512120dabd3",
+      "commitSha": "e7cabe6188cca128797d2c5a90a277b9e2bb347b",
       "entryFile": "SnowyChristmasTheme.swift",
       "entry": "drawSnowyChristmasTheme",
       "nitroEntry": "drawSnowyChristmasNitro",
       "previewPath": null,
-      "packageSizeBytes": 122697,
+      "packageSizeBytes": 125955,
       "capabilities": {
         "reactive": true,
         "navigation": false,
@@ -3111,13 +3338,13 @@
       "files": [
         {
           "path": "theme.json",
-          "sha256": "2c6db2080fe9db5d2313591622c445c1873dadf58f898d38f4f4d44d68b7af5f",
-          "size": 1260
+          "sha256": "4657e3b44b746f73079154c8ca4e377243366d8246af3349157cf9ef5044c908",
+          "size": 1324
         },
         {
           "path": "SnowyChristmasTheme.swift",
-          "sha256": "639f4d51061faa4fffb2a2398af531f164b64bc4ef61248b61eb1bc48ce4ef15",
-          "size": 121437
+          "sha256": "99022d95ca1cf042d56c1bb17270c343e79da5f2f89dbaab33576bf1ab940103",
+          "size": 124631
         }
       ]
     },
@@ -3148,7 +3375,7 @@
       "subpath": "themes/kuromi",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "b8a203ac35b48ad693da3341b4a0cc5be0e49a32",
+      "commitSha": "e8a2baa008f660846222a6823b00e811cab56b4c",
       "entryFile": "KuromiTheme.swift",
       "entry": "drawKuromiTheme",
       "nitroEntry": "drawKuromiNitro",
@@ -3336,7 +3563,7 @@
       "subpath": "themes/misport",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "b8a203ac35b48ad693da3341b4a0cc5be0e49a32",
+      "commitSha": "e8a2baa008f660846222a6823b00e811cab56b4c",
       "entryFile": "MiSportTheme.swift",
       "entry": "drawMiSportTheme",
       "nitroEntry": "drawMiSportNitro",
