@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T21:44:04Z",
+  "generatedAt": "2026-12-18T21:31:10Z",
   "registryRepo": "huajiaoshu520/NinebotDashX",
   "themes": [
     {
@@ -2363,7 +2363,7 @@
         "https://gitee.com/SilenceXSJ/NinebotDash-Theme"
       ],
       "ref": "main",
-      "commitSha": "1f73fa92329c21706b829c8f5f75eddc31953733",
+      "commitSha": "bebd87fbedb76add8be38d17e8858202c5bbb01e",
       "entryFile": "DragonBallSSJTheme.swift",
       "entry": "drawDragonBallSSJTheme",
       "nitroEntry": "drawDragonBallSSJNitro",
@@ -2744,11 +2744,11 @@
       "name": "MiSport Ultra",
       "shortTag": "亮金双弧仪表",
       "subtitle": "SU7 Ultra 风格 · 高能金色点阵 · 氮气加速光浪",
-      "description": "基于 @Fancy 的 MiSport 1.1.1 改制的非官方主题。高功率或氮气触发时，双弧和刻度淡出，金色点阵从车速中心向外扩散。功率在码表下方居中，回收时转为绿色，电量和电压在右侧显示。4.3 寸采用细弧与单行读数，时钟、胎压和天气避开原车指示灯。支持导航分屏与自定义壁纸。",
+      "description": "基于 @Fancy 的 MiSport 1.1.1 改制的非官方主题。极核 6.2 寸和 AE3 采用居中码表，左侧为电量，右侧为功率与挡位，底栏记录本次行程、胎压、续航和电压。九号按屏蔽区布局，功率在码表下方，4.3 寸底栏避开原车指示灯。高功率或氮气触发时，金色光浪从车速数字向外展开，双弧变暗，挡位和横线隐去。极核保留两侧读数，九号隐藏功率行。时钟、胎压和天气保持常亮。支持导航分屏与自定义壁纸。",
       "author": "@Fancy / SilenceXSJ",
       "authorUrl": "https://github.com/zyfzsi",
       "license": "GPL-3.0-only",
-      "version": "1.4.12",
+      "version": "1.4.19",
       "minAppVersion": "1.6.8",
       "appearance": "dark",
       "brands": [
@@ -2768,12 +2768,12 @@
         "https://gitee.com/SilenceXSJ/NinebotDash-Theme"
       ],
       "ref": "main",
-      "commitSha": "1f73fa92329c21706b829c8f5f75eddc31953733",
+      "commitSha": "bebd87fbedb76add8be38d17e8858202c5bbb01e",
       "entryFile": "MiSportUltraTheme.swift",
       "entry": "drawMiSportUltraTheme",
       "nitroEntry": "drawMiSportUltraNitro",
       "previewPath": null,
-      "packageSizeBytes": 188910,
+      "packageSizeBytes": 208394,
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -2788,18 +2788,18 @@
       "files": [
         {
           "path": "theme.json",
-          "sha256": "f90e311609d08b40be7b319df83f4bf96e509100520b3cbcf966479f1059aeb6",
-          "size": 1390
+          "sha256": "529460158f5ae42f74acd2d2635b62ce4b20b58e64841fa7c6fb0a526c37b12c",
+          "size": 1553
         },
         {
           "path": "MiSportUltraTheme.swift",
-          "sha256": "86b36f489f2a91aa7fd0e0ef34a5d72b481860f3f248ef343a70ff579b9a10a8",
-          "size": 88267
+          "sha256": "49c982c3279b0b4d5a6efa025889f62cea6ac3d4fe0cc588b2d91f41568246e6",
+          "size": 110102
         },
         {
           "path": "preview.jpg",
-          "sha256": "83b26179ce9a2d52fb8a2b98d6e5eaa30f132626ae47a0e0c13e1986baeea66d",
-          "size": 99253
+          "sha256": "2be605ce49c2c86a5c91c528b242227ce0ae524acf3a21e0c28107fae347ff8b",
+          "size": 96739
         }
       ]
     },
@@ -3380,7 +3380,7 @@
       "subpath": "themes/kuromi",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "811d8fea17f9badb9100f09bfbd9f2c1778317a7",
+      "commitSha": "b4ce47714d5a293c25b7ed85319e15a11055a174",
       "entryFile": "KuromiTheme.swift",
       "entry": "drawKuromiTheme",
       "nitroEntry": "drawKuromiNitro",
@@ -3568,7 +3568,7 @@
       "subpath": "themes/misport",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "811d8fea17f9badb9100f09bfbd9f2c1778317a7",
+      "commitSha": "b4ce47714d5a293c25b7ed85319e15a11055a174",
       "entryFile": "MiSportTheme.swift",
       "entry": "drawMiSportTheme",
       "nitroEntry": "drawMiSportNitro",
