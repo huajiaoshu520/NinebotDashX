@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T21:31:10Z",
+  "generatedAt": "2026-12-19T20:49:39Z",
   "registryRepo": "huajiaoshu520/NinebotDashX",
   "themes": [
     {
@@ -2804,6 +2804,133 @@
       ]
     },
     {
+      "installId": "hot.waynedotapk.lfa_cluster",
+      "id": "lfa_cluster",
+      "name": "LFA 机械滑环",
+      "shortTag": "LFA 72V",
+      "subtitle": "雷克萨斯 LFA 机械滑环 · 72V 65A 五阶功率色域 · 导航滑环右移 · AE5i 专属",
+      "description": "极核 AE5i (1024×480) 专属版。致敬 Lexus LFA 机械滑环仪表，专为 72V 20串 + 65A 控制器与 15A 动能回收深度调校：超大环心车速、拉丝钛铝金属滑环、-1.5~7.2kW 进度刻度（功率区间递减）5+1阶细腻渐变光弧与外圈峰值记忆标、实时母线电流推算、起步 LFA 觉醒展开、高德导航滑环右移及防遮挡专属氮气爆发特效。已修复指针与功率数字不一致（改读宿主平滑通道）、km/h 遮挡与 TRIP 偏暗；环心速度数字居中于 POWER 标签与 km/h 之间并放大至内环宽度极限。",
+      "author": "RideSafe Wayne",
+      "authorUrl": "https://github.com/Waynedotapk",
+      "license": "UNLICENSED",
+      "version": "1.0.1",
+      "minAppVersion": "1.6.8",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "mechanical",
+        "racing",
+        "navigation"
+      ],
+      "repo": "https://github.com/Waynedotapk/ninebot-theme-lfa-cluster",
+      "subpath": "",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "25ac5512de3a44dca9da4e5bac831bee31dcaed5",
+      "entryFile": "LfaClusterTheme.swift",
+      "entry": "drawLfaClusterTheme",
+      "nitroEntry": "drawLfaClusterNitro",
+      "previewPath": null,
+      "packageSizeBytes": 130496,
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": false,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": false,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": true
+      },
+      "files": [
+        {
+          "path": "theme.json",
+          "sha256": "ce798f30265944571586c82051fbf46e664b570d2cc15e372625c3b776ee2b8c",
+          "size": 1551
+        },
+        {
+          "path": "LfaClusterTheme.swift",
+          "sha256": "b2eb800fdbe5f175f671ea2b135c5f22eae7086842d0c7f798b7f6b5e32868c7",
+          "size": 63567
+        },
+        {
+          "path": "preview.jpg",
+          "sha256": "fb91a6e50c22494e5304a70f94fd1549da75c8961743b57e1d0275f01fda1856",
+          "size": 65378
+        }
+      ]
+    },
+    {
+      "installId": "hot.waynedotapk.motec_rally",
+      "id": "motec_rally",
+      "name": "WRC 赛车数据台",
+      "shortTag": "MoTeC 极核",
+      "subtitle": "极核专属 WRC / MoTeC 数据矩阵 · 14灯负荷条 · 压降估算 · 导航融合",
+      "description": "专为极核全系宽屏（6.2 寸 AE5i 1024×480、AE3 1600×770 及 7 寸全宽预适配）打造的 WRC / MoTeC 纯血数据采集风格仪表。顶部 14 颗圆形换挡/负荷 LED 灯带（绿→黄→红→峰蓝爆闪），左侧 -1.5~7.2 kW 纵向分段负荷条与数据源状态，中左超大高反差车速，右侧 2×2 清晰矩阵直显整数功率、母线电流、电池电压与负载压降估算（EST ΔV）及 SOC 电量，底栏极简汇总里程/时间/峰值/极速；支持高德导航热插拔与专属蓝光过载氮气特效。",
+      "author": "RideSafe Wayne",
+      "authorUrl": "https://github.com/Waynedotapk",
+      "license": "UNLICENSED",
+      "version": "1.0.0",
+      "minAppVersion": "1.6.8",
+      "appearance": "dark",
+      "brands": [
+        "zeeho"
+      ],
+      "screens": [
+        "6.2inch",
+        "7inch"
+      ],
+      "tags": [
+        "racing",
+        "mechanical",
+        "navigation"
+      ],
+      "repo": "https://github.com/Waynedotapk/ninebot-theme-motec-rally",
+      "subpath": "",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "883f0c98200680435f93313f17cc5994306d8952",
+      "entryFile": "MotecRallyTheme.swift",
+      "entry": "drawMotecRallyTheme",
+      "nitroEntry": "drawMotecRallyNitro",
+      "previewPath": null,
+      "packageSizeBytes": 121074,
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": false,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": false,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": true
+      },
+      "files": [
+        {
+          "path": "theme.json",
+          "sha256": "ade6af36e237467437355dbe93974b9d0d97643cf9ae5c503029a91244627805",
+          "size": 1528
+        },
+        {
+          "path": "MotecRallyTheme.swift",
+          "sha256": "c1d85ffbb829d927191f0a5f178fd2c2695e9885d0d283379a4632995d08ffaa",
+          "size": 42194
+        },
+        {
+          "path": "preview.jpg",
+          "sha256": "79573b7efe37276694b0be789844796c9ea9c41500985dbfaf73c5406aeda329",
+          "size": 77352
+        }
+      ]
+    },
+    {
       "installId": "hot.waynedotapk.retro_twin_dial",
       "id": "retro_twin_dial",
       "name": "复古双炮筒",
@@ -2863,6 +2990,69 @@
           "path": "preview.jpg",
           "sha256": "dc03b6102b282a1064c672db6999c6dd23b469207bab393f47bd26b82ce83cd3",
           "size": 63985
+        }
+      ]
+    },
+    {
+      "installId": "hot.waynedotapk.vfd_digidash",
+      "id": "vfd_digidash",
+      "name": "JDM 荧光数码管",
+      "shortTag": "VFD 90s",
+      "subtitle": "90年代 JDM 荧光数码管 · 全宽功率扫条 · 矢量七段管 · 全尺寸适配",
+      "description": "致敬 Honda S2000 / 300ZX / AE86 90 年代 JDM 真空荧光数码管（VFD）仪表。纯矢量斜切七段管配未点亮暗影残影段，横贯 -1.5~7.2 kW 荧光分段功率扫条（无功率自动切纵向 ±G），左侧立体电池罐与琥珀电压，右侧时钟、整数功率与推算母线电流。全面适配九号 4.3/5/7 寸避让屏、极核 AE5i/AE3、左上/右下异形遮挡镜像、超宽双侧栏、手机横屏及高德导航热插拔，内置专属 VFD 过载氮气特效。",
+      "author": "RideSafe Wayne",
+      "authorUrl": "https://github.com/Waynedotapk",
+      "license": "UNLICENSED",
+      "version": "1.0.0",
+      "minAppVersion": "1.6.8",
+      "appearance": "dark",
+      "brands": [
+        "all"
+      ],
+      "screens": [
+        "all"
+      ],
+      "tags": [
+        "racing",
+        "scifi",
+        "navigation"
+      ],
+      "repo": "https://github.com/Waynedotapk/ninebot-theme-vfd-digidash",
+      "subpath": "",
+      "mirrors": [],
+      "ref": "main",
+      "commitSha": "5656e46928cf880260e86f98f2e93ee2225bff4e",
+      "entryFile": "VfdDigidashTheme.swift",
+      "entry": "drawVfdDigidashTheme",
+      "nitroEntry": "drawVfdDigidashNitro",
+      "previewPath": null,
+      "packageSizeBytes": 162439,
+      "capabilities": {
+        "reactive": true,
+        "navigation": true,
+        "mapBackdrop": true,
+        "continuousDynamic": false,
+        "fullScreenMap": false,
+        "requiresNinebotBLE": false,
+        "usesGear": false,
+        "nitroOpaqueTakeover": false,
+        "customWallpaper": true
+      },
+      "files": [
+        {
+          "path": "theme.json",
+          "sha256": "b8ddd5fa072178156718ba11741241e81b2070aed2c2fc5988cd6ea5942bbf50",
+          "size": 1453
+        },
+        {
+          "path": "VfdDigidashTheme.swift",
+          "sha256": "c88c185d3912a9c04d266a858fdfd247c8d9ba12e2840ed43a26d5935f1c8b45",
+          "size": 72779
+        },
+        {
+          "path": "preview.jpg",
+          "sha256": "62b9c6bbb2d04d31c52cd17e9a8376a278cfea7d5f9090dc8de765cdc15a00d2",
+          "size": 88207
         }
       ]
     },
@@ -3380,7 +3570,7 @@
       "subpath": "themes/kuromi",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "b4ce47714d5a293c25b7ed85319e15a11055a174",
+      "commitSha": "4c282d6348a58e7e88213f54fea43dbfcf894fd8",
       "entryFile": "KuromiTheme.swift",
       "entry": "drawKuromiTheme",
       "nitroEntry": "drawKuromiNitro",
@@ -3568,7 +3758,7 @@
       "subpath": "themes/misport",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "b4ce47714d5a293c25b7ed85319e15a11055a174",
+      "commitSha": "4c282d6348a58e7e88213f54fea43dbfcf894fd8",
       "entryFile": "MiSportTheme.swift",
       "entry": "drawMiSportTheme",
       "nitroEntry": "drawMiSportNitro",
