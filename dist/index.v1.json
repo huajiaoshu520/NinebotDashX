@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T20:49:39Z",
+  "generatedAt": "2026-12-20T21:00:38Z",
   "registryRepo": "huajiaoshu520/NinebotDashX",
   "themes": [
     {
@@ -2363,7 +2363,7 @@
         "https://gitee.com/SilenceXSJ/NinebotDash-Theme"
       ],
       "ref": "main",
-      "commitSha": "bebd87fbedb76add8be38d17e8858202c5bbb01e",
+      "commitSha": "7b152ee577cb88c0a4cd137c046b6836136aec31",
       "entryFile": "DragonBallSSJTheme.swift",
       "entry": "drawDragonBallSSJTheme",
       "nitroEntry": "drawDragonBallSSJNitro",
@@ -2744,11 +2744,11 @@
       "name": "MiSport Ultra",
       "shortTag": "亮金双弧仪表",
       "subtitle": "SU7 Ultra 风格 · 高能金色点阵 · 氮气加速光浪",
-      "description": "基于 @Fancy 的 MiSport 1.1.1 改制的非官方主题。极核 6.2 寸和 AE3 采用居中码表，左侧为电量，右侧为功率与挡位，底栏记录本次行程、胎压、续航和电压。九号按屏蔽区布局，功率在码表下方，4.3 寸底栏避开原车指示灯。高功率或氮气触发时，金色光浪从车速数字向外展开，双弧变暗，挡位和横线隐去。极核保留两侧读数，九号隐藏功率行。时钟、胎压和天气保持常亮。支持导航分屏与自定义壁纸。",
+      "description": "基于 @Fancy 的 MiSport 1.1.1 改制的非官方主题。极核 6.2 寸和 AE3 采用居中码表，左侧为电量，右侧为功率与挡位，底栏记录本次行程、胎压、续航和电压。九号由原车仪表显示挡位，功率在码表下方，4.3 寸加粗双弧，底栏避开原车指示灯。高功率或氮气触发时，金色光浪从车速数字向外展开，双弧变暗。极核保留两侧读数，九号隐藏功率行。时钟、胎压和天气保持常亮。支持导航分屏与自定义壁纸。",
       "author": "@Fancy / SilenceXSJ",
       "authorUrl": "https://github.com/zyfzsi",
       "license": "GPL-3.0-only",
-      "version": "1.4.19",
+      "version": "1.4.21",
       "minAppVersion": "1.6.8",
       "appearance": "dark",
       "brands": [
@@ -2768,12 +2768,12 @@
         "https://gitee.com/SilenceXSJ/NinebotDash-Theme"
       ],
       "ref": "main",
-      "commitSha": "bebd87fbedb76add8be38d17e8858202c5bbb01e",
+      "commitSha": "7b152ee577cb88c0a4cd137c046b6836136aec31",
       "entryFile": "MiSportUltraTheme.swift",
       "entry": "drawMiSportUltraTheme",
       "nitroEntry": "drawMiSportUltraNitro",
       "previewPath": null,
-      "packageSizeBytes": 208394,
+      "packageSizeBytes": 208331,
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -2788,13 +2788,13 @@
       "files": [
         {
           "path": "theme.json",
-          "sha256": "529460158f5ae42f74acd2d2635b62ce4b20b58e64841fa7c6fb0a526c37b12c",
+          "sha256": "1071ec509a70b70df14b18c6ad23c49b77b21f0c5e99fcbfd2345fb29f0684d5",
           "size": 1553
         },
         {
           "path": "MiSportUltraTheme.swift",
-          "sha256": "49c982c3279b0b4d5a6efa025889f62cea6ac3d4fe0cc588b2d91f41568246e6",
-          "size": 110102
+          "sha256": "06e41a54619e6defb78a7403797bc6685742c74d65b3146960d0868d88e5de89",
+          "size": 110039
         },
         {
           "path": "preview.jpg",
