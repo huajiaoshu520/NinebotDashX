@@ -1,6 +1,8 @@
-// Adapted from zyfzsi/NinebotDash v1.6.0, commit 4ed3b90.
+// Copyright (c) 2026 Fancy (zyfzsi) <https://github.com/zyfzsi/NinebotDash>
+// Adapted from zyfzsi/NinebotDash main, commit e8b05309 (2026-12-11).
 // Original source: https://github.com/zyfzsi/NinebotDash
 // SPDX-License-Identifier: GPL-3.0-only
+// Licensed under the GNU General Public License v3.0 with additional terms under Section 7 (see NOTICE).
 
 import Foundation
 
@@ -55,7 +57,14 @@ func drawNavHudTheme(
     // 2. Pluggable Upper-Side Slot:
     //    - Active navigation -> Seamless OLED `NavViewportWidget`
     //    - Cruise (no nav)   -> `CruiseWingWidget` (source + compass ruler + speed wave)
-    drawNavViewportWidget(canvas: canvas, slot: stage.navSlot, slideOffsetX: stage.navSlideOffsetX)
+    drawNavViewportWidget(
+        canvas: canvas,
+        slot: stage.navSlot,
+        slideOffsetX: stage.navSlideOffsetX,
+        ctx: ctx,
+        pal: pal,
+        frameStyle: NavFrameStyle.seamlessVignette
+    )
     drawCruiseWingWidget(
         canvas: canvas,
         slot: stage.upperAltSlot,
@@ -487,9 +496,9 @@ private func drawAeroWingSanctuaries(
     if tm > 0.02 {
         let tpRect = DashRect(
             x: leftR.minX,
-            y: valueY + mHy(m, 15.0),
+            y: valueY + mHy(m, 14.0),
             width: dMax(leftR.width * 0.94, mWx(m, 214.0)),
-            height: mHy(m, 22.0)
+            height: mHy(m, 24.0)
         )
         drawTirePressureWidget(canvas: canvas, rect: tpRect, ctx: ctx, pal: pal, animated: true)
     }

@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(DashXThemeRuntime)
+import UniformTypeIdentifiers
+#endif
 
 struct SettingsView: View {
     @EnvironmentObject var controller: DashboardController
@@ -17,23 +20,9 @@ struct SettingsView: View {
                         LabeledContent("功率基准",
                                        value: "\(controller.powerPercentReference.driveWatts) / \(controller.powerPercentReference.regenWatts) W")
                     }
-                    Picker("氮气触发模式", selection: $controller.nitroTriggerMode) {
-                        Text("自动").tag(NitroTriggerMode.auto)
-                        Text("仅原厂").tag(NitroTriggerMode.factory)
-                        Text("仅算法").tag(NitroTriggerMode.algorithm)
-                    }
-                    Picker("氮气特效", selection: $controller.nitroEffectStyle) {
-                        Text("特效一 · 红光").tag(NitroEffectStyle.redGlow)
-                        Text("特效二 · 紫色穿梭").tag(NitroEffectStyle.purpleWarp)
-                    }
-                    VStack(alignment: .leading, spacing: 6) {
-                        LabeledContent("氮气动效强度",
-                                       value: controller.nosEffectStrength.formatted(.percent.precision(.fractionLength(0))))
-                        Slider(value: $controller.nosEffectStrength, in: 0...2, step: 0.1) {
-                            Text("氮气动效强度")
-                        }
-                    }
                 }
+                NitroSettingsSection()
+
                 Section("推流") {
                     HStack {
                         Text("仪表 IP")
@@ -90,6 +79,12 @@ struct SettingsView: View {
 
                 AppUpdateSection()
 
+                #if canImport(DashXThemeRuntime)
+                Section {
+                    NavigationLink("内置主题更新") { BuiltInThemeUpdatesView() }
+                }
+                #endif
+
                 Section("操作") {
                     Button("清零 App 行程统计") { controller.resetTrip() }
                     Button("导出日志 (.txt)") { exportLogs() }
@@ -123,6 +118,225 @@ struct SettingsView: View {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("NinebotDash-logs.txt")
         try? text.write(to: url, atomically: true, encoding: .utf8)
         exportFile = ExportFile(url: url)
+    }
+}
+
+#if canImport(DashXThemeRuntime)
+private struct BuiltInThemeUpdatesView: View {
+    @EnvironmentObject private var controller: DashboardController
+    @AppStorage("dashboard.builtInThemeUpdateURL") private var link = ""
+    @State private var importing = false
+    @State private var updating = false
+    @State private var status: String?
+
+    var body: some View {
+        Form {
+            Section {
+                TextField("更新包 HTTPS 链接", text: $link)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button("检查内置主题更新") {
+                    guard let url = URL(string: link.trimmingCharacters(in: .whitespacesAndNewlines)),
+                          url.scheme?.lowercased() == "https", url.host != nil else {
+                        status = "请输入主题更新包的 HTTPS 下载链接。"
+                        return
+                    }
+                    apply(url)
+                }
+                .disabled(link.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || updating)
+                Button("导入更新包") { importing = true }
+                    .disabled(updating)
+            } footer: {
+                Text("使用 .ndtheme 更新包。更新后直接使用原来的内置主题。")
+            }
+            if updating {
+                ProgressView("正在应用主题更新")
+            } else if let status {
+                Text(status).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .navigationTitle("内置主题更新")
+        .fileImporter(isPresented: $importing,
+                      allowedContentTypes: [.zip, UTType(importedAs: "app.ninebotdashx.theme-package", conformingTo: .zip)]) { result in
+            switch result {
+            case .success(let url): apply(url)
+            case .failure(let error): status = error.localizedDescription
+            }
+        }
+    }
+
+    private func apply(_ url: URL) {
+        updating = true
+        status = nil
+        Task {
+            defer { updating = false }
+            do {
+                let result = try await controller.updateBuiltInTheme(from: url)
+                status = result.updated
+                    ? "「\(result.theme.title)」已更新至 \(result.version)。"
+                    : "「\(result.theme.title)」已是 \(result.version)。"
+            } catch {
+                status = error.localizedDescription
+            }
+        }
+    }
+}
+#endif
+
+private struct NitroSettingsSection: View {
+    @EnvironmentObject private var controller: DashboardController
+
+    var body: some View {
+        Section("氮气") {
+            Toggle(isOn: $controller.nitroEffectsEnabled) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("氮气加速特效")
+                    Text(strobeOnly ? "氮气触发期间仅显示双侧爆闪。" : "触发氮气时，双侧先爆闪，再进入持续特效。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            NitroPalettePicker(selection: $controller.nitroPalette)
+                .disabled(!controller.nitroEffectsEnabled)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("氮气触发方式")
+                Picker("氮气触发方式", selection: $controller.nitroTriggerMode) {
+                    Text("自动").tag(NitroTriggerMode.auto)
+                    Text("算法").tag(NitroTriggerMode.algorithm)
+                    Text("原厂").tag(NitroTriggerMode.factory)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+
+                Text(triggerDescription)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 4)
+
+            VStack(alignment: .leading, spacing: 8) {
+                LabeledContent("爆闪延迟", value: delayLabel)
+                Slider(value: $controller.nitroStrobeDelay, in: 0...NitroStrobeTiming.strobeOnlyDelay, step: 0.1) {
+                    Text("爆闪延迟")
+                }
+                .accessibilityValue(delayLabel)
+                Text("最左直接进入持续特效，最右保留原仪表并持续双侧爆闪。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 4)
+            .disabled(!controller.nitroEffectsEnabled)
+
+            Toggle(isOn: $controller.algorithmNitroCooldown) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("算法氮气蓄力冷却")
+                    Text("爆发结束冷却后回充，关闭则使用无限氮气。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .disabled(controller.nitroTriggerMode == .factory)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("算法触发灵敏度")
+                Picker("算法触发灵敏度", selection: $controller.nitroSensitivity) {
+                    ForEach(NitroSensitivity.allCases, id: \.self) { sensitivity in
+                        Text(sensitivity.title).tag(sensitivity)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+            }
+            .padding(.vertical, 4)
+            .disabled(controller.nitroTriggerMode == .factory)
+
+            Picker("氮气动效样式", selection: $controller.nitroEffectStyle) {
+                Text("光晕").tag(NitroEffectStyle.redGlow)
+                Text("穿梭").tag(NitroEffectStyle.purpleWarp)
+            }
+            .disabled(!controller.nitroEffectsEnabled || strobeOnly)
+
+            VStack(alignment: .leading, spacing: 6) {
+                LabeledContent("氮气动效强度",
+                               value: controller.nosEffectStrength.formatted(.percent.precision(.fractionLength(0))))
+                Slider(value: $controller.nosEffectStrength, in: 0...2, step: 0.1) {
+                    Text("氮气动效强度")
+                }
+            }
+            .disabled(!controller.nitroEffectsEnabled)
+        }
+    }
+
+    private var strobeOnly: Bool { NitroStrobeTiming.isStrobeOnly(controller.nitroStrobeDelay) }
+
+    private var delayLabel: String {
+        if strobeOnly { return "无限 · 仅爆闪" }
+        return controller.nitroStrobeDelay.formatted(.number.precision(.fractionLength(1))) + " 秒"
+    }
+
+    private var triggerDescription: String {
+        switch controller.nitroTriggerMode {
+        case .auto: "优先使用原厂氮气信号，信号不可用时使用算法。"
+        case .algorithm: "根据车辆加速数据触发氮气。"
+        case .factory: "根据车辆原厂氮气信号触发。"
+        }
+    }
+}
+
+private struct NitroPalettePicker: View {
+    @Binding var selection: NitroPalette
+    @ScaledMetric(relativeTo: .subheadline) private var minimumItemWidth = 75.0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("氮气特效配色")
+                .accessibilityAddTraits(.isHeader)
+
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: minimumItemWidth), spacing: 8)], spacing: 8) {
+                ForEach(NitroPalette.allCases, id: \.self) { palette in
+                    let selected = selection == palette
+                    Button {
+                        selection = palette
+                    } label: {
+                        HStack(spacing: 5) {
+                            swatch(for: palette)
+                                .frame(width: 10, height: 10)
+                                .accessibilityHidden(true)
+                            Text(palette.title)
+                                .font(.subheadline.weight(selected ? .semibold : .regular))
+                        }
+                        .foregroundStyle(.primary)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(
+                            selected ? Color.accentColor.opacity(0.13) : Color.primary.opacity(0.06),
+                            in: RoundedRectangle(cornerRadius: 10)
+                        )
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 10)
+                                .strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 1.5)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    @ViewBuilder
+    private func swatch(for palette: NitroPalette) -> some View {
+        if palette == .rainbow {
+            Circle().fill(AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red],
+                                          center: .center))
+        } else {
+            Circle().fill(Color(red: Double((palette.rgb >> 16) & 255) / 255,
+                                green: Double((palette.rgb >> 8) & 255) / 255,
+                                blue: Double(palette.rgb & 255) / 255))
+        }
     }
 }
 
@@ -193,8 +407,6 @@ private struct AppUpdateSection: View {
     @EnvironmentObject private var controller: DashboardController
     @ViewState private var checking = false
     @ViewState private var feedback = ""
-    @ViewState private var checkingSpeedRules = false
-    @ViewState private var speedRulesFeedback = ""
 
     @ViewState private var available: ReleaseUpdates?
     private let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -206,30 +418,6 @@ private struct AppUpdateSection: View {
             Button(checking ? "正在检查…" : "检查更新") {
                 Task { await check() }
             }.disabled(checking)
-            NavigationLink {
-                DownloadedThemeStoreView(
-                    store: controller.themeStore,
-                    selectedID: controller.downloadedThemeID,
-                    select: controller.selectDownloadedTheme,
-                    didInstall: controller.downloadedThemeDidUpdate,
-                    didDelete: controller.downloadedThemeDidDelete
-                )
-            } label: {
-                Label("检查主题更新", systemImage: "square.and.arrow.down")
-            }
-            Button(checkingSpeedRules ? "正在检查测速规则…" : "检查测速规则更新") {
-                checkingSpeedRules = true
-                speedRulesFeedback = ""
-                Task {
-                    defer { checkingSpeedRules = false }
-                    do {
-                        speedRulesFeedback = try await controller.refreshSpeedRules() ? "已应用新版测速规则" : "测速规则已是最新"
-                    } catch {
-                        speedRulesFeedback = "测速规则更新失败，继续使用当前规则。"
-                    }
-                }
-            }.disabled(checkingSpeedRules)
-            if !speedRulesFeedback.isEmpty { Text(speedRulesFeedback).font(.footnote) }
             if !feedback.isEmpty { Text(feedback).font(.footnote) }
             if let available {
                 Link("前往最新发布 · \(available.iosVersion) (\(available.iosBuild))", destination: available.releasePage)

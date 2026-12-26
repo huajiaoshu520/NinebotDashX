@@ -163,10 +163,13 @@ class ReactiveThemeState {
     private var starportConnectedAt = -1.0
     var starportStartupAge = -1.0
         private set
+    var domStartupAge = -1.0
+        private set
     var starportDriveMix = 0.0
         private set
     var starportBoostMix = 0.0
         private set
+    val domMotion = DOMThemeMotion()
 
     fun advancePowerDial(watts: Double?, longitudinalG: Double) {
         var liveWatts = watts
@@ -319,11 +322,16 @@ class ReactiveThemeState {
         if (!connected) {
             starportConnectedAt = -1.0
             starportStartupAge = -1.0
+            domStartupAge = -1.0
         } else if (starportConnectedAt < 0.0) {
             starportConnectedAt = now
             starportStartupAge = 0.0
+            domStartupAge = 0.0
         } else {
-            starportStartupAge = dMax(starportStartupAge, dClamp(now - starportConnectedAt, 0.0, 2.85))
+            val age = now - starportConnectedAt
+            starportStartupAge = dMax(starportStartupAge, dClamp(age, 0.0, 2.85))
+            // Keep advancing through the complete DOM startup.
+            domStartupAge = dMax(domStartupAge, dClamp(age, 0.0, 8.0))
         }
     }
 
@@ -395,6 +403,7 @@ fun beginReactiveThemeFrame(themeKey: String, canvas: DashCanvas, state: Reactiv
     state.dt = dt
     state.didSnap = snap
     state.trackStarportConnection(connected = s.dashboardConnected, now = now)
+    state.domMotion.trackNOS(releasing = s.nosReleasing, now = now)
 
     val _opt2 = s.vehiclePowerWatts
     if (_opt2 != null) {
@@ -550,12 +559,14 @@ fun beginReactiveThemeFrame(themeKey: String, canvas: DashCanvas, state: Reactiv
         val hasSpeed = s.isSimulated || s.telemetrySource == TelemetrySource.DEMO || (if (s.telemetrySource == TelemetrySource.GPS_IMU) s.hasGPSFix else s.bleConnected)
         state.advanceCharacter(speed = if (hasSpeed) speed else 0.0, peak = peak, output = targetOut)
     }
-    if (themeKey == "gearshift" || themeKey == "motosport" || themeKey == "papaya720") {
+    if (themeKey == "gearshift" || themeKey == "motosport" || themeKey == "papaya720" || themeKey == "dom") {
         val simulatedGear = if (speed >= 58) 5 else (if (speed >= 32) 3 else 2)
         state.advanceVectorGear(s.vehicleGear ?: (if (s.isSimulated && s.vehiclePowerWatts != null) simulatedGear else null))
     }
     if (themeKey == "starport-sentinel") {
         state.advanceStarportMotion(releasingNOS = s.nosReleasing)
+    } else if (themeKey == "dom") {
+        state.domMotion.advance(fx = state, watts = s.vehiclePowerWatts, longitudinalG = gRaw)
     }
 
     return DashThemeContext( screen = screen, metrics = metrics, s = s, signals = sig, power = power, battery = bat, fx = state, now = now )

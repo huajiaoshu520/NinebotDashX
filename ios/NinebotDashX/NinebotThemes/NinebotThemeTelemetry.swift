@@ -45,6 +45,7 @@ struct NinebotThemeTelemetry: Equatable {
     let timestamp: Date
     let isSimulated: Bool
     let maxScaleKmh: Double
+    let minimumReactiveSpeedScale: Double
     let powerScaleOverride: Double?
     let showsNavigation: Bool
     let tires: StockTires
@@ -56,7 +57,6 @@ struct NinebotThemeTelemetry: Equatable {
 
     var batteryNominalVoltage: Int? { nil }
     var batteryIsEstimated: Bool { batterySourceKind == .voltageEstimated }
-    var minimumReactiveSpeedScale: Double { 40 }
 
     init(_ snapshot: TelemetrySnapshot, mapAccuracy: Double?, theme: DashboardTheme?, showsNavigation: Bool = false) {
         speedKmh = snapshot.speedKph.isFinite ? max(0, snapshot.speedKph) : 0
@@ -103,7 +103,8 @@ struct NinebotThemeTelemetry: Equatable {
         case .voltageEstimate: batterySourceKind = .voltageEstimated
         }
         vehicleRangeKm = snapshot.vehicleRangeKm.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
-        vehicleMainPowerOn = snapshot.bleConnected ? true : nil
+        vehicleMainPowerOn = snapshot.bleConnected && !snapshot.isSimulated
+            ? snapshot.stockVehicle.vehicleMainPowerOn : nil
         bleConnected = snapshot.bleConnected
         dashboardConnected = snapshot.dashboardConnected
         batteryLevel = snapshot.phonePercent.map { Double(min(100, max(0, $0))) / 100 } ?? -1
@@ -117,6 +118,7 @@ struct NinebotThemeTelemetry: Equatable {
         nosReleasing = snapshot.stockVehicle.nosReleaseStartedAt != nil
         nosGlowIntensity = snapshot.nosGlowIntensity * snapshot.nosEffectStrength
         maxScaleKmh = Double(SpeedometerScale.maximum(for: snapshot.dialLimit))
+        minimumReactiveSpeedScale = theme == nil ? 40 : 25
         powerScaleOverride = theme == .virtualCockpit ? Double(snapshot.powerPercentReference.driveWatts) : nil
     }
 

@@ -1,6 +1,8 @@
-// Adapted from zyfzsi/NinebotDash v1.6.0, commit 4ed3b90.
+// Copyright (c) 2026 Fancy (zyfzsi) <https://github.com/zyfzsi/NinebotDash>
+// Adapted from zyfzsi/NinebotDash main, commit e8b05309 (2026-12-11).
 // Original source: https://github.com/zyfzsi/NinebotDash
 // SPDX-License-Identifier: GPL-3.0-only
+// Licensed under the GNU General Public License v3.0 with additional terms under Section 7 (see NOTICE).
 
 import Foundation
 
@@ -175,7 +177,14 @@ func drawVirtualCockpitTheme(
     )
 
     // 2. Pluggable Upper-Side Slot: Brushed-Chrome Sport Navigation <-> 3D Machined Power/G Dial
-    drawNavViewportWidget(canvas: canvas, slot: stage.navSlot, slideOffsetX: stage.navSlideOffsetX)
+    drawNavViewportWidget(
+        canvas: canvas,
+        slot: stage.navSlot,
+        slideOffsetX: stage.navSlideOffsetX,
+        ctx: ctx,
+        pal: pal,
+        frameStyle: NavFrameStyle.sportBezel
+    )
     drawCockpitUpperPowerDial(canvas: canvas, slot: stage.upperAltSlot, pulse: pulse, ctx: ctx, pal: pal)
 
     // 3. Symmetrical ride and battery statistics
@@ -387,7 +396,7 @@ private func drawCockpitMainDial(
 
     // Precision chronograph ticks & backlit numerals
     let scaleVal = dMax(s.minimumReactiveSpeedScale, s.maxScaleKmh)
-    let majorStep = scaleVal >= 115.0 ? 20 : 10
+    let majorStep = scaleVal == 25.0 ? 5 : (scaleVal >= 115.0 ? 20 : 10)
     let majorCount = iMax(4, roundInt(scaleVal / toDouble(majorStep)))
     let subDivs = 5
     let totalTicks = majorCount * subDivs

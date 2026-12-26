@@ -1,5 +1,6 @@
 import Combine
 import CoreVideo
+import CryptoKit
 import Foundation
 import UIKit
 
@@ -20,16 +21,23 @@ final class DashboardController: ObservableObject {
     private(set) var snapshot = TelemetrySnapshot()
     let preview = DashboardPreviewState()
     var previewOnScreen = false {
-        didSet { updateWarpPreviewTimer() }
+        didSet { updateAnimationPreviewTimer() }
     }
     var previewCovered = false {
-        didSet { updateWarpPreviewTimer() }
+        didSet { updateAnimationPreviewTimer() }
     }
     private var styles: [String: ThemeStyle] = [:]
     private let drawing = DispatchQueue(label: "dash.dashboard.draw", qos: .userInitiated)
     private let frameSlot = DispatchSemaphore(value: 1)
     private let animationClockOrigin = Date(timeIntervalSinceNow: -ProcessInfo.processInfo.systemUptime)
     private var previewEpoch = 0
+    private struct FirstFramePreparation {
+        let id = UUID()
+        var epoch: Int?
+        var requestedAt: TimeInterval = -.infinity
+        var frame: NinebotStreamer.PreparedFirstFrame?
+    }
+    private var firstFramePreparation: FirstFramePreparation?
     let rideNavigation = RideNavigation()
     @Published private(set) var localCarPlayStatus = ""
     private var localCarPlayID: UUID?
@@ -46,7 +54,33 @@ final class DashboardController: ObservableObject {
     @Published private(set) var uiConnected = false
     private var lastStockUI: TimeInterval = 0
     @Published private(set) var theme: DashboardTheme = .sport {
-        didSet { UserDefaults.standard.set(theme.rawValue, forKey: "dashboard.theme") }
+        didSet {
+            if DashboardTheme.exposesEVA || theme != .mechaCockpit {
+                UserDefaults.standard.set(theme.rawValue, forKey: "dashboard.theme")
+            }
+        }
+    }
+    enum EVAKey: UInt8 {
+        case up, down, left, right, center
+    }
+
+    struct EVASequence {
+        private static let triggerLength = 9
+        private static let triggerDigest: [UInt8] = [67, 51, 224, 121, 247, 87, 246, 3, 151, 132, 27, 40, 7, 56, 196, 194, 208, 213, 39, 43, 151, 41, 178, 41, 126, 112, 25, 186, 236, 112, 143, 209]
+        private(set) var keys: [EVAKey] = []
+
+        mutating func append(_ key: EVAKey) -> Bool {
+            keys.append(key)
+            if keys.count > Self.triggerLength { keys.removeFirst() }
+            guard keys.count == Self.triggerLength,
+                  SHA256.hash(data: Data(keys.map(\.rawValue))).elementsEqual(Self.triggerDigest) else { return false }
+            keys.removeAll()
+            return true
+        }
+    }
+
+    func unlockEVAPreview() {
+        selectBuiltInTheme(.mechaCockpit)
     }
     private struct SpeedRules: Codable, Equatable {
         let schema: Int
@@ -126,11 +160,14 @@ final class DashboardController: ObservableObject {
 
     private func didSelectTheme() {
         rideNavigation.ridingCruiseMapVisible = rideNavigation.enabled && displaysCruiseMap && !demoMode
-        updateWarpPreviewTimer()
+        updateAnimationPreviewTimer()
         renderPreviewNow()
     }
 
-    var supportsThemeWallpaper: Bool { selectedDownloadedTheme?.id != "puremap" }
+    var supportsThemeWallpaper: Bool {
+        if let selectedDownloadedTheme { return selectedDownloadedTheme.allowsWallpaper }
+        return DashboardRenderer.builtInAllowsWallpaper(theme)
+    }
 
     func wallpaperTarget(for slot: ThemeWallpaperSlot) -> ThemeWallpaperTarget {
         ThemeWallpaperTarget(theme: selectedWallpaperTheme, slot: slot)
@@ -165,6 +202,8 @@ final class DashboardController: ObservableObject {
     }
     private var speedSelector = DashboardSpeedSelector()
     private var speedHistory: [Double] = []
+    private var powerHistoryWatts: [Double] = []
+    private var lastPowerSampleAt: TimeInterval?
     private var powerHold = MotorPowerPeakHold()
     private var historyAt = Date.distantPast
     @Published var powerPercentEnabled = false {
@@ -180,9 +219,48 @@ final class DashboardController: ObservableObject {
             renderPreviewNow()
         }
     }
+    @Published var nitroEffectsEnabled = UserDefaults.standard.object(forKey: "dashboard.nitroEffectsEnabled") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(nitroEffectsEnabled, forKey: "dashboard.nitroEffectsEnabled")
+            if !nitroEffectsEnabled { nitroWarpExit = nil }
+            renderPreviewNow()
+        }
+    }
+    @Published var nitroPalette = NitroPalette(
+        rawValue: UserDefaults.standard.string(forKey: "dashboard.nitroPalette") ?? ""
+    ) ?? .purple {
+        didSet {
+            UserDefaults.standard.set(nitroPalette.rawValue, forKey: "dashboard.nitroPalette")
+            renderPreviewNow()
+        }
+    }
+    @Published var nitroStrobeDelay = NitroStrobeTiming.normalizedDelay(
+        UserDefaults.standard.object(forKey: "dashboard.nitroStrobeDelay") as? Double ?? NitroStrobeTiming.defaultDelay
+    ) {
+        didSet {
+            UserDefaults.standard.set(NitroStrobeTiming.normalizedDelay(nitroStrobeDelay), forKey: "dashboard.nitroStrobeDelay")
+            if NitroStrobeTiming.isStrobeOnly(nitroStrobeDelay) { nitroWarpExit = nil }
+            renderPreviewNow()
+        }
+    }
+    @Published var algorithmNitroCooldown = UserDefaults.standard.object(forKey: "dashboard.algorithmNitroCooldown") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(algorithmNitroCooldown, forKey: "dashboard.algorithmNitroCooldown")
+            nitroSimulation = NitroSimulation()
+        }
+    }
+    @Published var nitroSensitivity = NitroSensitivity(
+        rawValue: UserDefaults.standard.string(forKey: "dashboard.nitroSensitivity") ?? ""
+    ) ?? .standard {
+        didSet {
+            UserDefaults.standard.set(nitroSensitivity.rawValue, forKey: "dashboard.nitroSensitivity")
+            nitroSimulation = NitroSimulation()
+        }
+    }
+
     @Published var nitroEffectStyle = NitroEffectStyle(
         rawValue: UserDefaults.standard.string(forKey: "dashboard.nitroEffectStyle") ?? ""
-    ) ?? .redGlow {
+    ) ?? .purpleWarp {
         didSet {
             UserDefaults.standard.set(nitroEffectStyle.rawValue, forKey: "dashboard.nitroEffectStyle")
             renderPreviewNow()
@@ -219,7 +297,14 @@ final class DashboardController: ObservableObject {
     }
     @Published private(set) var waitingForPower = false
     @Published var streaming = false {
-        didSet { if renderTimer != nil { installRenderTimer() } }
+        didSet {
+            if !DashboardTheme.exposesEVA, oldValue, !streaming,
+               selectedWallpaperTheme == .builtIn(.mechaCockpit) {
+                let saved = UserDefaults.standard.string(forKey: "dashboard.theme").flatMap(DashboardTheme.init(rawValue:))
+                selectBuiltInTheme(saved == .mechaCockpit ? .firefly : saved ?? .firefly)
+            }
+            if renderTimer != nil { installRenderTimer() }
+        }
     }
     @Published var streamStatus = "未推流"
     private let wallpapers = ThemeWallpaperStore()
@@ -299,7 +384,7 @@ final class DashboardController: ObservableObject {
     private var lastPreviewAt: TimeInterval = 0
     private var lastStatusSampleAt: TimeInterval = -.infinity
     private var renderTimer: Timer?
-    private var warpPreviewTimer: Timer?
+    private var animationPreviewTimer: Timer?
     private var trip = TripStats(heartbeatTimeout: NinebotStreamer.heartbeatTimeout)
     private var cancellables = Set<AnyCancellable>()
     private var lastSpeedUpdateAt: TimeInterval = 0
@@ -319,8 +404,11 @@ final class DashboardController: ObservableObject {
         if savedTheme == "powerMax" {
             theme = .virtualCockpit
             UserDefaults.standard.set(DashboardTheme.virtualCockpit.rawValue, forKey: "dashboard.theme")
+        } else if let saved = savedTheme.flatMap(DashboardTheme.init(rawValue:)),
+                  DashboardTheme.exposesEVA || saved != .mechaCockpit {
+            theme = saved
         } else {
-            theme = DashboardTheme(rawValue: savedTheme ?? "") ?? .firefly
+            theme = DashboardTheme.exposesEVA ? .mechaCockpit : .firefly
         }
         if let savedDownload = UserDefaults.standard.string(forKey: "dashboard.downloadedTheme") {
             downloadedThemeID = themeStore.installed[savedDownload] == nil ? nil : savedDownload
@@ -367,13 +455,13 @@ final class DashboardController: ObservableObject {
         center.publisher(for: UIApplication.didEnterBackgroundNotification)
             .sink { [weak self] _ in
                 self?.streamer.setBackgrounded(true)
-                self?.updateWarpPreviewTimer()
+                self?.updateAnimationPreviewTimer()
             }
             .store(in: &cancellables)
         center.publisher(for: UIApplication.didBecomeActiveNotification)
             .sink { [weak self] _ in
                 self?.streamer.setBackgrounded(false)
-                self?.updateWarpPreviewTimer()
+                self?.updateAnimationPreviewTimer()
             }
             .store(in: &cancellables)
         UIDevice.current.isBatteryMonitoringEnabled = true
@@ -456,36 +544,42 @@ final class DashboardController: ObservableObject {
         }
         renderTimer = timer
         RunLoop.main.add(timer, forMode: .common)
-        updateWarpPreviewTimer()
+        updateAnimationPreviewTimer()
     }
 
     private var isWarpTheme: Bool { theme == .warpTunnel && downloadedThemeID == nil }
+    private var isBundledEVATheme: Bool {
+        DashboardTheme.exposesEVA && theme == .mechaCockpit && downloadedThemeID == nil
+    }
 
     private var canPreview: Bool {
         previewOnScreen && !previewCovered && UIApplication.shared.applicationState != .background
     }
 
-    private func updateWarpPreviewTimer() {
-        guard renderTimer != nil, isWarpTheme, canPreview, !streaming else {
-            warpPreviewTimer?.invalidate()
-            warpPreviewTimer = nil
+    private func updateAnimationPreviewTimer() {
+        if isBundledEVATheme, canPreview { DashboardRenderer.prepareBundledEVACockpit() }
+        guard renderTimer != nil, isWarpTheme || isBundledEVATheme, canPreview, !streaming else {
+            animationPreviewTimer?.invalidate()
+            animationPreviewTimer = nil
             return
         }
-        guard warpPreviewTimer == nil else { return }
+        let interval = 1.0 / (isBundledEVATheme ? 30.0 : 20.0)
+        guard animationPreviewTimer?.timeInterval != interval else { return }
+        animationPreviewTimer?.invalidate()
         // Animate from the latest telemetry snapshot without polling Bluetooth at preview cadence.
-        let timer = Timer(timeInterval: 1.0 / 20.0, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.requestFrame(preview: true, video: false, at: ProcessInfo.processInfo.systemUptime)
             }
         }
         timer.tolerance = 0.002
-        warpPreviewTimer = timer
+        animationPreviewTimer = timer
         RunLoop.main.add(timer, forMode: .common)
     }
 
     func stop() {
         renderTimer?.invalidate(); renderTimer = nil
-        updateWarpPreviewTimer()
+        updateAnimationPreviewTimer()
         fusion.stop()
         stopLocalCarPlay()
         stopStreaming()
@@ -514,7 +608,9 @@ final class DashboardController: ObservableObject {
             localCarPlayStatus = "请先让 iPhone 加入 Wi-Fi。"
             return
         }
-        guard let identity = try? AccessoryIdentityStore.load() else {
+        let installedIdentity = try? AccessoryIdentityStore.load()
+        let availableIdentity = installedIdentity
+        guard let identity = availableIdentity else {
             localCarPlayStatus = "请先导入有效的 CarPlay 配件认证身份。"
             return
         }
@@ -642,6 +738,8 @@ final class DashboardController: ObservableObject {
         // send navi-on (0x71). The dashboard then wakes its Wi-Fi projection.
         if vehicle.garage.selected != nil {
             navigationRequested = true
+            firstFramePreparation = FirstFramePreparation()
+            requestFrame(preview: false, video: false, at: ProcessInfo.processInfo.systemUptime)
             vehicle.startProjection()
             logStore.log("已通过 BLE 请求仪表开启导航投屏（免九号出行）")
         } else {
@@ -672,6 +770,7 @@ final class DashboardController: ObservableObject {
         resumingUDP = false
         hadHeartbeat = false
         udpSession = nil
+        firstFramePreparation = nil
         rideVehicleID = nil
         wakeProbe.reset()
         streamStatus = "未推流"
@@ -691,6 +790,7 @@ final class DashboardController: ObservableObject {
         resumingUDP = false
         hadHeartbeat = false
         udpSession = nil
+        firstFramePreparation = nil
         wakeProbe.begin(knownOffline: knownOffline)
         streamer.stop(notifyDashboard: false)
         streamStatus = "等待仪表重新上线…"
@@ -750,12 +850,18 @@ final class DashboardController: ObservableObject {
         guard udpSession == nil else { return }
         let id = UUID()
         udpSession = id
+        let frame = firstFramePreparation?.epoch == previewEpoch ? firstFramePreparation?.frame : nil
+        firstFramePreparation = nil
+        streamer.start(config: streamConfig, sessionID: id, firstFrame: frame)
+    }
+
+    private var streamConfig: NinebotStreamer.Config {
         var config = NinebotStreamer.Config()
         config.dashboardIP = dashboardIP.trimmingCharacters(in: .whitespacesAndNewlines)
         config.resumingAfterPower = resumingUDP
         config.model = screenModel
         config.fps = min(fpsSelection, screenModel.maximumFPS)
-        streamer.start(config: config, sessionID: id)
+        return config
     }
 
     func toggleDemo() {
@@ -817,13 +923,14 @@ final class DashboardController: ObservableObject {
 
         let uptime = ProcessInfo.processInfo.systemUptime
         let showsGear = if let downloaded = selectedDownloadedTheme {
-            downloaded.id == "gearshift" || downloaded.id == "papaya720"
+            downloaded.usesVehicleGear
         } else {
             theme == .bmwSport
         }
         let stock = vehicle.pollStockTelemetry(at: uptime, includeSpeed: speedMode != .gps,
                                                fastSpeed: speedMode != .gps && !demoMode,
                                                includeGear: showsGear && !demoMode,
+                                               includeDisplayStatus: !demoMode && selectedDownloadedTheme?.readsDisplayStatus == true,
                                                canSyncStatusTheme: streaming && !waitingForPower && streamer.state == .streaming,
                                                brakingSince: nil,
                                                speedLifetime: speedMode == .hybrid ? speedRules.hybridWheelLifetimeSeconds : StockVehicleField.speed.lifetime)
@@ -867,12 +974,15 @@ final class DashboardController: ObservableObject {
 
         if !s.bleConnected || demoMode {
             factoryNitroSeen = false
-        } else if stock.nosPercent != nil {
+        } else if let percent = stock.nosPercent, percent > 0 || stock.nosReleaseStartedAt != nil {
             factoryNitroSeen = true
         }
-        if demoMode { demo.snapshot(into: &s, at: uptime) }
+        if demoMode {
+            demo.snapshot(into: &s, at: uptime, nitroStrobeDelay: NitroStrobeTiming.normalizedDelay(nitroStrobeDelay))
+        }
         if !demoMode && (nitroTriggerMode == .algorithm || (nitroTriggerMode == .auto && !factoryNitroSeen)) {
-            nitroSimulation.apply(to: &s, at: uptime)
+            nitroSimulation.apply(to: &s, at: uptime, sensitivity: nitroSensitivity,
+                                  cooldownEnabled: algorithmNitroCooldown)
         } else {
             nitroSimulation = NitroSimulation()
         }
@@ -890,6 +1000,17 @@ final class DashboardController: ObservableObject {
             historyAt = now
         }
         s.speedHistory = speedHistory
+        if selectedWallpaperTheme == .builtIn(.mechaCockpit), let watts = gauge.watts {
+            if uptime - (lastPowerSampleAt ?? -.infinity) >= 0.2 {
+                powerHistoryWatts.append(watts)
+                if powerHistoryWatts.count > 36 { powerHistoryWatts.removeFirst() }
+                lastPowerSampleAt = uptime
+            }
+        } else {
+            powerHistoryWatts.removeAll(keepingCapacity: true)
+            lastPowerSampleAt = nil
+        }
+        s.powerHistoryWatts = powerHistoryWatts
         if let watts = s.vehiclePowerWatts, watts.isFinite {
             s.cockpitLastWatts = watts
             s.cockpitPowerMix = min(1, snapshot.cockpitPowerMix + max(0, dt) / 0.35)
@@ -897,7 +1018,9 @@ final class DashboardController: ObservableObject {
             s.cockpitLastWatts = snapshot.cockpitLastWatts
             s.cockpitPowerMix = max(0, snapshot.cockpitPowerMix - max(0, dt) / 0.35)
         }
-        if let onset = snapshot.stockVehicle.nosReleaseStartedAt, s.stockVehicle.nosReleaseStartedAt == nil {
+        if NitroStrobeTiming.isStrobeOnly(nitroStrobeDelay) {
+            nitroWarpExit = nil
+        } else if let onset = snapshot.stockVehicle.nosReleaseStartedAt, s.stockVehicle.nosReleaseStartedAt == nil {
             nitroWarpExit = (onset, uptime)
         } else if s.stockVehicle.nosReleaseStartedAt != nil {
             nitroWarpExit = nil
@@ -911,15 +1034,16 @@ final class DashboardController: ObservableObject {
 
         watchVehicleNavigation()
 
-        let fadingNitroWarp = nitroEffectStyle == .purpleWarp
+        let fadingNitroWarp = nitroEffectsEnabled && nitroEffectStyle == .purpleWarp
             && nitroWarpExit.map { uptime - $0.endedAt < 0.5 } == true
         let animatedPreview = (selectedDownloadedTheme?.isAnimated ?? theme.isContinuousDynamic) || s.isSimulated || s.stockVehicle.nosReleaseStartedAt != nil || fadingNitroWarp || s.speedKph > 0.5
             || abs(s.vehiclePowerWatts ?? 0) > 15
         let previewInterval = (animatedPreview || localCarPlayActive || animatingDial) ? 0.061 : 0.19
         let normalWallpaper = wallpaperTarget(for: .normal)
         let sendVideo = streaming && !waitingForPower && (streamer.state == .streaming || streamer.state == .waitingReply)
-        let wantsPreview = canPreview && (isWarpTheme ? warpPreviewTimer == nil :
-            ((supportsThemeWallpaper && wallpapers.isAnimated(normalWallpaper)) || resourceGIF != nil || uptime - lastPreviewAt >= previewInterval))
+        let wantsPreview = canPreview && animationPreviewTimer == nil && (isWarpTheme
+            || (supportsThemeWallpaper && wallpapers.isAnimated(normalWallpaper))
+            || resourceGIF != nil || uptime - lastPreviewAt >= previewInterval)
         requestFrame(preview: wantsPreview, video: sendVideo, at: uptime)
     }
 
@@ -955,7 +1079,21 @@ final class DashboardController: ObservableObject {
 
     // The render queue releases the slot without waiting for SwiftUI to publish the preview.
     private func requestFrame(preview wantsPreview: Bool, video: Bool, at uptime: TimeInterval) {
-        guard wantsPreview || video, frameSlot.wait(timeout: .now()) == .success else { return }
+        let preparationID: UUID?
+        if let preparation = firstFramePreparation, udpSession == nil, !waitingForPower,
+           preparation.epoch != previewEpoch || uptime - preparation.requestedAt >= 3 {
+            preparationID = preparation.id
+        } else {
+            preparationID = nil
+        }
+        guard wantsPreview || video || preparationID != nil,
+              frameSlot.wait(timeout: .now()) == .success else { return }
+        let preparationConfig = preparationID == nil ? nil : streamConfig
+        if preparationConfig != nil {
+            if firstFramePreparation?.epoch != previewEpoch { firstFramePreparation?.frame = nil }
+            firstFramePreparation?.epoch = previewEpoch
+            firstFramePreparation?.requestedAt = uptime
+        }
         if wantsPreview { lastPreviewAt = uptime }
         var frame = snapshot
         frame.powerPercentReference = powerPercentReference
@@ -963,25 +1101,29 @@ final class DashboardController: ObservableObject {
         frame.nosEffectStrength = nosEffectStrength
         let theme = self.theme, downloaded = selectedDownloadedTheme
         rideNavigation.usesWideBasemap = downloaded?.id == "puremap" && downloaded?.bundle.vector?.schema == 3
-        let nosStart = frame.stockVehicle.nosReleaseStartedAt
-        if isWarpTheme {
+        frame.nitroPalette = nitroPalette
+        let effectOn = nitroEffectsEnabled && nosEffectStrength > 0
+        let delay = NitroStrobeTiming.normalizedDelay(nitroStrobeDelay)
+        frame.nitroStrobeDelay = delay
+        let nosStart = frame.prepareNitroStrobe(at: uptime, effectsEnabled: effectOn)
+        if isWarpTheme || isBundledEVATheme {
             frame.timestamp = animationClockOrigin.addingTimeInterval(uptime)
-            frame.nosGlowIntensity = NOSGlowPulse.intensity(at: uptime, since: nosStart)
         }
+        frame.nosGlowIntensity = NOSGlowPulse.intensity(at: uptime, since: nosStart)
         let hasNitroWallpaper = supportsThemeWallpaper && wallpapers.image(for: wallpaperTarget(for: .nos)) != nil
-        if hasNitroWallpaper {
-            frame.nosGlowIntensity = 0
-        }
-        if !hasNitroWallpaper, nosEffectStrength > 0 {
+        if hasNitroWallpaper { frame.nosGlowIntensity = 0 }
+        if effectOn, !hasNitroWallpaper, !frame.nitroStrobeOnly {
             switch nitroEffectStyle {
             case .redGlow:
                 frame.centerNOSPhase = NOSGlowPulse.phase(at: uptime, since: nosStart)
             case .purpleWarp:
                 frame.nosGlowIntensity = 0
+                let entryOffset = delay == 0 ? 0.72 : 0
                 if let nosStart {
-                    frame.nitroWarpElapsed = max(0, uptime - nosStart)
-                } else if let exit = nitroWarpExit, uptime - exit.endedAt < 0.5 {
-                    frame.nitroWarpElapsed = max(0, exit.endedAt - exit.onset)
+                    frame.nitroWarpElapsed = max(0, uptime - nosStart) + entryOffset
+                } else if frame.nitroStrobeElapsed == nil, let exit = nitroWarpExit,
+                          exit.endedAt - exit.onset >= delay, uptime - exit.endedAt < 0.5 {
+                    frame.nitroWarpElapsed = exit.endedAt - exit.onset - delay + entryOffset
                     frame.nitroWarpFade = max(0, 1 - (uptime - exit.endedAt) / 0.5)
                 }
             }
@@ -1022,7 +1164,7 @@ final class DashboardController: ObservableObject {
                 var statusLuminance: Int?
                 let capture: ((UIImage?) -> Void)? = wantsPreview ? { image = $0 } : nil
                 let sample: ((Int) -> Void)? = samplesStatus ? { statusLuminance = $0 } : nil
-                if video, let next = renderer.makePixelBuffer(),
+                if video || preparationConfig != nil, let next = renderer.makePixelBuffer(),
                    renderer.render(snapshot: s, theme: theme, into: next, wallpaper: wallpaper, style: style,
                                    guidance: guidance, showsNavigation: showsNavigation, capturePreview: capture,
                                    captureStatusLuminance: sample, downloaded: downloaded) {
@@ -1037,7 +1179,15 @@ final class DashboardController: ObservableObject {
                 DispatchQueue.main.async { [weak self] in
                     guard let self else { return }
                     guard self.theme == theme, self.previewEpoch == epoch else { return }
-                    if let buffer = completed.0, self.streaming, !self.waitingForPower, self.udpSession == session {
+                    if let buffer = completed.0, let preparationConfig, let preparationID,
+                       self.firstFramePreparation?.id == preparationID {
+                        self.streamer.prepareFirstFrame(buffer, config: preparationConfig) { [weak self] frame in
+                            guard let self, self.firstFramePreparation?.id == preparationID,
+                                  self.previewEpoch == epoch,
+                                  self.firstFramePreparation?.requestedAt == uptime else { return }
+                            if let frame { self.firstFramePreparation?.frame = frame }
+                        }
+                    } else if video, let buffer = completed.0, self.streaming, !self.waitingForPower, self.udpSession == session {
                         self.streamer.submitFrame(buffer, timestampMs: Int64(uptime * 1000))
                         if let luminance = completed.2, self.streamer.state == .streaming {
                             self.lastStatusSampleAt = uptime
@@ -1058,7 +1208,7 @@ final class DashboardController: ObservableObject {
     }
 
     func importWallpaper(_ provider: NSItemProvider, for target: ThemeWallpaperTarget) {
-        if case .downloaded("puremap") = target.theme { return }
+        guard target.theme != .builtIn(.mechaCockpit), target.theme != .downloaded("puremap") else { return }
         let request = UUID()
         pendingWallpapers[target] = request
         WallpaperPickerImport.load(provider) { [weak self] result in
@@ -1087,9 +1237,21 @@ final class DashboardController: ObservableObject {
 
     func renderPreviewNow() {
         previewEpoch &+= 1
+        if udpSession != nil { streamer.discardPreparedFirstFrame() }
         lastPreviewAt = 0
         requestFrame(preview: previewOnScreen && !previewCovered, video: false, at: ProcessInfo.processInfo.systemUptime)
     }
+
+    #if canImport(DashXThemeRuntime)
+    func updateBuiltInTheme(from url: URL) async throws -> BuiltInThemeUpdates.Result {
+        let result = try await DashboardRenderer.updateBuiltInTheme(from: url)
+        if result.updated, result.theme == theme, downloadedThemeID == nil {
+            objectWillChange.send()
+            renderPreviewNow()
+        }
+        return result
+    }
+    #endif
 }
 
 extension NinebotStreamer.State {

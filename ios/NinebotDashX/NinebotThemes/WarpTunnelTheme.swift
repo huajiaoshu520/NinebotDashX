@@ -1,6 +1,8 @@
-// Adapted from zyfzsi/NinebotDash v1.6.0, commit 4ed3b90.
+// Copyright (c) 2026 Fancy (zyfzsi) <https://github.com/zyfzsi/NinebotDash>
+// Adapted from zyfzsi/NinebotDash main, commit e8b05309 (2026-12-11).
 // Original source: https://github.com/zyfzsi/NinebotDash
 // SPDX-License-Identifier: GPL-3.0-only
+// Licensed under the GNU General Public License v3.0 with additional terms under Section 7 (see NOTICE).
 
 import Foundation
 
@@ -141,7 +143,14 @@ func drawWarpTunnelTheme(
     canvas.drawNOSBackdrop()
 
     // 3. Pluggable OLED Navigation Viewport (seamless cyan HUD)
-    drawNavViewportWidget(canvas: canvas, slot: stage.navSlot, slideOffsetX: stage.navSlideOffsetX)
+    drawNavViewportWidget(
+        canvas: canvas,
+        slot: stage.navSlot,
+        slideOffsetX: stage.navSlideOffsetX,
+        ctx: ctx,
+        pal: pal,
+        frameStyle: NavFrameStyle.seamlessVignette
+    )
 
     // 4. Center Holographic Speed Core + Mandatory Current Time (`HH:mm`) Crown
     drawWarpSpeedCore(
@@ -190,7 +199,8 @@ private func drawWarpTunnelScene(
 ) {
     let m = ctx.metrics
     let fx = ctx.fx
-    let work = DashRect(x: 0.0, y: 0.0, width: ctx.screen.width, height: ctx.screen.height)
+    let sp = ctx.screen
+    let fullRect = DashRect(x: 0.0, y: 0.0, width: sp.width, height: sp.height)
     let vpX = coreCx + fx.rollOffset * m.geomScale
     let vpY = coreCy + mHy(m, 6.0)
     let accent = warpReactiveAccent(fx: fx, pal: wp)
@@ -201,18 +211,18 @@ private func drawWarpTunnelScene(
             : mixColor(wp.cobalt, wp.violet, dClamp(fx.warpSurge * 0.65, 0.0, 0.65)))
 
     canvas.save()
-    canvas.clipRect(rect: work)
+    canvas.clipRect(rect: fullRect)
 
     canvas.fillLinearGradient(
-        rect: work,
-        x1: work.midX, y1: work.minY, x2: work.midX, y2: work.maxY,
+        rect: fullRect,
+        x1: fullRect.midX, y1: 0.0, x2: fullRect.midX, y2: sp.height,
         colors: [rgba(2.0, 5.0, 14.0), rgba(4.0, 13.0, 30.0), rgba(3.0, 8.0, 20.0)],
         locations: [0.0, 0.42, 1.0]
     )
-    // DASHX-ANDROID-WALLPAPER
+
     let nebulaAlpha = 0.24 + 0.22 * fx.warpSurge + 0.06 * idleBreath + 0.14 * fx.redlineGlow * redPulse
     canvas.drawRadialGradient(
-        cx: vpX, cy: vpY, radius: work.width * 0.50,
+        cx: vpX, cy: vpY, radius: sp.width * 0.56,
         colors: [
             withAlpha(accent, dMin(0.60, nebulaAlpha)),
             withAlpha(farAccent, dMin(0.30, nebulaAlpha * 0.48)),
@@ -221,12 +231,12 @@ private func drawWarpTunnelScene(
         locations: [0.0, 0.44, 1.0]
     )
 
-    // Converging 3D perspective corridor rails
-    let baseRx = work.width * 0.415
-    let baseRy = work.height * 0.48
+    // Converging 3D perspective corridor rails spanning full-bleed canvas
+    let baseRx = sp.width * 0.45
+    let baseRy = sp.height * 0.52
     let railXs: [Double] = [-0.48, 0.48, 1.0, 1.0, 0.48, -0.48, -1.0, -1.0, -1.0, 1.0, -0.20, 0.20]
     let railYs: [Double] = [-1.0, -1.0, -0.44, 0.44, 1.0, 1.0, 0.44, -0.44, 0.0, 0.0, 1.0, 1.0]
-    let nearS = 1.48
+    let nearS = 1.72
     let midS = 0.56
     let farS = 0.16
 
@@ -294,7 +304,7 @@ private func drawWarpTunnelScene(
         let u = dRem(hashUnit(i, 43) + fx.starPhase * laneSpeed, 1.0)
         let dx = dCos(theta) * 1.50
         let dy = dSin(theta) * 0.94
-        let r0 = mPx(m, 34.0) * dExp(u * 2.38)
+        let r0 = mPx(m, 38.0) * dExp(u * 2.52)
         let streakLen = mPx(m, (5.0 + 15.0 * u) + (28.0 + 118.0 * u) * fx.warpSurge * laneSpeed)
         let starAlpha = dClamp((u - 0.08) / 0.22, 0.0, 1.0) * dClamp((1.0 - u) / 0.10, 0.0, 1.0) * (0.36 + 0.60 * u) * (0.64 + 0.46 * fx.warpSurge)
         if starAlpha > 0.02 {
@@ -307,21 +317,15 @@ private func drawWarpTunnelScene(
         }
     }
 
+    // Dark translucent cockpit floor veil below midLoadSlot for crystal-clear telemetry contrast.
+    // The existing custom wallpaper keeps its tonal range.
     if !canvas.hasWallpaper {
-        // Dark translucent cockpit floor veil below midLoadSlot for crystal-clear telemetry contrast
         let veilTop = stage.midLoadSlot.rect.minY - mHy(m, 8.0)
         canvas.fillLinearGradient(
-            rect: DashRect(x: work.minX, y: veilTop, width: work.width, height: dMax(20.0, work.maxY - veilTop)),
-            x1: work.midX, y1: veilTop, x2: work.midX, y2: work.maxY,
-            colors: [rgba(2.0, 5.0, 14.0, 0.0), rgba(2.0, 6.0, 16.0, 0.72), rgba(1.0, 4.0, 12.0, 0.90)],
+            rect: DashRect(x: 0.0, y: veilTop, width: sp.width, height: dMax(20.0, stage.workRect.maxY - veilTop)),
+            x1: fullRect.midX, y1: veilTop, x2: fullRect.midX, y2: stage.workRect.maxY,
+            colors: [rgba(2.0, 5.0, 14.0, 0.0), rgba(2.0, 6.0, 16.0, 0.72), rgba(1.0, 4.0, 12.0, 0.88)],
             locations: [0.0, 0.40, 1.0]
-        )
-
-        // Soft top feather along workRect.minY
-        canvas.fillLinearGradient(
-            rect: DashRect(x: work.minX, y: work.minY, width: work.width, height: mHy(m, 24.0)),
-            x1: work.midX, y1: work.minY, x2: work.midX, y2: work.minY + mHy(m, 24.0),
-            colors: [rgba(0.0, 0.0, 0.0, 0.92), rgba(0.0, 0.0, 0.0, 0.0)]
         )
     }
 
@@ -601,7 +605,8 @@ private func drawWarpTelemetryDeck(
     canvas.drawLine(x1: leftWingL, y1: barY, x2: leftWingR, y2: barY, color: withAlpha(wp.cyan, 0.28), width: mLine(m, 2.0), cap: DashLineCap.round)
 
     if tm > 0.02 {
-        let tpRect = DashRect(x: leftWingL, y: barY + mHy(m, 6.0), width: dMax(wingW, mWx(m, 214.0)), height: mHy(m, 22.0))
+        let tpH = dMax(15.0, mHy(m, 25.0))
+        let tpRect = DashRect(x: leftWingL, y: barY + mHy(m, 5.0), width: dMax(wingW, dMax(mWx(m, 214.0), mSp(m, 198.0))), height: tpH)
         drawTirePressureWidget(canvas: canvas, rect: tpRect, ctx: ctx, pal: pal, animated: true)
     }
     if sm > 0.02 {

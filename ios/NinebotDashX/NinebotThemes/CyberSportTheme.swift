@@ -1,6 +1,8 @@
-// Adapted from zyfzsi/NinebotDash v1.6.0, commit 4ed3b90.
+// Copyright (c) 2026 Fancy (zyfzsi) <https://github.com/zyfzsi/NinebotDash>
+// Adapted from zyfzsi/NinebotDash main, commit e8b05309 (2026-12-11).
 // Original source: https://github.com/zyfzsi/NinebotDash
 // SPDX-License-Identifier: GPL-3.0-only
+// Licensed under the GNU General Public License v3.0 with additional terms under Section 7 (see NOTICE).
 
 import Foundation
 
@@ -89,7 +91,14 @@ func drawCyberSportTheme(
     canvas.drawNOSBackdrop()
 
     // 1. Upper-Left (or mirrored Upper-Right): Navigation Viewport <-> Unified Power/G Neon Arc Card
-    drawNavViewportWidget(canvas: canvas, slot: stage.navSlot, slideOffsetX: stage.navSlideOffsetX)
+    drawNavViewportWidget(
+        canvas: canvas,
+        slot: stage.navSlot,
+        slideOffsetX: stage.navSlideOffsetX,
+        ctx: ctx,
+        pal: pal,
+        frameStyle: NavFrameStyle.sportBezel
+    )
     if stage.upperAltSlot.isVisible {
         let cardR = DashRect(
             x: stage.upperAltSlot.rect.x + mWx(m, 8.0),
@@ -221,7 +230,7 @@ private func drawCyberCenterSpeedometer(
     }
 
     let maxScale = iMax(20, toInt(s.maxScaleKmh))
-    let stepV = maxScale > 100 ? 20 : 10
+    let stepV = maxScale == 25 ? 5 : (maxScale > 100 ? 20 : 10)
     var v = 0
     while v <= maxScale {
         let t = toDouble(v) / toDouble(maxScale)
@@ -563,7 +572,7 @@ private func drawCyberStatsAndPriorityTireCard(
     } else {
         let hist = s.speedHistory
         let count = hist.count
-        let maxS = dMax(40.0, s.maxScaleKmh)
+        let maxS = dMax(s.minimumReactiveSpeedScale, s.maxScaleKmh)
         let chartBot = lowerZone.maxY - mHy(m, 4.0)
         let chartTop = lowerZone.minY + mHy(m, 16.0)
         let chartH = dMax(16.0, chartBot - chartTop)

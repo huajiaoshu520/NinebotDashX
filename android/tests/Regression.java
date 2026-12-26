@@ -195,13 +195,32 @@ public final class Regression {
         check(!acceleration.nosReleasing(9300), "new power does not revive the hidden pulse");
 
         Ride.AccelerationDisplayFilter display = new Ride.AccelerationDisplayFilter();
-        check(Ride.demo(80000, 80, display, 0).nosPercent(80000) == 100, "demo starts full");
-        Ride releasing = Ride.demo(83000, 80, display, 3000);
-        check(releasing.nosPercent(83000) == 79 && releasing.nosReleaseStart(83000) == 82000 && releasing.power > 0,
-              "demo release consumes charge under drive power");
-        Ride refill = Ride.demo(84800, 80, display, 4800);
-        check(refill.nosPercent(84800) == 42 && refill.nosReleaseStart(84800) == -1,
-              "demo restores ordinary wallpaper before refill");
+        for (long strobeDelay : new long[] {0, 2000, 3000}) {
+            long cycleStart = 80_000;
+            long releaseStart = 2_000;
+            Ride before = Ride.demo(cycleStart, 80, display, 0, strobeDelay);
+            check(before.nosPercent(cycleStart) == 100 && !before.nosReleasing(cycleStart),
+                  "demo starts full before release");
+
+            long accelerating = releaseStart + 1000;
+            Ride draining = Ride.demo(cycleStart + accelerating, 80, display, accelerating, strobeDelay);
+            check(draining.nosPercent(cycleStart + accelerating) < 100 && draining.power > 0,
+                  "demo release consumes charge under drive power");
+
+            long firing = releaseStart + strobeDelay + 3_950;
+            Ride releasing = Ride.demo(cycleStart + firing, 80, display, firing, strobeDelay);
+            check(releasing.nosReleaseStart(cycleStart + firing) == cycleStart + releaseStart,
+                  "demo gives the theme a sustained firing stage after any strobe delay");
+
+            long releaseEnd = releaseStart + strobeDelay + 4_000;
+            Ride refill = Ride.demo(cycleStart + releaseEnd, 80, display, releaseEnd, strobeDelay);
+            check(refill.nosPercent(cycleStart + releaseEnd) == 42 && !refill.nosReleasing(cycleStart + releaseEnd),
+                  "demo restores ordinary wallpaper and begins refill after the complete release");
+
+            Ride recharged = Ride.demo(cycleStart + 55_999, 80, display, 55_999, strobeDelay);
+            check(recharged.nosPercent(cycleStart + 55_999) == 100 && !recharged.nosReleasing(cycleStart + 55_999),
+                  "demo recharges before the next cycle");
+        }
     }
     public static void main(String[] args)throws Exception{
         Ride gearRide = new Ride();
@@ -342,7 +361,7 @@ public final class Regression {
         tireRide.tireReading(tires,80000);
         tireRide.clearVehicle();
         check(tireRide.snapshot(80000,80).tires==null,"tire data cleared on disconnect");
-        Ride demo=Ride.demo(80000,80,new Ride.AccelerationDisplayFilter(),0);
+        Ride demo=Ride.demo(80000,80,new Ride.AccelerationDisplayFilter(),0,2000);
         check(demo.demo&&!demo.authenticated&&demo.tires.frontPressureText.equals(tires.frontPressureText)
             &&demo.tires.rearPressureText.equals(tires.rearPressureText)
             &&demo.tires.frontTemperatureText.equals(tires.frontTemperatureText)

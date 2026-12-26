@@ -1,13 +1,19 @@
 package app.ninebot.dash
 
 import android.content.Context
+import android.net.Uri
 import android.util.AtomicFile
 import android.util.JsonReader
 import android.util.JsonToken
+import app.ninebot.dash.hotruntime.core.hottheme.HotThemeQuota
+import app.ninebot.dash.hotruntime.core.hottheme.InstalledHotTheme
+import app.ninebot.dash.hotruntime.core.hottheme.SafeZipExtractor
+import app.ninebot.dash.hotruntime.core.hottheme.ThemeRegistryEntry
 import com.zyfzsi.ninebotdash.renderer.DashColor
 import com.zyfzsi.ninebotdash.renderer.DashPath
 import com.zyfzsi.ninebotdash.renderer.DashRect
 import com.zyfzsi.ninebotdash.renderer.DashTextAlign
+import com.zyfzsi.ninebotdash.renderer.generated.DOMBootStyle
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -19,11 +25,15 @@ import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
-/** Installs data-only themes from the DashX Android catalog. */
+/** Installs dashboard themes and persists the selected renderer. */
 internal class ThemeStore private constructor(private val context: Context) {
     data class Entry @JvmOverloads constructor(
-        val id: String, val title: String, val subtitle: String, val sha256: String, val schema: Int = 1
-    )
+        val id: String, val title: String, val subtitle: String, val sha256: String, val schema: Int = 1,
+        val packageSha256: String? = null, val packagePath: String? = null
+    ) {
+        fun isSameVersion(other: Entry) = id == other.id && sha256 == other.sha256 && schema == other.schema &&
+            title == other.title && subtitle == other.subtitle
+    }
     data class Catalog(val entries: List<Entry>, val online: Boolean)
     data class Installed(val entry: Entry, val theme: Theme) {
         val nativeRendererId = entry.id.takeIf { NATIVE_DIGESTS[it] == entry.sha256 }
@@ -31,10 +41,17 @@ internal class ThemeStore private constructor(private val context: Context) {
     data class Attribution(val author: String, val authorUrl: String, val sourceUrl: String, val modified: String)
     data class Theme(
         val background: DashColor, val layers: List<Layer>, val attribution: Attribution?,
-        val vector: VectorStoreTheme? = null
+        val vector: VectorStoreTheme? = null,
+        val hot: HotTheme? = null
     ) {
-        val hasNavigation = vector?.navigation ?: layers.any { it.kind == Kind.NAVIGATION }
-        val isAnimated = vector?.schema == 3 || layers.any { it.kind == Kind.PULSE }
+        val hasNavigation = hot?.record?.manifest?.capabilities?.navigation
+            ?: vector?.navigation ?: layers.any { it.kind == Kind.NAVIGATION }
+        val usesGear = hot?.record?.manifest?.capabilities?.usesGear == true
+        // RIDE DASH can use the vehicle's parked state when BLE is available.
+        val usesVehiclePowerStatus = hot?.record?.manifest?.let { manifest ->
+            manifest.capabilities.requiresNinebotBLE || manifest.id == "ride_dash_eva"
+        } == true
+        val isAnimated = hot != null || vector?.schema == 3 || layers.any { it.kind == Kind.PULSE }
     }
     enum class Kind { RECT, ELLIPSE, ARC, PULSE, TEXT, VALUE, TIRES, NOS, NAVIGATION }
     data class Layer(
@@ -43,9 +60,55 @@ internal class ThemeStore private constructor(private val context: Context) {
         val align: DashTextAlign, val text: String?
     )
 
+    data class HotTheme(val record: InstalledHotTheme, val library: HotThemeLibrary)
+    private val hotThemes by lazy { HotThemeLibrary(context) }
+
+    @Synchronized fun importHotFile(uri: Uri, subpath: String?): Installed {
+        val archive = context.contentResolver.openInputStream(uri)?.use { readLimited(it, HotThemeQuota.MAX_ZIP_BYTES) }
+            ?: throw IOException("无法读取主题文件")
+        val files = SafeZipExtractor.extractFiles(archive)
+        if (subpath == null && isVectorPackage(files)) return installVectorArchive(archive)
+        return cacheHot(hotThemes.installOffline(files, subpath))
+    }
+
+    @Synchronized fun importHotLink(link: String, subpath: String?): Installed {
+        val downloaded = hotThemes.downloadLink(link, subpath)
+        if (downloaded.subpath.isEmpty() && isVectorPackage(downloaded.files)) {
+            return installVectorArchive(downloaded.archiveBytes ?: throw IOException("请使用 .ndtheme 主题包链接"))
+        }
+        return cacheHot(hotThemes.installLink(downloaded))
+    }
+
+    fun cachedHotCatalog(): List<ThemeRegistryEntry> = hotThemes.cachedCatalog()
+
+    fun refreshHotCatalog(): List<ThemeRegistryEntry> = hotThemes.refreshCatalog()
+
+    fun installHotRegistry(entry: ThemeRegistryEntry): Installed = cacheHot(hotThemes.installRegistry(entry))
+
+    fun checkHotUpdates() = hotThemes.checkUpdates()
+
+    fun hasHotUpdate(id: String): Boolean = id.startsWith("hot.") && hotThemes.hasUpdate(id)
+
+    fun updateHot(expected: Installed): Installed? {
+        val id = expected.entry.id
+        if (find(id) !== expected) return null
+        return hotThemes.update(id)?.let(::cacheHot)
+    }
+
+    private fun cacheHot(record: InstalledHotTheme): Installed = asInstalled(record).also {
+        installed[record.installId] = Cached(it)
+    }
+
+    private fun asInstalled(record: InstalledHotTheme): Installed {
+        val manifest = record.manifest
+        return Installed(
+            Entry(record.installId, manifest.name, manifest.subtitle, record.sourceSha256),
+            Theme(DashColor(0.0, 0.0, 0.0), emptyList(), null, hot = HotTheme(record, hotThemes))
+        )
+    }
+
     private val directory = File(context.filesDir, "dashboard-theme-store-android-v1")
-    private val catalogFile = File(directory, "index-v3.json")
-    private val previousCatalogFile = File(directory, "index-v3-gear.json")
+    private val catalogFile = File(directory, "index-hot.json")
     private val installed = ConcurrentHashMap<String, Cached>()
     private val fileIO = Any()
     private val selectionLock = Any()
@@ -56,45 +119,52 @@ internal class ThemeStore private constructor(private val context: Context) {
 
     fun localCatalog(): Catalog {
         val entries = readCatalog(catalogFile)
-            ?: runCatching { parseCurrentCatalog(readAsset("index.json", MAX_CATALOG_BYTES)) }.getOrNull()
-            ?: readCatalog(previousCatalogFile)
+            ?: runCatching { parseHotCatalog(readAsset("index.json", MAX_CATALOG_BYTES)) }.getOrNull()
         return Catalog(entries.orEmpty(), false)
     }
 
     private fun readCatalog(file: File): List<Entry>? = runCatching {
-        parseCurrentCatalog(read(file, MAX_CATALOG_BYTES))
+        parseHotCatalog(read(file, MAX_CATALOG_BYTES)).takeIf { it.isNotEmpty() }
     }.getOrNull()
 
     fun refresh(): Catalog = try {
         val data = ThemeResources.download("$ROOT/index.json", MAX_CATALOG_BYTES)
-        val entries = parseCurrentCatalog(data)
-        write(catalogFile, data)
+        val entries = parseHotCatalog(data)
+        if (entries.isNotEmpty()) write(catalogFile, data)
         Catalog(entries, true)
     } catch (_: Exception) {
         localCatalog()
     }
 
     private fun install(entry: Entry): Installed {
-        if (!validId(entry.id) || !SHA256.matches(entry.sha256) ||
-            entry.schema !in 1..MAX_SCHEMA) invalid()
-        val objectPath = "objects/${entry.sha256}.json"
-        val limit = if (entry.schema >= 2) VectorStoreTheme.MAX_PACKAGE_BYTES else MAX_THEME_BYTES
-        fun verifiedObject(bytes: ByteArray): Pair<ByteArray, Installed> {
-            val parsed = parseInstalled(bytes, entry.sha256)
-            if (parsed.entry != entry) throw IOException("主题与目录信息不一致")
-            return bytes to parsed
+        val packageSha = entry.packageSha256?.takeIf(SHA256::matches) ?: invalid()
+        val objectPath = entry.packagePath?.takeIf { it == "objects/$packageSha.ndtheme" } ?: invalid()
+        fun verifiedArchive(bytes: ByteArray): Pair<ByteArray, Installed> {
+            if (!verifiedHash(bytes, packageSha)) throw IOException("主题压缩包校验失败")
+            return parseVectorArchive(bytes).also { (_, parsed) ->
+                if (!parsed.entry.isSameVersion(entry)) throw IOException("主题与目录信息不一致")
+            }
         }
-        val bundled = runCatching { verifiedObject(readAsset(objectPath, limit)) }.getOrNull()
-        val (bytes, verified) = bundled ?: verifiedObject(ThemeResources.download("$ROOT/$objectPath", limit))
-        val saved = entry.sha256.toByteArray(Charsets.US_ASCII) + bytes
-        write(themeFile(entry.id), saved)
-        installed[entry.id] = Cached(verified)
-        return verified
+        val bundled = runCatching { verifiedArchive(readAsset(objectPath, MAX_VECTOR_ARCHIVE_BYTES)) }.getOrNull()
+        val (drawing, parsed) = bundled ?: verifiedArchive(ThemeResources.download("$ROOT/$objectPath", MAX_VECTOR_ARCHIVE_BYTES))
+        return saveVectorTheme(drawing, parsed)
+    }
+
+    private fun installVectorArchive(archive: ByteArray): Installed {
+        val (drawing, parsed) = parseVectorArchive(archive)
+        return saveVectorTheme(drawing, parsed)
+    }
+
+    private fun saveVectorTheme(drawing: ByteArray, parsed: Installed): Installed {
+        val entry = parsed.entry
+        write(themeFile(entry.id), entry.sha256.toByteArray(Charsets.US_ASCII) + drawing)
+        installed[entry.id] = Cached(parsed)
+        return parsed
     }
 
     @Synchronized fun download(entry: Entry): Installed? {
         val existing = find(entry.id)
-        return if (existing == null) install(entry) else existing.takeIf { it.entry == entry }
+        return if (existing == null) install(entry) else existing.takeIf { it.entry.isSameVersion(entry) }
     }
 
     @Synchronized fun update(expected: Installed, latest: Entry): Boolean {
@@ -106,6 +176,14 @@ internal class ThemeStore private constructor(private val context: Context) {
     @Synchronized fun delete(expected: Installed): Boolean {
         val id = expected.entry.id
         if (find(id) !== expected) return false
+        if (expected.theme.hot != null) {
+            hotThemes.store.uninstall(id)
+            synchronized(selectionLock) {
+                installed.remove(id)
+                if (preferences.getString(SELECTION, null) == id) preferences.edit().remove(SELECTION).apply()
+            }
+            return true
+        }
         val file = themeFile(id)
         synchronized(fileIO) {
             AtomicFile(file).delete()
@@ -127,6 +205,12 @@ internal class ThemeStore private constructor(private val context: Context) {
     }
 
     fun find(id: String): Installed? {
+        if (id.startsWith("hot.")) {
+            val record = hotThemes.store.installedTheme(id) ?: return null
+            return installed.compute(id) { _, existing ->
+                if (existing?.value?.theme?.hot?.record === record) existing else Cached(asInstalled(record))
+            }?.value
+        }
         if (!validId(id)) return null
         return installed.computeIfAbsent(id) {
             val theme = runCatching {
@@ -143,6 +227,7 @@ internal class ThemeStore private constructor(private val context: Context) {
         .asSequence()
         .filter { it.endsWith(".theme") }
         .mapNotNull { find(it.removeSuffix(".theme"))?.entry }
+        .plus(hotThemes.store.installedThemes().asSequence().mapNotNull { find(it.installId)?.entry })
         .sortedBy { it.title }
         .toList()
 
@@ -173,9 +258,12 @@ internal class ThemeStore private constructor(private val context: Context) {
     companion object {
         const val SELECTION = "theme.storeId"
         const val PREFIX = "store:"
-        private const val ASSETS = "theme-store/v3"
+        private const val ASSETS = "theme-store/hot"
         private const val ROOT =
-            "https://raw.githubusercontent.com/huajiaoshu520/NinebotDashX/refs/heads/main/android/app/src/main/assets/" + ASSETS
+            "https://raw.githubusercontent.com/huajiaoshu520/NinebotDashX/refs/heads/main/" + ASSETS
+        private const val VECTOR_PACKAGE_KIND = "dashx-vector"
+        private const val MAX_VECTOR_ARCHIVE_BYTES = 3 * 1024 * 1024
+        private const val MAX_MANIFEST_BYTES = 16 * 1024
         private const val MAX_THEME_BYTES = 64 * 1024
         private const val MAX_CATALOG_BYTES = 64 * 1024
         private const val MAX_SCHEMA = 3
@@ -224,12 +312,30 @@ internal class ThemeStore private constructor(private val context: Context) {
 
         internal fun parseCatalog(bytes: ByteArray): List<Entry> = parseCatalogVersion(bytes, null)
 
-        private fun parseCurrentCatalog(bytes: ByteArray): List<Entry> = parseCatalogVersion(bytes, MAX_SCHEMA)
+        internal fun parseHotCatalog(bytes: ByteArray): List<Entry> =
+            parse(decodeText(bytes, MAX_CATALOG_BYTES)) { reader ->
+                var schema: Int? = null
+                var entries: List<Pair<Entry, List<String>>>? = null
+                reader.fields { name ->
+                    when (name) {
+                        "schema" -> schema = reader.schemaNumber()
+                        "themes" -> entries = reader.array(256) { readEntry(reader, archive = true) }
+                        else -> reader.skipValue()
+                    }
+                }
+                if (schema != 1) invalid()
+                val catalog = entries ?: invalid()
+                val keys = HashSet<Pair<String, String>>()
+                catalog.forEach { (entry, platforms) ->
+                    platforms.forEach { platform -> if (!keys.add(entry.id to platform)) invalid() }
+                }
+                catalog.filter { "android" in it.second }.map { it.first }
+            }
 
         private fun parseCatalogVersion(bytes: ByteArray, expected: Int?): List<Entry> =
             parse(decodeText(bytes, MAX_CATALOG_BYTES)) { reader ->
                 var schema: Int? = null
-                var entries: List<Pair<Entry, Boolean>>? = null
+                var entries: List<Pair<Entry, List<String>>>? = null
                 reader.fields { name ->
                     when (name) {
                         "schema" -> schema = reader.schemaNumber()
@@ -242,16 +348,19 @@ internal class ThemeStore private constructor(private val context: Context) {
                 if ((expected != null && expected != version)
                     || catalog.any { it.first.schema > version }
                     || catalog.map { it.first.id }.toSet().size != catalog.size) invalid()
-                catalog.filter { it.second }.map { it.first }
+                catalog.filter { "android" in it.second }.map { it.first }
             }
 
-        private fun readEntry(reader: JsonReader): Pair<Entry, Boolean> {
+        private fun readEntry(reader: JsonReader, archive: Boolean = false): Pair<Entry, List<String>> {
             var id: String? = null
             var title: String? = null
             var subtitle: String? = null
             var platforms: List<String>? = null
             var hash: String? = null
-            var schema = 1
+            var schema: Int? = null
+            var kind: String? = null
+            var packageSha: String? = null
+            var packagePath: String? = null
             reader.fields { name ->
                 when (name) {
                     "id" -> id = reader.string(48).takeIf(::validId) ?: invalid()
@@ -261,14 +370,65 @@ internal class ThemeStore private constructor(private val context: Context) {
                         reader.string(7).takeIf { it == "android" || it == "ios" } ?: invalid()
                     }
                     "sha256" -> hash = reader.string(SHA_LENGTH).takeIf(SHA256::matches) ?: invalid()
-                    "schema" -> schema = reader.schemaNumber(minimum = 2)
+                    "schema" -> schema = reader.schemaNumber(minimum = if (archive) 1 else 2)
+                    "kind" -> kind = reader.string(16)
+                    "packageSha256" -> packageSha = reader.string(SHA_LENGTH).takeIf(SHA256::matches) ?: invalid()
+                    "packagePath" -> packagePath = reader.string(80)
                     else -> reader.skipValue()
                 }
             }
             val supported = platforms ?: invalid()
             if (supported.isEmpty() || supported.toSet().size != supported.size) invalid()
-            return Entry(id ?: invalid(), title ?: invalid(), subtitle ?: invalid(), hash ?: invalid(), schema) to
-                supported.contains("android")
+            if (archive && (kind != VECTOR_PACKAGE_KIND || schema == null || packageSha == null ||
+                    packagePath != "objects/$packageSha.ndtheme")) invalid()
+            return Entry(id ?: invalid(), title ?: invalid(), subtitle ?: invalid(), hash ?: invalid(),
+                schema ?: 1, packageSha, packagePath) to supported
+        }
+
+        private fun isVectorPackage(files: Map<String, ByteArray>): Boolean {
+            val manifest = files["theme.json"] ?: return false
+            return runCatching {
+                parse(decodeText(manifest, MAX_MANIFEST_BYTES)) { reader ->
+                    var kind: String? = null
+                    reader.fields { name ->
+                        if (name == "kind") kind = reader.string(16) else reader.skipValue()
+                    }
+                    kind == VECTOR_PACKAGE_KIND
+                }
+            }.getOrDefault(false)
+        }
+
+        internal fun parseVectorArchive(archive: ByteArray): Pair<ByteArray, Installed> {
+            val files = SafeZipExtractor.extractFiles(archive, maxArchiveBytes = MAX_VECTOR_ARCHIVE_BYTES,
+                maxTotalExtractedBytes = VectorStoreTheme.MAX_PACKAGE_BYTES + MAX_MANIFEST_BYTES,
+                maxFileCount = 2, expectedPaths = setOf("theme.json", "drawing.json"))
+            val manifest = parse(decodeText(files.getValue("theme.json"), MAX_MANIFEST_BYTES)) { reader ->
+                var schemaVersion: Int? = null
+                var kind: String? = null
+                var id: String? = null
+                var title: String? = null
+                var subtitle: String? = null
+                var schema: Int? = null
+                var hash: String? = null
+                reader.fields { name ->
+                    when (name) {
+                        "schemaVersion" -> schemaVersion = reader.schemaNumber()
+                        "kind" -> kind = reader.string(16)
+                        "id" -> id = reader.string(48).takeIf(::validId) ?: invalid()
+                        "title" -> title = reader.string(40).takeIf(String::isNotEmpty) ?: invalid()
+                        "subtitle" -> subtitle = reader.string(100)
+                        "vectorSchema" -> schema = reader.schemaNumber()
+                        "sha256" -> hash = reader.string(SHA_LENGTH).takeIf(SHA256::matches) ?: invalid()
+                        else -> reader.skipValue()
+                    }
+                }
+                if (schemaVersion != 1 || kind != VECTOR_PACKAGE_KIND) invalid()
+                Entry(id ?: invalid(), title ?: invalid(), subtitle ?: invalid(), hash ?: invalid(), schema ?: invalid())
+            }
+            val drawing = files.getValue("drawing.json")
+            val installed = parseInstalled(drawing, manifest.sha256)
+            if (!installed.entry.isSameVersion(manifest)) throw IOException("主题与清单信息不一致")
+            return drawing to installed
         }
 
         internal fun parseInstalled(bytes: ByteArray, hash: String): Installed {
@@ -288,6 +448,7 @@ internal class ThemeStore private constructor(private val context: Context) {
                 var vectorLayers: List<VectorStoreTheme.Op>? = null
                 var navigation: Boolean? = null
                 var navigationFrame: DashRect? = null
+                var domBoot: DOMBootStyle? = null
                 reader.fields { name ->
                     when (name) {
                         "schema" -> if (reader.schemaNumber() != schema) invalid()
@@ -307,9 +468,13 @@ internal class ThemeStore private constructor(private val context: Context) {
                         "navigationFrame" -> if (schema == 3) {
                             navigationFrame = VectorStoreTheme.readNavigationFrame(reader)
                         } else reader.skipValue()
+                        "domBoot" -> if (schema == 3) {
+                            domBoot = VectorStoreTheme.readDOMBoot(reader)
+                        } else invalid()
                         else -> reader.skipValue()
                     }
                 }
+                if (domBoot != null && id != "dom") invalid()
                 val theme = if (schema == 1) {
                     val content = layers ?: invalid()
                     if (content.none { it.kind == Kind.VALUE && it.key == "speed" }) invalid()
@@ -317,7 +482,7 @@ internal class ThemeStore private constructor(private val context: Context) {
                 } else {
                     val vector = VectorStoreTheme.validated(
                         paths ?: invalid(), vectorBackground ?: invalid(), vectorLayers ?: invalid(),
-                        navigation ?: invalid(), schema, navigationFrame
+                        navigation ?: invalid(), schema, navigationFrame, domBoot
                     )
                     Theme(DashColor(0.0, 0.0, 0.0), emptyList(), attribution ?: invalid(), vector)
                 }

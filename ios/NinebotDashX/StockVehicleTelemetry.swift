@@ -12,6 +12,7 @@ enum StockVehicleField: UInt8, CaseIterable {
     case runningTime = 0xba
     case nos = 0x5e
     case gear = 0x09
+    case displayStatus = 0xb2
 
     static let display: UInt8 = 0x01
     static let bluetooth: UInt8 = 0x04
@@ -35,7 +36,7 @@ enum StockVehicleField: UInt8, CaseIterable {
         switch self {
         case .tires: return 30
         case .speed: return 0.5
-        case .gear: return 0.65
+        case .gear, .displayStatus: return 0.65
         case .power, .nos: return 0.25
         default: return 2.5
         }
@@ -44,7 +45,7 @@ enum StockVehicleField: UInt8, CaseIterable {
         switch self {
         case .tires: return 75
         case .speed: return 1.5
-        case .gear: return 2.5
+        case .gear, .displayStatus: return 2.5
         case .power, .nos: return 2.5
         default: return 9
         }
@@ -54,7 +55,7 @@ enum StockVehicleField: UInt8, CaseIterable {
         case .tires: return 1.25
         case .tripDistance, .runningTime: return 0.5
         case .nos: return 0.35
-        case .gear: return 0.35
+        case .gear, .displayStatus: return 0.35
         default: return 0.8
         }
     }
@@ -70,6 +71,7 @@ enum StockVehicleField: UInt8, CaseIterable {
         case .runningTime: return "原车运行时长"
         case .nos: return "原厂 NOS 余量"
         case .gear: return "车辆挡位 0x09"
+        case .displayStatus: return "原车锁定状态 0xB2"
         }
     }
 
@@ -90,6 +92,7 @@ enum StockVehicleField: UInt8, CaseIterable {
         case .runningTime: return word == .max ? nil : Double(word)
         case .power: return Double(Int16(bitPattern: word))
         case .speed: return word <= 30_000 ? Double(word) / 10 : nil
+        case .displayStatus: return word == .max ? nil : Double(word)
         // OpenNinebot's MMAX90 Gen2 mapping. Drop unknown encodings and sentinels.
         case .nos: return (256...356).contains(word) ? Double(word - 256) : nil
         case .battery, .tires, .gear: return nil
@@ -153,6 +156,7 @@ struct StockVehicleReadings {
     var nosReleaseStartedAt: TimeInterval?
     var gearRaw: Int?
     var gearFlash = 0.0
+    var vehicleMainPowerOn: Bool?
 
     static func rangeText(_ km: Double?) -> String {
         km.map { String(format: "%.1f km", $0) } ?? "—"
@@ -228,7 +232,8 @@ struct StockVehicleTelemetry {
 
     // One outstanding read. Each missing field backs off independently so the other fields still progress.
     mutating func next(at now: TimeInterval, canSend: Bool, includeSpeed: Bool = true,
-                       includeTires: Bool = true, includeGear: Bool = false, brakingSince: TimeInterval? = nil, fastSpeed: Bool = false,
+                       includeTires: Bool = true, includeGear: Bool = false, includeDisplayStatus: Bool = false,
+                       brakingSince: TimeInterval? = nil, fastSpeed: Bool = false,
                        report: (String) -> Void) -> StockVehicleField? {
         if let request = pending {
             guard now >= request.deadline else { return nil }
@@ -260,12 +265,13 @@ struct StockVehicleTelemetry {
             return beginRead(.speed, at: now)
         }
         let fields: [StockVehicleField] = [.battery, rangeMode.field, .power, .speed, .tires,
-                                          .tripDistance, .runningTime, .nos, .gear]
+                                          .tripDistance, .runningTime, .nos, .gear, .displayStatus]
         for offset in fields.indices {
             let index = (cursor + offset) % fields.count
             let field = fields[index]
             guard (field != .speed || includeSpeed), (field != .tires || includeTires),
                   (field != .gear || includeGear),
+                  (field != .displayStatus || includeDisplayStatus),
                   now >= due[field, default: 0] else { continue }
             cursor = (index + 1) % fields.count
             return beginRead(field, at: now)
@@ -382,6 +388,7 @@ struct StockVehicleTelemetry {
             samples[.nos] = nil
             retriedNosTimeout = false
         }
+        if field == .displayStatus { samples[field] = nil }
         if field == .nos || field == .power { clearNosRelease() }
         let first = failed.insert(field).inserted
         let slowerRetry = field == .tires || field == .tripDistance || field == .runningTime || field == .nos
@@ -407,11 +414,14 @@ struct StockVehicleTelemetry {
         } : nil
         let gear = value(.gear).map(Int.init)
         let gearFlash = gear == nil ? 0 : gearChangedAt.map { max(0, 1 - (now - $0) / 0.65) } ?? 0
+        // Dash verified that DIS 0x01:0xB2 bit 1 is set when the vehicle is locked.
+        let vehicleMainPowerOn = value(.displayStatus).map { (UInt16($0) & 0x0002) == 0 }
         let speed = value(.speed)
         return StockVehicleReadings(batteryPercent: value(.battery).map(Int.init), rangeKm: value(rangeMode.field),
                                     watts: value(.power), speedKph: speed, speedRequestAt: speed == nil ? nil : samples[.speed]?.requestAt,
                                     rangeMode: rangeMode, tires: tires,
                                     tripDistanceKm: value(.tripDistance), runningTimeSec: value(.runningTime),
-                                    nosPercent: nos, nosReleaseStartedAt: releaseOnset, gearRaw: gear, gearFlash: gearFlash)
+                                    nosPercent: nos, nosReleaseStartedAt: releaseOnset, gearRaw: gear, gearFlash: gearFlash,
+                                    vehicleMainPowerOn: vehicleMainPowerOn)
     }
 }

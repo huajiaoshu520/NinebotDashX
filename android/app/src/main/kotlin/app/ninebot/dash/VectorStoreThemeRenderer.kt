@@ -24,6 +24,11 @@ import com.zyfzsi.ninebotdash.renderer.generated.DashThemeContext
 import com.zyfzsi.ninebotdash.renderer.generated.ResponsiveStage
 import com.zyfzsi.ninebotdash.renderer.generated.UpperLayoutPolicy
 import com.zyfzsi.ninebotdash.renderer.generated.computeScaleMetrics
+import com.zyfzsi.ninebotdash.renderer.generated.defaultDOMBootStyle
+import com.zyfzsi.ninebotdash.renderer.generated.domBootOpacity
+import com.zyfzsi.ninebotdash.renderer.generated.drawDOMBootScreen
+import com.zyfzsi.ninebotdash.renderer.generated.drawDOMMotion
+import com.zyfzsi.ninebotdash.renderer.generated.drawDOMReadouts
 import com.zyfzsi.ninebotdash.renderer.generated.drawMotoGearBadge
 import com.zyfzsi.ninebotdash.renderer.generated.drawPapayaWheelGauge
 import com.zyfzsi.ninebotdash.renderer.generated.drawStarportSentinelMotion
@@ -43,6 +48,7 @@ internal object VectorStoreThemeRenderer {
     private const val DESIGN_HEIGHT = 480.0
     private const val DESIGN_TOP = 48.0
     private val designMetrics = computeScaleMetrics(DashScreenProfile.FIVE_INCH)
+    private val fallbackDOMBoot = defaultDOMBootStyle()
     private val BLACK = DashColor(0.0, 0.0, 0.0)
     private val WHITE = DashColor(255.0, 255.0, 255.0)
     private val NOS_LABEL = DashColor(247.0, 251.0, 255.0)
@@ -56,6 +62,13 @@ internal object VectorStoreThemeRenderer {
 
     fun draw(canvas: DashCanvas, theme: VectorStoreTheme, ctx: DashThemeContext,
              hasNOSWallpaper: Boolean, themeId: String, fullMap: Boolean, darkMap: Boolean) {
+        val bootStyle = if (themeId == "dom") theme.domBoot ?: fallbackDOMBoot else null
+        val bootOpacity = bootStyle?.let { domBootOpacity(ctx, it) } ?: 0.0
+        if (bootStyle != null && bootOpacity >= 1.0) {
+            drawDOMBootScreen(canvas, ctx, bootOpacity, bootStyle)
+            return
+        }
+
         val stage = resolveResponsiveStage(ctx, UpperLayoutPolicy.SWAP_UPPER_LEFT_WIDGET)
         val work = stage.workRect
         val lowerCard = ctx.screen.floatingAnchor == KeepoutAnchor.BOTTOM_LEFT ||
@@ -68,7 +81,7 @@ internal object VectorStoreThemeRenderer {
         val screen = ctx.screen
         val bounds = DashRect(0.0, 0.0, screen.width, screen.height)
         val authoredBackdrop = theme.schema == 3
-        val starportBackdrop = if (themeId == "starport-sentinel" && authoredBackdrop) {
+        val mechBackdrop = if ((themeId == "starport-sentinel" || themeId == "dom") && authoredBackdrop) {
             (theme.layers.firstOrNull() as? VectorStoreTheme.SpriteCycle)?.takeIf {
                 it.frames.size == 1 && it.box == DESIGN_FRAME
             }
@@ -97,9 +110,13 @@ internal object VectorStoreThemeRenderer {
                     frame.replay(theme.background)
                     // Character ornaments continue behind the vehicle card with the backdrop.
                     frame.drawCharacterScenery()
-                    if (starportBackdrop != null) {
-                        frame.replay(listOf(starportBackdrop))
-                        drawStarportSentinelMotion(canvas, ctx)
+                    if (mechBackdrop != null) {
+                        frame.replay(listOf(mechBackdrop))
+                        if (bootStyle != null) {
+                            drawDOMMotion(canvas, ctx)
+                        } else {
+                            drawStarportSentinelMotion(canvas, ctx)
+                        }
                     }
                 } finally {
                     canvas.restore()
@@ -145,9 +162,12 @@ internal object VectorStoreThemeRenderer {
             try {
                 canvas.translate(left, work.y - DESIGN_TOP * sy)
                 canvas.scale(sx, sy)
-                val artworkLayers = if (mapFeather != null || starportBackdrop != null) 1 else 0
+                val artworkLayers = if (mapFeather != null || mechBackdrop != null) 1 else 0
                 val readings = theme.layers.subList(artworkLayers, theme.layers.size)
                 frame.replay(readings, skipCharacterScenery = true)
+                if (themeId == "dom") {
+                    drawDOMReadouts(canvas, ctx)
+                }
                 drawVectorThemeAnimation(themeId, canvas, ctx, darkMap)
                 frame.drawCharacterSpeedHistory()
                 frame.drawCharacterIndicators()
@@ -173,6 +193,9 @@ internal object VectorStoreThemeRenderer {
             }
         } finally {
             canvas.restore()
+        }
+        if (bootStyle != null && bootOpacity > 0.0) {
+            drawDOMBootScreen(canvas, ctx, bootOpacity, bootStyle)
         }
     }
 
@@ -291,7 +314,8 @@ internal object VectorStoreThemeRenderer {
                         val palette = storeTirePalette(if (light) WHITE else BLACK, primary).copy(
                             textSecondary = detail, textMuted = detail, accentPrimary = accent
                         )
-                        drawTirePressureWidget(canvas, op.frame, ctx, palette, designMetrics)
+                        drawTirePressureWidget(canvas, op.frame, ctx, palette, designMetrics,
+                            chineseLabels = themeId == "dom")
                     }
                     is VectorStoreTheme.NosTrack -> drawNOSTrack(canvas, ctx, op.x1, op.y1, op.x2, op.y2,
                         op.labelX, op.labelY)
@@ -785,15 +809,16 @@ internal object VectorStoreThemeRenderer {
                 text(value, op.box.minX, op.box.midY, size, op.color, DashTextAlign.LEFT, 0.0)
                 return
             }
+            val domSpeed = themeId == "dom"
             val dock = stage.navSlot.rect
-            val start = if (!fullMap && stage.navDockedLeft) maxOf(op.box.minX, (dock.maxX - left) / sx + op.leftGap)
+            val start = if (!domSpeed && stage.navDockedLeft) maxOf(op.box.minX, (dock.maxX - left) / sx + op.leftGap)
                         else op.box.minX
-            val end = if (fullMap || stage.navDockedLeft) op.box.maxX
+            val end = if (domSpeed || stage.navDockedLeft) op.box.maxX
                       else minOf(op.box.maxX, (dock.minX - left) / sx - op.rightGap)
             if (end <= start) return
             val span = op.advance * (value.length - 1) + op.tail
             val digitScale = minOf((end - start) / span, op.box.height / 100 * op.stretch)
-            var x = (start + end - span * digitScale) * 0.5
+            var x = if (domSpeed) start else (start + end - span * digitScale) * 0.5
             for (digit in value) {
                 canvas.save()
                 try {
@@ -805,6 +830,10 @@ internal object VectorStoreThemeRenderer {
                     canvas.restore()
                 }
                 x += digitScale * op.advance
+            }
+            if (domSpeed) {
+                text("KM/H", start + span * digitScale + 5.0, op.box.maxY - 9.0, 15.0,
+                    DashColor(218.0, 230.0, 250.0), DashTextAlign.LEFT, 0.0)
             }
         }
 

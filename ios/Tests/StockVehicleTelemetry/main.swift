@@ -48,7 +48,8 @@ precondition(StockVehicleField.allCases.map { Array(try! $0.request.encode()) } 
     [0x5a,0xa5,1,0x3e,1,1,0xbd,2], [0x5a,0xa5,1,0x3e,1,1,0xaf,2], [0x5a,0xa5,1,0x3e,1,1,0x26,2],
     [0x5a,0xa5,1,0x3e,4,1,0x8a,10],
     [0x5a,0xa5,1,0x3e,1,1,0xb9,2], [0x5a,0xa5,1,0x3e,1,1,0xba,2],
-    [0x5a,0xa5,1,0x3e,1,1,0x5e,2], [0x5a,0xa5,1,0x3e,1,1,0x09,2]
+    [0x5a,0xa5,1,0x3e,1,1,0x5e,2], [0x5a,0xa5,1,0x3e,1,1,0x09,2],
+    [0x5a,0xa5,1,0x3e,1,1,0xb2,2]
 ])
 precondition(!allowed(VehicleBLEFrame(src: 0x3e, dst: 1, command: 1, index: 0x8a, payload: Data([10]))))
 precondition(!allowed(VehicleBLEFrame(src: 0x3e, dst: 4, command: 1, index: 0xb5, payload: Data([2]))))
@@ -604,3 +605,39 @@ for step in 0..<80 {
 precondition(observedGear && gearPoller.readings(at: 8).gearRaw == 3)
 precondition(gearPoller.readings(at: 12).gearRaw == nil)
 print("Optional gear polling reads the display register and expires old values.")
+
+polls = StockVehicleTelemetry()
+func nextDisplayStatus(after start: TimeInterval) -> TimeInterval {
+    for step in 0..<100 {
+        let now = start + Double(step) * 0.04
+        guard let field = polls.next(at: now, canSend: true, includeSpeed: false, includeTires: false,
+                                     includeDisplayStatus: true, report: { _ in }) else { continue }
+        if field == .displayStatus { return now }
+        reply(field, field == .nos ? [50, 1] : [0, 0], at: now + 0.01)
+    }
+    preconditionFailure("DIS lock status was not polled")
+}
+
+precondition(normalCounts[.displayStatus] == nil && fastCounts[.displayStatus] == nil)
+precondition(polls.readings(at: 0).vehicleMainPowerOn == nil)
+let lockRead = nextDisplayStatus(after: 0)
+reply(.displayStatus, [0x02, 0x10], at: lockRead + 0.01, source: 0x09)
+reply(.displayStatus, [0x02, 0x10], at: lockRead + 0.02, command: 0x02)
+precondition(polls.readings(at: lockRead + 0.02).vehicleMainPowerOn == nil)
+reply(.displayStatus, [0x02, 0x10], at: lockRead + 0.03)
+precondition(polls.readings(at: lockRead + 0.05).vehicleMainPowerOn == false)
+precondition(polls.readings(at: lockRead + 2.54).vehicleMainPowerOn == nil)
+precondition(StockVehicleReadings().vehicleMainPowerOn == nil)
+
+let unlockRead = nextDisplayStatus(after: lockRead + 0.70)
+reply(.displayStatus, [0x01, 0x10], at: unlockRead + 0.01)
+precondition(polls.readings(at: unlockRead + 0.01).vehicleMainPowerOn == true)
+let missedStatus = nextDisplayStatus(after: unlockRead + 0.70)
+_ = polls.next(at: missedStatus + 0.36, canSend: true, includeDisplayStatus: true, report: { _ in })
+precondition(polls.readings(at: missedStatus + 0.36).vehicleMainPowerOn == nil)
+reply(.displayStatus, [0x02, 0x10], at: missedStatus + 0.37)
+precondition(polls.readings(at: missedStatus + 0.37).vehicleMainPowerOn == nil)
+for invalid: [UInt8] in [[], [0x02], [0xff, 0xff], [0x02, 0x10, 0]] {
+    precondition(StockVehicleField.displayStatus.decode(Data(invalid)) == nil)
+}
+print("PASS optional DIS lock read: authenticated packet matching, actual lock/unlock, expiry and unknown state")

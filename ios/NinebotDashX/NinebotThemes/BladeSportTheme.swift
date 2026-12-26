@@ -1,6 +1,8 @@
-// Adapted from zyfzsi/NinebotDash v1.6.0, commit 4ed3b90.
+// Copyright (c) 2026 Fancy (zyfzsi) <https://github.com/zyfzsi/NinebotDash>
+// Adapted from zyfzsi/NinebotDash main, commit e8b05309 (2026-12-11).
 // Original source: https://github.com/zyfzsi/NinebotDash
 // SPDX-License-Identifier: GPL-3.0-only
+// Licensed under the GNU General Public License v3.0 with additional terms under Section 7 (see NOTICE).
 
 import Foundation
 
@@ -184,7 +186,14 @@ func drawBladeSportTheme(
     canvas.drawNOSBackdrop()
 
     // 1. Pluggable Orange-Black Sport Navigation Viewport (auto-mounts when navigating, hides when idle!)
-    drawNavViewportWidget(canvas: canvas, slot: stage.navSlot, slideOffsetX: stage.navSlideOffsetX)
+    drawNavViewportWidget(
+        canvas: canvas,
+        slot: stage.navSlot,
+        slideOffsetX: stage.navSlideOffsetX,
+        ctx: ctx,
+        pal: pal,
+        frameStyle: NavFrameStyle.sportBezel
+    )
 
     // 2. Dynamically Reflowing Upper Cockpit (Header + Slanted Hero Speed + Power/G Readout)
     drawBladeDynamicUpperCockpit(canvas: canvas, stage: stage, ctx: ctx)
@@ -357,8 +366,7 @@ private func drawBladeTickLabel(
 ) {
     let c = bladeCut(st, u)
     let w = dClamp((u - 0.30) / 0.03, 0.0, 1.0) * (1.0 - dClamp((u - 0.515) / 0.03, 0.0, 1.0))
-    let trackRight = st[st.count - 1].bx
-    let x = dMin(c.bx + mWx(m, 12.0) * w, trackRight - mWx(m, 20.0))
+    let x = c.bx + mWx(m, 12.0) * w
     let y = c.by + mHy(m, 16.0) - mHy(m, 3.0) * w
     let redK = dClamp((u - (BLADE_RED_START - 0.01)) / 0.02, 0.0, 1.0)
     let color = mixColor(BLADE_WHITE, rgba(255.0, 76.0, 60.0), redK)
@@ -596,7 +604,7 @@ private func drawBladeFooter(
     let footerRight = dMin(stage.lowerRightSlot.rect.maxX - mWx(m, 10.0), desiredRight)
     let footerSpanW = dMax(140.0, footerRight - lineX0)
     let lineY = leftR.maxY - mHy(m, 28.0)
-    let textY = leftR.maxY - mHy(m, 12.0)
+    let textY = leftR.maxY - mHy(m, 8.0)
 
     canvas.fillLinearGradient(
         rect: DashRect(x: lineX0, y: lineY, width: footerSpanW, height: mLine(m, 2.4)),
@@ -612,12 +620,12 @@ private func drawBladeFooter(
     // Standard Spec §5.1 slot resolution (BLE Range <-> GPS Compass Deg, zero forbidden Altitude!)
     let rangeOrDeg = resolveMetricSlot(blePrimary: MetricKind.vehicleRange, gpsFallback: MetricKind.compassHeading, ctx: ctx, pal: pal)
     let midSlotX = lineX0 + footerSpanW * 0.36
-    bladeFooterMetric(canvas, m, rangeOrDeg.label, rangeOrDeg.value, rangeOrDeg.unit, midSlotX, midSlotX + mWx(m, 126.0), textY)
+    bladeFooterMetric(canvas, m, rangeOrDeg.label, rangeOrDeg.value, rangeOrDeg.unit, midSlotX, midSlotX + mWx(m, 92.0), textY)
 
     // Mandatory live voltage readout when available (passes DashCanvasMathTest 73.9V check!)
     if let voltText = ctx.battery.voltageText {
         let voltRight = footerRight - mWx(m, 6.0)
-        let voltSlotX = dMax(midSlotX + mWx(m, 160.0), voltRight - mWx(m, 106.0))
+        let voltSlotX = dMax(midSlotX + mWx(m, 128.0), voltRight - mWx(m, 106.0))
         bladeFooterMetric(canvas, m, "电压", voltText, "", voltSlotX, voltRight, textY)
     }
 }

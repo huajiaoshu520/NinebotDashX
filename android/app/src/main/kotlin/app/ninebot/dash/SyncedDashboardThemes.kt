@@ -24,6 +24,7 @@ internal class SyncedDashboardThemes {
     private val power = PowerFXState()
     private val reactive = ReactiveThemeState()
     private val storeThemes = StoreThemeRenderer()
+    private val hotThemes = HotThemeRenderer()
     private var drawingSurface: AndroidDashCanvas? = null
 
     fun draw(
@@ -37,21 +38,21 @@ internal class SyncedDashboardThemes {
         phoneBattery: Int,
         powerDisplay: LivePowerDisplay,
         nos: DashboardNOS,
-        nosStrength: Double,
+        nosFrame: DashboardNOS.Frame,
         wallpaperVisible: Boolean,
-        hasNOSWallpaper: Boolean,
         adaptiveText: AdaptiveTextContrast?,
         wallpaper: Runnable,
         navigation: Consumer<DashRect>,
         storeTheme: ThemeStore.Theme?,
         darkFullMap: Boolean,
-        weather: AmapRideWeather.Reading?
-    ) {
+        weather: AmapRideWeather.Reading?,
+        hotNavigation: RideNavigation?
+    ): Boolean {
         val currentBattery = ride.battery.takeIf { it.isFinite() }?.roundToInt()
         val heading = ride.heading.takeIf { ride.gpsTime >= 0 && it.isFinite() }
         val speedSource = ride.field("source")
-        val nosGlowIntensity = ride.nosGlowIntensity(now)
-        val nosReleaseStart = ride.nosReleaseStart(now)
+        val hasNOSWallpaper = nosFrame.hasWallpaper
+        val nosReleaseStart = nosFrame.releaseStart
         val frame = TelemetrySnapshot(
             speedKmh = ride.speed,
             maxSpeedKmh = ride.peak,
@@ -88,6 +89,7 @@ internal class SyncedDashboardThemes {
                 else -> BatterySourceKind.NONE
             },
             vehicleRangeKm = ride.range.takeIf { it.isFinite() },
+            vehicleMainPowerOn = ride.vehicleMainPowerOn,
             bleConnected = ride.authenticated,
             batteryLevel = if (phoneBattery in 0..100) phoneBattery / 100.0 else -1.0,
             speedHistory = ride.history().asList(),
@@ -108,7 +110,7 @@ internal class SyncedDashboardThemes {
             ),
             nosPercent = ride.nosPercent(now),
             nosReleasing = nosReleaseStart >= 0,
-            nosGlowIntensity = nosGlowIntensity * nosStrength,
+            nosGlowIntensity = nosFrame.glowIntensity(now) * nosFrame.backdropStrength,
             weatherCondition = weather?.condition.orEmpty(),
             weatherTemperatureC = weather?.temperature,
             weatherAlertText = weather?.alert.orEmpty(),
@@ -116,13 +118,14 @@ internal class SyncedDashboardThemes {
         )
         val surface = drawingSurface ?: AndroidDashCanvas(canvas).also { drawingSurface = it }
         surface.bind(canvas, wallpaperVisible, adaptiveText)
-        val usesCenterNOSGlow = nosReleaseStart >= 0 && !hasNOSWallpaper && nosStrength > 0.0
+        val usesCenterNOSGlow = nosReleaseStart >= 0 && !hasNOSWallpaper && nosFrame.backdropStrength > 0.0
         val themedCanvas = DashXCanvas(surface, canvas, style, wallpaper, navigation, usesCenterNOSGlow) {
-            nos.drawBackdrop(canvas, now, nosReleaseStart, nosGlowIntensity, nosStrength,
-                theme == "daylight", hasNOSWallpaper)
+            nos.drawBackdrop(canvas, now, nosFrame, theme == "daylight")
         }
         val restoreTo = canvas.save()
         try {
+            val hot = storeTheme?.hot
+            if (hot != null) return hotThemes.draw(hot, canvas, themedCanvas, frame, nosFrame, hotNavigation)
             if (storeTheme != null) {
                 storeThemes.draw(theme, storeTheme, themedCanvas, canvas, surface, frame, power, reactive, hasNOSWallpaper, darkFullMap)
             } else {
@@ -131,6 +134,7 @@ internal class SyncedDashboardThemes {
         } finally {
             canvas.restoreToCount(restoreTo)
         }
+        return false
     }
 }
 

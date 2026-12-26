@@ -2,6 +2,18 @@ plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
 }
+
+def dashboardAssets = layout.buildDirectory.dir('generated/dashboard-assets')
+tasks.register('stageDashboardAssets', Sync) {
+    from('src/main/assets') {
+        exclude('theme-store/v3/**')
+    }
+    from('../../theme-store/hot') {
+        into('theme-store/hot')
+    }
+    into(dashboardAssets)
+}
+
 android {
     namespace 'app.ninebot.dash'
     compileSdk 34
@@ -9,14 +21,19 @@ android {
         applicationId 'app.ninebot.dash'
         minSdk 26
         targetSdk 34
-        versionCode 52
-        versionName '0.4.42'
+        versionCode 58
+        versionName '0.4.48'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
-    sourceSets.main.assets.srcDir '../../LICENSES'
+    sourceSets.main.assets.setSrcDirs(['../../LICENSES'])
+    sourceSets.main.assets.srcDir dashboardAssets
+}
+
+tasks.named('preBuild') {
+    dependsOn('stageDashboardAssets')
 }
 
 kotlin {

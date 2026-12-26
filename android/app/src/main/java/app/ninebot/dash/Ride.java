@@ -10,11 +10,15 @@ final class Ride {
     static final int NOS_REGISTER = 0x5e;
     static final int WHEEL_SPEED_REGISTER = 0x26;
     static final int VEHICLE_GEAR_REGISTER = 0x09;
+    static final int DIS_STATUS_REGISTER = 0xb2;
+    private static final long VEHICLE_POWER_LIFETIME = 2500;
     private static final long GEAR_LIFETIME = 2500;
     int vehicleGear = -1;
     double vehicleGearFlash;
     private long gearAt = -1;
     private long gearChangedAt = -1;
+    Boolean vehicleMainPowerOn;
+    private long vehicleMainPowerAt = -1;
 
     synchronized boolean readGear(byte[] data, long time) {
         if (data.length == 0 || data.length > 2 || (data[0] & 255) > 15 ||
@@ -35,6 +39,10 @@ final class Ride {
     private static final long NOS_POWER_WINDOW = 1250;
     private static final long NOS_POWER_CONFIRMATION_WINDOW = 400;
     private static final long NOS_RELEASE_HOLD = 1250;
+    private static final long DEMO_NOS_CYCLE_MILLIS = 56_000;
+    private static final long DEMO_NOS_START_MILLIS = 2_000;
+    private static final long DEMO_NOS_AFTER_STROBE_MILLIS = 4_000;
+    private static final int DEMO_NOS_MIN_PERCENT = 42;
     static final long GPS_SPEED_LIFETIME = 2500;
     private static final long WHEEL_SPEED_LIFETIME = 1500;
     static volatile int speedRuleRevision;
@@ -435,6 +443,22 @@ final class Ride {
     synchronized void clearGen2Trip() {
         gen2DistanceAt = gen2RunningAt = -1;
     }
+    synchronized boolean readDisStatus(byte[] data, long now) {
+        if (!authenticated) return false;
+        int word = data != null && data.length == 2 ? (data[0] & 255) | ((data[1] & 255) << 8) : -1;
+        if (word < 0 || word == 0xffff) {
+            clearVehiclePowerState();
+            return false;
+        }
+        // DIS bit 1 is set when the vehicle is locked or powered off.
+        vehicleMainPowerOn = (word & 0x0002) == 0;
+        vehicleMainPowerAt = now;
+        return true;
+    }
+    synchronized void clearVehiclePowerState() {
+        vehicleMainPowerOn = null;
+        vehicleMainPowerAt = -1;
+    }
     private boolean hasPositiveNosPower(long now) {
         return power > 0 && fresh(now, powerAt, NOS_POWER_WINDOW);
     }
@@ -506,7 +530,18 @@ final class Ride {
         double x = Math.max(0, Math.min(1, fraction));
         return x * x * (3 - 2 * x);
     }
-    synchronized void clearVehicle(){setBrakeAssistAvailable(false);clearWheel();clearTires();clearGen2Trip();clearNos();vehicleGear=-1;gearAt=gearChangedAt=-1;authenticated=false;batteryAt=rangeAt=powerAt=-1;}
+    synchronized void clearVehicle(){
+        setBrakeAssistAvailable(false);
+        clearWheel();
+        clearTires();
+        clearGen2Trip();
+        clearNos();
+        clearVehiclePowerState();
+        vehicleGear=-1;
+        gearAt=gearChangedAt=-1;
+        authenticated=false;
+        batteryAt=rangeAt=powerAt=-1;
+    }
     synchronized String speedSourceAt(long now) {
         selectSpeed(now);
         return source.label;
@@ -550,6 +585,9 @@ final class Ride {
             r.vehicleGear = vehicleGear;
             if (fresh(now, gearChangedAt, 650)) r.vehicleGearFlash = 1 - (now - gearChangedAt) / 650.0;
         }
+        if (authenticated && fresh(now, vehicleMainPowerAt, VEHICLE_POWER_LIFETIME)) {
+            r.vehicleMainPowerOn = vehicleMainPowerOn;
+        }
         if (authenticated && fresh(now, gen2DistanceAt, GEN2_TRIP_LIFETIME)) {
             r.gen2DistanceKm = gen2DistanceKm;
             r.gen2DistanceAt = gen2DistanceAt;
@@ -573,24 +611,29 @@ final class Ride {
         return frame;
     }
     boolean showsTireExample(){return !demo&&tires==TireReadings.EXAMPLE;}
-    static Ride demo(long now,int max,AccelerationDisplayFilter display,long elapsedMillis){
+    static Ride demo(long now, int max, AccelerationDisplayFilter display, long elapsedMillis, long strobeDelayMillis) {
         Ride r=new Ride();r.demo=true;r.limit=max;r.gpsTime=now;
         double t=now/1000.0;
-        long cycleMillis = Math.max(0, elapsedMillis) % 56_000;
+        long cycleMillis = Math.max(0, elapsedMillis) % DEMO_NOS_CYCLE_MILLIS;
         r.speed=Math.max(0,(.48+.48*Math.sin(t*.32))*max);r.peak=max*.96;
         r.elapsed=(long)((480+t%120)*1000);r.km=r.elapsed/3600000.0*max*.41;
         r.g=display.update(.33*Math.cos(t*.32),now);r.heading=(t*1.8)%360;r.altitude=32;
         r.power=1100+2000*Math.sin(cycleMillis*.00049);r.peakPower=3100;r.peakRegen=900;r.battery=86;r.range=62.5;
         r.tires=TireReadings.EXAMPLE;
-        long sinceRelease = cycleMillis - 2_000;
+        long sinceRelease = cycleMillis - DEMO_NOS_START_MILLIS;
+        long releaseDuration = strobeDelayMillis + DEMO_NOS_AFTER_STROBE_MILLIS;
+        int spentPercent = 100 - DEMO_NOS_MIN_PERCENT;
         r.nosAt = now;
-        if (sinceRelease >= 0 && sinceRelease < 2_800) {
-            r.nosRemaining = 100 - (int)Math.round(58.0 * sinceRelease / 2_800);
+        if (sinceRelease < 0) {
+            r.nosRemaining = 100;
+        } else if (sinceRelease < releaseDuration) {
+            r.nosRemaining = 100 - (int)Math.round((double) spentPercent * sinceRelease / releaseDuration);
             r.nosReleaseStartedAt = now - sinceRelease;
-            r.nosReleaseUntil = r.nosReleaseStartedAt + 2_800;
+            r.nosReleaseUntil = r.nosReleaseStartedAt + releaseDuration;
         } else {
-            r.nosRemaining = sinceRelease < 0 ? 100
-                : Math.min(100, 42 + (int)((sinceRelease - 2_800) * .0012));
+            long sinceRefill = sinceRelease - releaseDuration;
+            long refillDuration = DEMO_NOS_CYCLE_MILLIS - DEMO_NOS_START_MILLIS - releaseDuration;
+            r.nosRemaining = DEMO_NOS_MIN_PERCENT + (int)Math.round((double) spentPercent * sinceRefill / refillDuration);
         }
         for(int i=35;i>=0;i--)r.history.add((.48+.48*Math.sin((t-i)*.32))*max);
         return r;

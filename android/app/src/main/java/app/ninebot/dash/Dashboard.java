@@ -15,10 +15,22 @@ final class Dashboard {
     static final String[] IDS = GeneratedDashboardThemeRegistry.ids;
     static final String[] NAMES = GeneratedDashboardThemeRegistry.names;
     static final String[] SUBTITLES = GeneratedDashboardThemeRegistry.subtitles;
+    static final String EVA = "eva02";
+    static volatile boolean evaSelected;
     static final String WARP_TUNNEL = "warpTunnel";
     static final int[] LIMITS={25,40,60,80,100,120};
     static final String NOS_TRIGGER_KEY = "nosTriggerMode";
     static final String NOS_STYLE_KEY = "nosEffectStyle";
+    static final String NOS_ENABLED_KEY = "nosVisualEnabled";
+    static final String NOS_PALETTE_KEY = "nosPalette";
+    static final String NOS_DELAY_KEY = "nosStrobeDelay";
+    static final String NOS_COOLDOWN_KEY = "nosStationaryCooldown";
+    static final String NOS_SENSITIVITY_KEY = "nosSensitivity";
+    static final String DEFAULT_NOS_STYLE = "purpleWarp";
+    static final int DEFAULT_NOS_DELAY_TENTHS = 20;
+    static final int MAX_NOS_DELAY_TENTHS = 30;
+    static final int NOS_STROBE_ONLY_TENTHS = 31;
+    static final long NOS_STROBE_ONLY_MILLIS = 100L * NOS_STROBE_ONLY_TENTHS;
     static final String NOS_EFFECT_STRENGTH_KEY = "nosEffectStrength";
     static final int NOS_EFFECT_PERCENT_STEP = 10;
     static final int MAX_NOS_EFFECT_PERCENT = 200;
@@ -26,6 +38,15 @@ final class Dashboard {
     static int nosEffectPercent(SharedPreferences prefs) {
         int percent = Math.max(0, Math.min(MAX_NOS_EFFECT_PERCENT, prefs.getInt(NOS_EFFECT_STRENGTH_KEY, 100)));
         return Math.round((float) percent / NOS_EFFECT_PERCENT_STEP) * NOS_EFFECT_PERCENT_STEP;
+    }
+
+    static int nosStrobeDelayTenths(SharedPreferences prefs) {
+        int delay = prefs.getInt(NOS_DELAY_KEY, DEFAULT_NOS_DELAY_TENTHS);
+        return delay == NOS_STROBE_ONLY_TENTHS ? delay : Math.max(0, Math.min(MAX_NOS_DELAY_TENTHS, delay));
+    }
+
+    static long nosStrobeDelayMillis(SharedPreferences prefs) {
+        return 100L * nosStrobeDelayTenths(prefs);
     }
 
     static int builtInIndex(SharedPreferences prefs) {
@@ -39,11 +60,13 @@ final class Dashboard {
     }
 
     static String selectedId(Context context, SharedPreferences prefs) {
+        if (evaSelected) return EVA;
         ThemeStore.Installed selected = selectedStoreTheme(context, prefs);
         return selected == null ? IDS[builtInIndex(prefs)] : ThemeStore.PREFIX + selected.getEntry().getId();
     }
 
     static boolean selectedUsesMap(Context context, SharedPreferences prefs) {
+        if (evaSelected) return false;
         ThemeStore.Installed selected = selectedStoreTheme(context, prefs);
         return selected == null ? builtInIndex(prefs) == RideNavigation.THEME : selected.getTheme().getHasNavigation();
     }
@@ -56,6 +79,7 @@ final class Dashboard {
     private RideNavigation.Frame lastNavigationFrame;
     private final SyncedDashboardThemes syncedThemes=new SyncedDashboardThemes();
     private final DashboardNOS nos=new DashboardNOS();
+    private EVACockpit evaCockpit;
     private final NitroWarpEffect nitroWarp = new NitroWarpEffect();
     private NitroSimulation nitroSimulation;
     private boolean factoryNitroSeen;
@@ -140,7 +164,7 @@ final class Dashboard {
         }
     }
     static boolean supportsWallpaper(String theme) {
-        return !(ThemeStore.PREFIX + "puremap").equals(theme);
+        return !EVA.equals(theme) && !(ThemeStore.PREFIX + "puremap").equals(theme);
     }
 
     private boolean selectWallpaper(String theme, ThemeResources.Style style, long now, long releaseStart) {
@@ -186,6 +210,7 @@ final class Dashboard {
         }
         String nativeRenderer = installed == null ? null : installed.getNativeRendererId();
         ThemeStore.Theme storeTheme = installed != null && nativeRenderer == null ? installed.getTheme() : null;
+        ThemeStore.HotTheme hotTheme = storeTheme == null ? null : storeTheme.getHot();
         boolean reservesStatusRow = storeTheme != null && storeTheme.getVector() != null
             && storeTheme.getVector().getSchema() == 3;
         LivePowerDisplay powerDisplay=LivePowerDisplay.fromPreferences(prefs);
@@ -199,19 +224,36 @@ final class Dashboard {
         factoryNitroSeen = r.authenticated && !r.demo && (factoryNitroSeen || r.hasFactoryNosSample());
         if (!r.demo && ("algorithm".equals(triggerMode) || ("auto".equals(triggerMode) && !factoryNitroSeen))) {
             if (nitroSimulation == null) nitroSimulation = new NitroSimulation();
-            nitroSimulation.apply(r, now);
+            NitroSimulation.Sensitivity sensitivity = NitroSimulation.Sensitivity.fromPreference(
+                prefs.getString(NOS_SENSITIVITY_KEY, ""));
+            nitroSimulation.apply(r, now, sensitivity, prefs.getBoolean(NOS_COOLDOWN_KEY, true));
         } else {
             nitroSimulation = null;
         }
-        long nosReleaseStart = r.nosReleaseStart(now);
-        double nosStrength = nosEffectPercent(prefs) / 100.0;
+        boolean nosEnabled = prefs.getBoolean(NOS_ENABLED_KEY, true);
+        long releaseStart = nosEnabled ? r.nosReleaseStart(now) : -1;
+        long strobeDelay = nosStrobeDelayMillis(prefs);
+        boolean strobeOnly = strobeDelay == NOS_STROBE_ONLY_MILLIS;
+        long effectStart = releaseStart >= 0 && !strobeOnly ? releaseStart + strobeDelay : -1;
+        boolean inStrobe = releaseStart >= 0 && (strobeOnly || now < effectStart);
+        long nosReleaseStart = inStrobe ? -1 : effectStart;
+        double nosStrength = nosEnabled ? nosEffectPercent(prefs) / 100.0 : 0;
         boolean hasNOSWallpaper = selectWallpaper(theme, style, now, nosReleaseStart);
-        boolean purpleWarp = !hasNOSWallpaper && "purpleWarp".equals(prefs.getString(NOS_STYLE_KEY, "redGlow"));
-        double redStrength = purpleWarp || hasNOSWallpaper ? 0 : nosStrength;
+        boolean useWarp = strobeOnly || (!hasNOSWallpaper && "purpleWarp".equals(prefs.getString(NOS_STYLE_KEY, DEFAULT_NOS_STYLE)));
+        double backdropStrength = useWarp || hasNOSWallpaper ? 0 : nosStrength;
+        NitroPalette palette = NitroPalette.fromPreference(prefs.getString(NOS_PALETTE_KEY, ""));
+        int nosColor = palette.colorAt(releaseStart < 0 ? 0 : now - releaseStart);
+        DashboardNOS.Frame nosFrame = new DashboardNOS.Frame(
+            nosReleaseStart, inStrobe ? releaseStart : -1, nosStrength, backdropStrength, nosColor, hasNOSWallpaper, palette, strobeDelay);
         boolean wallpaperVisible = hasWallpaper();
         AdaptiveTextContrast adaptiveText = wallpaperVisible ? new AdaptiveTextContrast(frame) : null;
         Ride.TireReadings tires=r.tires==null?Ride.TireReadings.EMPTY:r.tires;
-        if(theme.equals("firefly")){
+        boolean hotNitroDrawn = false;
+        if (EVA.equals(theme)) {
+            if (evaCockpit == null) evaCockpit = new EVACockpit(assets);
+            evaCockpit.draw(canvas, r, false);
+            nos.drawBackdrop(canvas, now, nosFrame, false);
+        } else if(theme.equals("firefly")){
             prepare(theme,r.limit);
             canvas.drawBitmap(backdrop,0,0,null);
             drawWallpaper(canvas);
@@ -222,7 +264,7 @@ final class Dashboard {
             drawFireflyBackdrop(canvas, r);
             fireflyScene.backdrop(canvas);
             drawFireflyParticles(canvas, r, now, false);
-            nos.drawBackdrop(canvas, now, nosReleaseStart, r.nosGlowIntensity(now), redStrength, false, hasNOSWallpaper);
+            nos.drawBackdrop(canvas, now, nosFrame, false);
             drawFireflyLayers(canvas, r, now, hasNav);
             fireflyScene.foreground(canvas, speedFraction);
             drawFireflyParticles(canvas, r, now, true);
@@ -231,13 +273,13 @@ final class Dashboard {
             }
             drawFireflyChart(canvas, r);
             drawFireflyReadings(canvas, r, style, powerDisplay, adaptiveText, tires);
-            nos.drawFireflyArc(canvas,r.nosPercent(now),r.nosReleasing(now));
+            nos.drawFireflyArc(canvas, r.nosPercent(now), nosReleaseStart >= 0, nosColor);
         }else{
             RideNavigation nav=RideNavigation.get(context);
             // Original and vector layouts reserve the navigation viewport only while navigating.
             boolean fullMap = storeTheme != null && VectorStoreThemeRenderer.usesFullMap(theme, storeTheme.getVector());
             boolean navigationActive;
-            if (nativeRenderer != null || (storeTheme != null && storeTheme.getVector() != null)) {
+            if (nativeRenderer != null || hotTheme != null || (storeTheme != null && storeTheme.getVector() != null)) {
                 navigationActive = nav.enabled() && (storeTheme == null || storeTheme.getHasNavigation())
                     && (fullMap || nav.car() || nav.frame.active);
             } else {
@@ -252,11 +294,12 @@ final class Dashboard {
             RideNavigation.Frame exitingFrame = navigationActive || fullMap ? null : lastNavigationFrame;
             int phoneBattery=navHUD.phonePercent(nav);
             String renderer = nativeRenderer == null ? theme : nativeRenderer;
-            syncedThemes.draw(canvas,r,renderer,style,now,dashboardConnected,navigationActive,phoneBattery,powerDisplay,nos,
-                redStrength,wallpaperVisible,hasNOSWallpaper,adaptiveText,()->drawWallpaper(canvas),
+            hotNitroDrawn = syncedThemes.draw(canvas,r,renderer,style,now,dashboardConnected,navigationActive,phoneBattery,powerDisplay,nos,
+                nosFrame,wallpaperVisible,adaptiveText,()->drawWallpaper(canvas),
                 viewport->navHUD.drawMapPanel(canvas,r,nav,viewport,fullMap,exitingFrame), storeTheme, fullMap && nav.streets(),
-                "chromaflux".equals(renderer) && !r.demo ? nav.weatherSnapshot() : null);
-            if(wallpaperVisible && !reservesStatusRow){
+                (hotTheme != null || "chromaflux".equals(renderer)) && !r.demo ? nav.weatherSnapshot() : null,
+                hotTheme != null && navigationActive ? nav : null);
+            if(wallpaperVisible && !reservesStatusRow && hotTheme == null){
                 // The OEM status row uses the wallpaper's own brightness.
                 canvas.save();
                 canvas.clipRect(0,0,848,48);
@@ -264,12 +307,19 @@ final class Dashboard {
                 canvas.restore();
             }
         }
-        if (purpleWarp && nosStrength > 0) {
-            nitroWarp.draw(canvas, r, powerDisplay, now, nosReleaseStart, nosStrength);
+        if (hotNitroDrawn) {
+            nitroWarp.reset();
+            return;
+        }
+        if (useWarp && nosStrength > 0) {
+            nitroWarp.draw(canvas, r, powerDisplay, now, releaseStart, strobeDelay, nosStrength, nosColor);
         } else {
             nitroWarp.reset();
+            if (inStrobe) nos.drawStrobe(canvas, now, nosFrame);
             if (!reservesStatusRow && nosReleaseStart >= 0 && !hasNOSWallpaper) {
-                nos.drawCenterWaveKeepouts(canvas, now, nosReleaseStart, redStrength, theme.equals("daylight"));
+                boolean lightTheme = hotTheme == null ? theme.equals("daylight")
+                    : hotTheme.getRecord().getManifest().isLightAppearance();
+                nos.drawCenterWaveOverlay(canvas, now, nosFrame, lightTheme, hotTheme != null);
             }
         }
         p.setStyle(Paint.Style.FILL);p.setTextSkewX(0);

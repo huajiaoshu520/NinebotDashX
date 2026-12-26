@@ -159,8 +159,11 @@ final class ReactiveThemeState {
     private(set) var vectorActiveGearRaw: Int?
     private var starportConnectedAt = -1.0
     private(set) var starportStartupAge = -1.0
+    private(set) var domStartupAge = -1.0
     private(set) var starportDriveMix = 0.0
     private(set) var starportBoostMix = 0.0
+    let domMotion = DOMThemeMotion()
+    var fireflyFX = FireflyFXState()
 
     func advancePowerDial(watts: Double?, longitudinalG: Double) {
         var liveWatts = watts
@@ -318,11 +321,16 @@ final class ReactiveThemeState {
         if !connected {
             starportConnectedAt = -1.0
             starportStartupAge = -1.0
+            domStartupAge = -1.0
         } else if starportConnectedAt < 0.0 {
             starportConnectedAt = now
             starportStartupAge = 0.0
+            domStartupAge = 0.0
         } else {
-            starportStartupAge = dMax(starportStartupAge, dClamp(now - starportConnectedAt, 0.0, 2.85))
+            let age = now - starportConnectedAt
+            starportStartupAge = dMax(starportStartupAge, dClamp(age, 0.0, 2.85))
+            // Keep advancing through the complete DOM startup.
+            domStartupAge = dMax(domStartupAge, dClamp(age, 0.0, 8.0))
         }
     }
 
@@ -401,6 +409,7 @@ func beginReactiveThemeFrame(
     state.dt = dt
     state.didSnap = snap
     state.trackStarportConnection(connected: s.dashboardConnected, now: now)
+    state.domMotion.trackNOS(releasing: s.nosReleasing, now: now)
 
     if let liveW = s.vehiclePowerWatts {
         state.lastValidPowerWatts = liveW
@@ -451,7 +460,7 @@ func beginReactiveThemeFrame(
     let targetOut = sig.hasPower ? power.outputFrac : gPos
     let targetReg = sig.hasPower ? power.regenFrac : gNeg
     let targetHold = sig.hasPower ? power.holdFrac : gPeakFrac
-    let hasSpeedRedline = themeKey == "cyber" || themeKey == "kinetik" || themeKey == "cockpit"
+    let hasSpeedRedline = s.minimumReactiveSpeedScale == 25 || themeKey == "cyber" || themeKey == "kinetik" || themeKey == "cockpit"
         || themeKey == "navhud" || themeKey == "warp"
     let speedRedline = hasSpeedRedline ? (targetSpeed - 0.78) / 0.22 : 0.0
     let targetRedline = dClamp(dMax(speedRedline, (targetOut - 0.74) / 0.26), 0.0, 1.0)
@@ -552,12 +561,14 @@ func beginReactiveThemeFrame(
             || (s.telemetrySource == NinebotThemeSpeedSource.gpsIMU ? s.hasGPSFix : s.bleConnected)
         state.advanceCharacter(speed: hasSpeed ? speed : 0.0, peak: peak, output: targetOut)
     }
-    if themeKey == "gearshift" || themeKey == "motosport" || themeKey == "papaya720" {
+    if themeKey == "gearshift" || themeKey == "motosport" || themeKey == "papaya720" || themeKey == "dom" {
         let simulatedGear = speed >= 58 ? 5 : (speed >= 32 ? 3 : 2)
         state.advanceVectorGear(s.gearRaw ?? (s.isSimulated && s.vehiclePowerWatts != nil ? simulatedGear : nil))
     }
     if themeKey == "starport-sentinel" {
         state.advanceStarportMotion(releasingNOS: s.nosReleasing)
+    } else if themeKey == "dom" {
+        state.domMotion.advance(fx: state, watts: s.vehiclePowerWatts, longitudinalG: gRaw)
     }
 
     return DashThemeContext(

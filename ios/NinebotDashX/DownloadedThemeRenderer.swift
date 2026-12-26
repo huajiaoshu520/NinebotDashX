@@ -47,11 +47,17 @@ enum NativeStoreTheme: String, Sendable {
 
 enum StoreThemeDrawing {
     case native(NativeStoreTheme)
+    #if canImport(DashXThemeRuntime)
+    case hot(HotThemeSelection)
+    #endif
     case vector(id: String, digest: String, theme: DownloadedVectorTheme)
 
     var hasNavigation: Bool {
         switch self {
         case .native: return true
+        #if canImport(DashXThemeRuntime)
+        case .hot(let theme): return theme.installed.manifest.capabilities.navigation
+        #endif
         case .vector(_, _, let theme): return theme.navigation
         }
     }
@@ -59,10 +65,50 @@ enum StoreThemeDrawing {
 
 extension DownloadedThemeStore.Installed {
     private var nativeTheme: NativeStoreTheme? { NativeStoreTheme(id: id, sha256: sha256) }
-    var isAnimated: Bool { id == "starport-sentinel" || (nativeTheme?.isContinuousDynamic ?? bundle.isAnimated) }
-    var hasNavigation: Bool { nativeTheme != nil || bundle.hasNavigation }
+    var isAnimated: Bool {
+        #if canImport(DashXThemeRuntime)
+        if let hot { return hot.installed.manifest.capabilities.continuousDynamic }
+        #endif
+        return id == "starport-sentinel" || (nativeTheme?.isContinuousDynamic ?? bundle.isAnimated)
+    }
+    var hasNavigation: Bool { referenceDrawing?.hasNavigation ?? bundle.hasNavigation }
+
+    var usesVehicleGear: Bool {
+        #if canImport(DashXThemeRuntime)
+        if let hot { return hot.installed.manifest.capabilities.usesGear }
+        #endif
+        return id == "gearshift" || id == "papaya720" || id == "dom"
+    }
+
+    var readsDisplayStatus: Bool {
+        #if canImport(DashXThemeRuntime)
+        guard let manifest = hot?.installed.manifest else { return false }
+        // RIDE DASH can run in GPS mode and consumes DIS lock state when available.
+        return manifest.capabilities.requiresNinebotBLE || manifest.id == "ride_dash_eva"
+        #else
+        return false
+        #endif
+    }
+
+    var allowsWallpaper: Bool {
+        #if canImport(DashXThemeRuntime)
+        if let hot { return hot.installed.manifest.capabilities.customWallpaper }
+        #endif
+        return id != "puremap"
+    }
+
+    var customNitro: Bool {
+        #if canImport(DashXThemeRuntime)
+        return hot?.compoundsNitro == true
+        #else
+        return false
+        #endif
+    }
 
     var referenceDrawing: StoreThemeDrawing? {
+        #if canImport(DashXThemeRuntime)
+        if let hot { return .hot(hot) }
+        #endif
         if let nativeTheme { return .native(nativeTheme) }
         if let vector = bundle.vector { return .vector(id: id, digest: sha256, theme: vector) }
         return nil
@@ -81,7 +127,7 @@ extension DownloadedTheme {
         canvas.background(background)
         DashCanvas.drawNOSBackground(in: canvas.ctx, screen: .fiveInch, phase: snapshot.centerNOSPhase,
                                      intensity: snapshot.nosGlowIntensity, strength: snapshot.nosEffectStrength,
-                                     light: light)
+                                     light: light, tint: canvas.nitroTint)
         canvas.ctx.saveGState()
         canvas.ctx.scaleBy(x: canvas.size.width / 848, y: canvas.size.height / 480)
         for layer in layers {

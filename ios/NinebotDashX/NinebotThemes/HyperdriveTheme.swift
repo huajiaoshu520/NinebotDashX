@@ -1,6 +1,8 @@
-// Adapted from zyfzsi/NinebotDash v1.6.0, commit 4ed3b90.
+// Copyright (c) 2026 Fancy (zyfzsi) <https://github.com/zyfzsi/NinebotDash>
+// Adapted from zyfzsi/NinebotDash main, commit e8b05309 (2026-12-11).
 // Original source: https://github.com/zyfzsi/NinebotDash
 // SPDX-License-Identifier: GPL-3.0-only
+// Licensed under the GNU General Public License v3.0 with additional terms under Section 7 (see NOTICE).
 
 import Foundation
 
@@ -154,13 +156,20 @@ func drawHyperdriveTheme(
     drawHyperWarpStreaks(canvas: canvas, stage: stage, cx: cx, cy: cy, outerR: outerR, frac: frac, meters: meters, surge: surge, m: m, hp: hp)
 
     // 3. Pluggable OLED Navigation Viewport
-    drawNavViewportWidget(canvas: canvas, slot: stage.navSlot, slideOffsetX: stage.navSlideOffsetX)
+    drawNavViewportWidget(
+        canvas: canvas,
+        slot: stage.navSlot,
+        slideOffsetX: stage.navSlideOffsetX,
+        ctx: ctx,
+        pal: pal,
+        frameStyle: NavFrameStyle.seamlessVignette
+    )
 
     // 4. Header Bar (Mandatory HH:mm Clock + Source Pill + Brand)
     drawHyperHeader(canvas: canvas, stage: stage, ctx: ctx, hp: hp)
 
     // 5. Multi-Ring Turbine Speed & Unified Power/G Reactor (zero secondary G-rail!)
-    drawHyperReactor(canvas: canvas, cx: cx, cy: cy, rs: rs, maxScale: maxScale, meters: meters, ctx: ctx, hp: hp)
+    drawHyperReactor(canvas: canvas, cx: cx, cy: cy, rs: rs, maxScale: maxScale, meters: meters, pulse: pulse, ctx: ctx, hp: hp)
 
     // 6. Left Energy & Voltage Column + Right Chamfered Trip / Priority TPMS Deck
     drawHyperLeftEnergyDeck(canvas: canvas, stage: stage, ctx: ctx, hp: hp, pal: pal)
@@ -277,6 +286,7 @@ private func drawHyperReactor(
     rs: Double,
     maxScale: Double,
     meters: Double,
+    pulse: Double,
     ctx: DashThemeContext,
     hp: HyperPalette
 ) {
@@ -358,7 +368,7 @@ private func drawHyperReactor(
     // Scale numerals on non-compact reactor sizes
     let showScaleNums = outerArcR >= 122.0
     let maxInt = toInt(maxScale)
-    let stepV = maxInt >= 100 ? 20 : 10
+    let stepV = maxInt == 25 ? 5 : (maxInt >= 100 ? 20 : 10)
     var v = 0
     while v <= maxInt {
         let t = toDouble(v) / toDouble(iMax(1, maxInt))
@@ -457,7 +467,7 @@ private func drawHyperReactor(
     canvas.drawGradientText(
         text: speedText, x: cx - 2.0 * rs, y: cy - 4.0 * rs, size: digitSz,
         colors: [rgba(255.0, 255.0, 255.0), rgba(214.0, 236.0, 255.0), mixColor(glowCol, rgba(255.0, 255.0, 255.0), 0.25)],
-        glowColor: withAlpha(glowCol, 0.72),
+        glowColor: withAlpha(glowCol, 0.72 + 0.22 * pulse),
         skew: 0.12, align: DashTextAlign.center, kern: 0.0, horizontal: false
     )
     canvas.drawText(

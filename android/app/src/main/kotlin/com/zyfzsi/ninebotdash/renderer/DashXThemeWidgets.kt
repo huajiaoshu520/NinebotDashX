@@ -89,7 +89,7 @@ fun tireVisibility(ctx: DashThemeContext): Double = if (hasPriorityTirePressure(
 /** Frameless TPMS using Dash v1.6.7 spacing. */
 fun drawTirePressureWidget(
     canvas: DashCanvas, rect: DashRect, ctx: DashThemeContext, pal: DashThemePalette,
-    metrics: DashScaleMetrics = ctx.metrics, animated: Boolean = false
+    metrics: DashScaleMetrics = ctx.metrics, animated: Boolean = false, chineseLabels: Boolean = false
 ) {
     val alpha = if (animated) ctx.fx.tireMix else 1.0
     val tires = if (animated) ctx.fx.lastTirePressure ?: ctx.s.tirePressure else ctx.s.tirePressure
@@ -110,8 +110,8 @@ fun drawTirePressureWidget(
     val pressureSize = mSp(m, if (tight) 16.0 else 17.5) * fit
     val temperatureSize = mSp(m, if (tight) 12.0 else 13.5) * fit
     val wheels = listOf(
-        Triple("F", tires.frontPressureBar, tires.frontTemperatureC),
-        Triple("R", tires.rearPressureBar, tires.rearTemperatureC)
+        Triple(if (chineseLabels) "前" else "F", tires.frontPressureBar, tires.frontTemperatureC),
+        Triple(if (chineseLabels) "后" else "R", tires.rearPressureBar, tires.rearTemperatureC)
     )
     canvas.save()
     try {
@@ -124,7 +124,7 @@ fun drawTirePressureWidget(
             val tempSeverity = tireAlertLevel(null, temp)
             val alert = tirePressureAlertColor(severity, pal, pal.accentPrimary)
             val tagX = x + dotRadius * 2.0 + mWx(m, 4.5) * fit
-            val pressureX = tagX + tagSize * 0.96
+            val pressureX = tagX + tagSize * (if (chineseLabels) 1.20 else 0.96)
             val temperatureX = if (inline) pressureX + pressureSize * 2.02 else rect.maxX
             val tagColor = if (severity > 0) alert else pal.textMuted
             val pressureColor = if (severity == 0) pal.textPrimary else alert

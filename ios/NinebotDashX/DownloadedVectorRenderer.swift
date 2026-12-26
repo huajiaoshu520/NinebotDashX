@@ -1,5 +1,7 @@
 import Foundation
 
+private let fallbackDOMBoot = defaultDOMBootStyle()
+
 extension DownloadedVectorTheme {
     func makePaths() -> [DashPath] {
         paths.map { commands in
@@ -19,6 +21,17 @@ extension DownloadedVectorTheme {
     func draw(id: String, on canvas: NinebotThemeCanvas, paths: [DashPath], powerFX: PowerFXState,
               reactiveFX: ReactiveThemeState, telemetry: NinebotThemeTelemetry, darkBasemap: Bool = false) {
         let context = beginReactiveThemeFrame(themeKey: id, canvas: canvas, state: reactiveFX, powerFX: powerFX, s: telemetry)
+        let bootStyle = id == "dom" ? (domBoot ?? fallbackDOMBoot) : nil
+        let bootOpacity = bootStyle.map { domBootOpacity(ctx: context, style: $0) } ?? 0.0
+        if let bootStyle, bootOpacity >= 1.0 {
+            drawDOMBootScreen(canvas: canvas, ctx: context, opacity: bootOpacity, style: bootStyle)
+            return
+        }
+        defer {
+            if let bootStyle, bootOpacity > 0.0 {
+                drawDOMBootScreen(canvas: canvas, ctx: context, opacity: bootOpacity, style: bootStyle)
+            }
+        }
         let stage = resolveResponsiveStage(ctx: context, policy: .swapUpperLeftWidget)
         let work = stage.workRect
         let lowerCard = context.screen.floatingAnchor == .bottomLeft || context.screen.floatingAnchor == .bottomRight
@@ -30,7 +43,7 @@ extension DownloadedVectorTheme {
 
         let fullMap = usesFullMap(id: id)
         let darkMap = fullMap && darkBasemap
-        let starportBackdrop = starportBackground(id: id)
+        let mechBackdrop = fullBleedMechBackdrop(id: id)
         canvas.fillRect(rect: DashRect(x: 0, y: 0, width: context.screen.width, height: context.screen.height),
                         color: darkMap ? rgba(12, 21, 29) : (fullMap ? rgba(228, 230, 218) : rgba(0, 0, 0)))
         canvas.save()
@@ -42,9 +55,13 @@ extension DownloadedVectorTheme {
             for op in background { frame.draw(op) }
             // Character ornaments belong to the scenery, including behind the vehicle card.
             frame.drawCharacterScenery()
-            if let starportBackdrop {
-                frame.draw(starportBackdrop)
-                drawStarportSentinelMotion(canvas: canvas, ctx: context)
+            if let mechBackdrop {
+                frame.draw(mechBackdrop)
+                if bootStyle != nil {
+                    drawDOMMotion(canvas: canvas, ctx: context)
+                } else {
+                    drawStarportSentinelMotion(canvas: canvas, ctx: context)
+                }
             }
             canvas.restore()
         }
@@ -84,9 +101,12 @@ extension DownloadedVectorTheme {
         canvas.save()
         canvas.translate(dx: left, dy: work.y - 48 * sy)
         canvas.scale(sx: sx, sy: sy)
-        let sceneryCount = mapFeather != nil || starportBackdrop != nil ? 1 : 0
+        let sceneryCount = mapFeather != nil || mechBackdrop != nil ? 1 : 0
         for op in layers.dropFirst(sceneryCount) where !frame.isCharacterScenery(op) {
             frame.draw(op)
+        }
+        if id == "dom" {
+            drawDOMReadouts(canvas: canvas, ctx: context)
         }
         drawVectorThemeAnimation(id: id, canvas: canvas, context: context, darkMap: darkMap)
         frame.drawCharacterSpeedHistory()
@@ -116,8 +136,8 @@ extension DownloadedVectorTheme {
         }
     }
 
-    private func starportBackground(id: String) -> Operation? {
-        guard id == "starport-sentinel", schema == 3, let first = layers.first,
+    private func fullBleedMechBackdrop(id: String) -> Operation? {
+        guard id == "starport-sentinel" || id == "dom", schema == 3, let first = layers.first,
               case let .spriteCycle(sprite) = first, sprite.frameCount == 1,
               sprite.rect == CGRect(x: 0, y: 0, width: 848, height: 480) else { return nil }
         return first
@@ -306,7 +326,7 @@ private struct DrawFrame {
                                            accentPrimary: accent, accentSecondary: accent,
                                            accentWarn: rgba(255, 187, 64), accentDanger: rgba(255, 75, 70), accentRegen: accent)
             drawTirePressureWidget(canvas: canvas, rect: box.dashRect, ctx: context, pal: palette,
-                                   metrics: Self.designMetrics)
+                                   metrics: Self.designMetrics, chineseLabels: themeID == "dom")
         case let .nosTrack(x1, y1, x2, y2, labelX, labelY):
             drawNOSTrack(canvas: canvas, ctx: context, x1: x1, y1: y1, x2: x2, y2: y2, labelX: labelX, labelY: labelY)
         case let .nosArc(cx, cy, radius, start, end, labelX, labelY):
@@ -759,14 +779,15 @@ private struct DrawFrame {
             drawText(text, x: box.minX, y: box.midY, size: size, color: color, align: .left, skew: 0)
             return
         }
+        let domSpeed = themeID == "dom"
         let dock = stage.navSlot.rect
-        let from = !fullMap && stage.navDockedLeft ? max(box.minX, (dock.maxX - left) / scaleX + leftGap) : box.minX
-        let to = fullMap || stage.navDockedLeft ? box.maxX : min(box.maxX, (dock.minX - left) / scaleX - rightGap)
+        let from = !domSpeed && stage.navDockedLeft ? max(box.minX, (dock.maxX - left) / scaleX + leftGap) : box.minX
+        let to = domSpeed || stage.navDockedLeft ? box.maxX : min(box.maxX, (dock.minX - left) / scaleX - rightGap)
         guard to > from else { return }
         let span = advance * Double(text.count - 1) + tail
         let sy = box.height / 100
         let sx = min((to - from) / span, sy * stretch)
-        var x = (from + to - span * sx) / 2
+        var x = domSpeed ? from : (from + to - span * sx) / 2
         for character in text {
             canvas.save()
             canvas.translate(dx: x, dy: box.minY)
@@ -778,6 +799,10 @@ private struct DrawFrame {
             }
             canvas.restore()
             x += sx * advance
+        }
+        if domSpeed {
+            drawText("KM/H", x: from + span * sx + 5, y: box.maxY - 9, size: 15,
+                     color: rgba(218, 230, 250), align: .left, skew: 0)
         }
     }
 

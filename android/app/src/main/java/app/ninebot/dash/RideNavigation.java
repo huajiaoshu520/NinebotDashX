@@ -320,7 +320,7 @@ final class RideNavigation {
         }
         ThemeStore.Installed selected = Dashboard.selectedStoreTheme(context, prefs);
         return selected == null ? "chromaflux".equals(Dashboard.IDS[Dashboard.builtInIndex(prefs)])
-                : "chromaflux".equals(selected.getNativeRendererId());
+                : selected.getTheme().getHot() != null || "chromaflux".equals(selected.getNativeRendererId());
     }
 
     private static boolean weatherRegion(Location fix) {

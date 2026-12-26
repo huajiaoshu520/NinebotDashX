@@ -16,7 +16,52 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
+    private void unlockEVA() {
+        Dashboard.evaSelected = true;
+        preview.requestFrame();
+    }
+
+    private void showEVADirectionPad() {
+        EVASequence sequence = new EVASequence();
+        LinearLayout pad = new LinearLayout(this);
+        pad.setOrientation(LinearLayout.VERTICAL);
+        pad.setGravity(Gravity.CENTER);
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(pad).setNegativeButton("关闭", null).create();
+        TextView hint = new TextView(this);
+        hint.setText("30条命是什么来着");
+        pad.addView(hint);
+        TextView progress = new TextView(this);
+        progress.setText("0/9");
+        pad.addView(progress);
+        addEVARow(pad, dialog, sequence, progress, new int[]{1}, new String[]{"↑"});
+        addEVARow(pad, dialog, sequence, progress, new int[]{3, 5, 4}, new String[]{"←", "●", "→"});
+        addEVARow(pad, dialog, sequence, progress, new int[]{2}, new String[]{"↓"});
+        dialog.show();
+    }
+
+    private void addEVARow(LinearLayout pad, AlertDialog dialog, EVASequence sequence,
+                           TextView progress, int[] codes, String[] labels) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER);
+        pad.addView(row);
+        for (int index = 0; index < codes.length; index++) {
+            int key = codes[index];
+            Button button = new Button(this);
+            button.setText(labels[index]);
+            button.setOnClickListener(v -> {
+                if (sequence.append(key)) {
+                    dialog.dismiss();
+                    unlockEVA();
+                } else {
+                    progress.setText(sequence.count() + "/9");
+                }
+            });
+            row.addView(button);
+        }
+    }
+
     private static final int WALLPAPER_REQUEST = 8;
+    private static final int HOT_THEME_REQUEST = 9;
     private SharedPreferences prefs;private LinearLayout root;private Preview preview;private TextView status,chosen,speedSource;private Button start;private Switch demo;
     HomeUpdateBanner updateBanner;
     CarMapAction carMap;
@@ -33,6 +78,7 @@ public final class MainActivity extends Activity {
     private Button[] themeButtons;
     private int selectedTheme = Integer.MIN_VALUE;
     private Button themeStoreButton;
+    private ThemeStoreDialog themeStoreDialog;
     void startNavigationLocation(){
         RideNavigation nav=RideNavigation.get(this);
         if(!nav.enabled())return;
@@ -196,6 +242,7 @@ public final class MainActivity extends Activity {
             demoStartedAt = enabled ? SystemClock.elapsedRealtime() : 0;
         });
         preview=new Preview();preview.setBackground(rounded(0xff000000,13));preview.setClipToOutline(true);root.addView(preview);
+        preview.setOnLongClickListener(v -> { showEVADirectionPad(); return true; });
         card();
         status=label(RideService.status,15);
         start=button("开始投屏到九号 5 寸仪表",v->{if(RideService.active||RideService.pairing){startService(new Intent(this,RideService.class).setAction(RideService.STOP));return;}
@@ -238,7 +285,7 @@ public final class MainActivity extends Activity {
         updateInstrumentWiFi();
         addProjectionFrameRate();
         card();label("仪表 UI 主题",17);
-        themeStoreButton = button("主题商店", v -> new ThemeStoreDialog(this, this::selectStoreTheme).show());
+        themeStoreButton = button("主题商店", v -> showThemeStore());
         themeButtons=new Button[Dashboard.NAMES.length];
         LinearLayout row=null;
         for(int i=0;i<themeButtons.length;i++){
@@ -247,6 +294,7 @@ public final class MainActivity extends Activity {
             String subtitle=Dashboard.SUBTITLES[i];
             b.setText(Dashboard.NAMES[i]+"\n"+subtitle);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(56),1);lp.setMargins(dp(2),dp(3),dp(2),dp(3));row.addView(b,lp);
             b.setOnClickListener(v->{
+                Dashboard.evaSelected = false;
                 prefs.edit().putInt("theme", id).remove(ThemeStore.SELECTION).apply();
                 syncNavigationTheme();
                 if (id == RideNavigation.THEME && (RideNavigation.get(this).hasKey() || RideNavigation.get(this).car()))
@@ -284,15 +332,34 @@ public final class MainActivity extends Activity {
         option("仪表重新上电后重投","reconnect",true);
         label("应用更新",18);
         button("检查更新",v->ReleaseUpdates.check(this,(Button)v));
-        button("检查主题更新", v -> new ThemeStoreDialog(this, this::selectStoreTheme).show());
+        button("检查主题更新", v -> showThemeStore());
         button("检查测速规则更新", v -> SpeedRuleUpdates.check(this, prefs, (Button) v));
     }
 
     private void selectStoreTheme(ThemeStore.Installed installed) {
+        Dashboard.evaSelected = false;
         if (!ThemeStore.get(this).select(installed.getEntry().getId())) return;
         syncNavigationTheme();
         if (installed.getTheme().getHasNavigation() && RideNavigation.get(this).enabled()) startNavigationLocation();
         preview.requestFrame();
+    }
+
+    private void showThemeStore() {
+        if (themeStoreDialog != null && themeStoreDialog.isOpen()) return;
+        themeStoreDialog = new ThemeStoreDialog(this, this::selectStoreTheme);
+        themeStoreDialog.show();
+    }
+
+    void chooseHotThemeFile() {
+        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .putExtra(Intent.EXTRA_TITLE, "选择 .ndtheme 或 .zip 主题包");
+        try {
+            startActivityForResult(picker, HOT_THEME_REQUEST);
+        } catch (ActivityNotFoundException error) {
+            toast("此设备没有可用的文件选择器");
+        }
     }
 
     void refreshStoreTheme() {
@@ -439,26 +506,52 @@ public final class MainActivity extends Activity {
     }
 
     private void addNOSEffectSetting() {
+        Switch enabled = option("氮气加速视觉特效", Dashboard.NOS_ENABLED_KEY, true);
+        enabled.setOnCheckedChangeListener((button, active) -> {
+            prefs.edit().putBoolean(Dashboard.NOS_ENABLED_KEY, active).apply();
+            preview.requestFrame();
+        });
         addNitroChoice("氮气触发模式", Dashboard.NOS_TRIGGER_KEY,
             new String[]{"auto", "factory", "algorithm"}, new String[]{"自动", "仅原厂", "仅算法"});
         addNitroChoice("氮气特效", Dashboard.NOS_STYLE_KEY,
-            new String[]{"redGlow", "purpleWarp"}, new String[]{"特效一 · 红光", "特效二 · 紫色穿梭"});
-        int initial = Dashboard.nosEffectPercent(prefs);
-        TextView title = label("氮气动效强度 " + initial + "%", 16);
+            new String[]{Dashboard.DEFAULT_NOS_STYLE, "redGlow"}, new String[]{"高速穿梭", "呼吸波纹"});
+        NitroPalette[] palettes = NitroPalette.values();
+        String[] paletteKeys = new String[palettes.length];
+        String[] paletteLabels = new String[palettes.length];
+        for (int index = 0; index < palettes.length; index++) {
+            paletteKeys[index] = palettes[index].key;
+            paletteLabels[index] = palettes[index].title;
+        }
+        addNitroChoice("氮气动效配色", Dashboard.NOS_PALETTE_KEY, paletteKeys, paletteLabels);
+        addNitroSlider("氮气闪边延迟", Dashboard.NOS_DELAY_KEY,
+            Dashboard.NOS_STROBE_ONLY_TENTHS, 1, Dashboard.nosStrobeDelayTenths(prefs),
+            value -> value == Dashboard.NOS_STROBE_ONLY_TENTHS ? "无限 · 仅爆闪" : Ride.fmt("%.1f 秒", value / 10.0));
+        addNitroSlider("氮气动效强度", Dashboard.NOS_EFFECT_STRENGTH_KEY,
+            Dashboard.MAX_NOS_EFFECT_PERCENT, Dashboard.NOS_EFFECT_PERCENT_STEP,
+            Dashboard.nosEffectPercent(prefs), value -> value + "%");
+        option("算法氮气冷却与回充", Dashboard.NOS_COOLDOWN_KEY, true);
+        addNitroChoice("算法氮气触发灵敏度", Dashboard.NOS_SENSITIVITY_KEY,
+            new String[]{"standard", "mild", "aggressive", "realtime"}, new String[]{"标准", "轻度", "激进", "实时"});
+    }
+
+    private void addNitroSlider(String name, String key, int maximum, int step, int initial,
+                                java.util.function.IntFunction<String> format) {
+        TextView title = label(name + " " + format.apply(initial), 16);
         SeekBar slider = new SeekBar(this);
         slider.setId(View.generateViewId());
         title.setLabelFor(slider.getId());
-        slider.setMax(Dashboard.MAX_NOS_EFFECT_PERCENT / Dashboard.NOS_EFFECT_PERCENT_STEP);
-        slider.setProgress(initial / Dashboard.NOS_EFFECT_PERCENT_STEP);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) slider.setStateDescription(initial + "%");
+        slider.setMax(maximum / step);
+        slider.setProgress(initial / step);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) slider.setStateDescription(format.apply(initial));
         root.addView(slider);
         slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
                 if (!fromUser) return;
-                int percent = progress * Dashboard.NOS_EFFECT_PERCENT_STEP;
-                prefs.edit().putInt(Dashboard.NOS_EFFECT_STRENGTH_KEY, percent).apply();
-                title.setText("氮气动效强度 " + percent + "%");
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) slider.setStateDescription(percent + "%");
+                int value = progress * step;
+                prefs.edit().putInt(key, value).apply();
+                String displayValue = format.apply(value);
+                title.setText(name + " " + displayValue);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) slider.setStateDescription(displayValue);
                 preview.requestFrame();
             }
 
@@ -723,6 +816,13 @@ public final class MainActivity extends Activity {
     }
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == HOT_THEME_REQUEST) {
+            if (result == RESULT_OK && data != null && data.getData() != null) {
+                showThemeStore();
+                themeStoreDialog.importFile(data.getData(), null);
+            }
+            return;
+        }
         if (request != WALLPAPER_REQUEST || result != RESULT_OK || data == null || data.getData() == null) return;
         if (wallTheme == null) return;
         Uri uri = data.getData();
@@ -796,7 +896,8 @@ public final class MainActivity extends Activity {
             if(busy || !isShown() || !getLocalVisibleRect(visibleArea))return;
             long now=SystemClock.elapsedRealtime();
             int limit=prefs.getInt("scale",80);String id=Dashboard.selectedId(MainActivity.this, prefs);
-            Ride ride=demo.isChecked()?Ride.demo(now,limit,demoAcceleration,Math.max(0,now-demoStartedAt))
+            Ride ride=demo.isChecked()?Ride.demo(now,limit,demoAcceleration,Math.max(0,now-demoStartedAt),
+                    100L * Math.min(Dashboard.MAX_NOS_DELAY_TENTHS, Dashboard.nosStrobeDelayTenths(prefs)))
                 :RideService.ride.previewSnapshot(now,limit,!RideService.active&&!RideService.pairing);
             boolean mirrorsWarp = Dashboard.WARP_TUNNEL.equals(id) && RideService.active && !ride.demo;
             Bitmap next=spare;spare=null;busy=true;

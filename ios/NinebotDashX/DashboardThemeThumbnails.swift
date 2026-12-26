@@ -5,7 +5,11 @@ enum DashboardThemeThumbnails {
     private static let renderQueue = DispatchQueue(label: "app.ninebot.dash.theme-thumbnails", qos: .userInitiated)
 
     static func image(for theme: DashboardTheme) async -> UIImage? {
+        #if canImport(DashXThemeRuntime)
+        let name = theme.rawValue + "/" + (DashboardRenderer.builtInUpdateRevision(for: theme) ?? "")
+        #else
         let name = theme.rawValue
+        #endif
         if let thumbnail = cache.object(forKey: name as NSString) { return thumbnail }
         guard !Task.isCancelled else { return nil }
 

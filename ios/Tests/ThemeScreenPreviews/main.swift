@@ -218,6 +218,166 @@ for model in DashboardScreenModel.allCases {
             precondition(region(ready, viewport) != region(boosted, viewport),
                          "Starport NOS did not render on \(model)")
         }
+        if theme.id == "dom" {
+            sample.timestamp = Date(timeIntervalSince1970: 1_700_000_000)
+            sample.speedKph = 52
+            sample.speedSource = .bluetooth
+            sample.bleConnected = true
+            sample.vehiclePowerWatts = 1295
+            sample.peakPowerWatts = 3134
+            sample.batteryPercent = 86
+            sample.tripDistanceKm = 4.4
+            sample.tripDurationSec = 517
+            sample.vehicleRangeKm = 55
+            sample.batteryVoltage = 79.4
+            sample.stockVehicle.gearRaw = 3
+            sample.stockVehicle.tires = .example
+            sample.stockVehicle.nosPercent = 76
+            let origin = sample.timestamp
+            let starport = DashboardRenderer(model: model)
+            let comparison = DashboardRenderer(model: model)
+
+            func frame(_ sample: TelemetrySnapshot, at seconds: TimeInterval,
+                       using renderer: DashboardRenderer) -> UIImage {
+                var timed = sample
+                timed.timestamp = origin.addingTimeInterval(seconds)
+                return renderer.renderPreviewImage(snapshot: timed, theme: .sport, showsNavigation: false,
+                                                   downloaded: theme)!
+            }
+
+            let preview = frame(sample, at: 0.25, using: comparison)
+            sample.dashboardConnected = true
+            _ = frame(sample, at: 0.10, using: starport)
+            let startup = frame(sample, at: 0.25, using: starport)
+            _ = frame(sample, at: 0.30, using: comparison)
+            _ = frame(sample, at: 3.10, using: comparison)
+            let ready = frame(sample, at: 3.30, using: comparison)
+            _ = frame(sample, at: 3.10, using: starport)
+            sample.stockVehicle.nosReleaseStartedAt = 3.10
+            sample.nosGlowIntensity = 1
+            let boosted = frame(sample, at: 3.30, using: starport)
+            _ = frame(sample, at: 4.50, using: starport)
+            let sustainedNOS = frame(sample, at: 5.85, using: starport)
+            try save(preview, name: "store-dom-drive")
+            try save(startup, name: "store-dom-startup")
+            try save(ready, name: "store-dom-ready")
+            try save(boosted, name: "store-dom-nos")
+            try save(sustainedNOS, name: "store-dom-nos-sustain")
+
+            func region(_ image: UIImage, _ designRect: CGRect) -> Data {
+                let scale = CGAffineTransform(scaleX: CGFloat(model.width) / 848,
+                                              y: CGFloat(model.height) / 480)
+                let crop = image.cgImage!.cropping(to: designRect.applying(scale).integral)!
+                return UIImage(cgImage: crop).pngData()!
+            }
+
+            let speedHUD = CGRect(x: 20, y: 185, width: 214, height: 88)
+            let viewport = CGRect(x: 320, y: 65, width: 514, height: 200)
+            let normalSpeed = region(preview, speedHUD)
+            precondition(normalSpeed == region(startup, speedHUD) && normalSpeed == region(boosted, speedHUD),
+                         "DOM startup or NOS changed the live speed area on \(model)")
+            precondition(region(preview, viewport) != region(startup, viewport),
+                         "DOM startup sweep did not render on \(model)")
+            precondition(region(ready, viewport) != region(boosted, viewport),
+                         "DOM NOS did not render on \(model)")
+            precondition(region(boosted, viewport) != region(sustainedNOS, viewport),
+                         "DOM NOS sweep did not advance on \(model)")
+
+            var shiftedSample = sample
+            shiftedSample.stockVehicle.nosReleaseStartedAt = nil
+            shiftedSample.nosGlowIntensity = 0
+            shiftedSample.stockVehicle.gearRaw = 2
+            _ = frame(shiftedSample, at: 3.34, using: comparison)
+            let shifted = frame(shiftedSample, at: 3.66, using: comparison)
+            let speedTrack = CGRect(x: 25, y: 270, width: 223, height: 24)
+            precondition(region(ready, speedTrack) != region(shifted, speedTrack),
+                         "DOM gear change did not recolor the speed line on \(model)")
+            try save(shifted, name: "store-dom-gear-d")
+
+            shiftedSample.speedKph = 48
+            let slower = frame(shiftedSample, at: 3.94, using: comparison)
+            precondition(region(shifted, speedHUD) != region(slower, speedHUD),
+                         "DOM speed digits did not update on \(model)")
+
+            shiftedSample.speedKph = 0
+            shiftedSample.vehiclePowerWatts = 0
+            let coldBoot = DashboardRenderer(model: model)
+            _ = frame(shiftedSample, at: 0.10, using: coldBoot)
+            let intro = frame(shiftedSample, at: 0.31, using: coldBoot)
+            let opening = frame(shiftedSample, at: 0.66, using: coldBoot)
+            let diagnostics = frame(shiftedSample, at: 0.91, using: coldBoot)
+            let connected = frame(shiftedSample, at: 2.20, using: coldBoot)
+            let sweep = frame(shiftedSample, at: 2.48, using: coldBoot)
+            let dissolve = frame(shiftedSample, at: 2.61, using: coldBoot)
+            let chest = frame(shiftedSample, at: 2.73, using: coldBoot)
+            try save(intro, name: "store-dom-boot-intro")
+            try save(opening, name: "store-dom-boot-panel")
+            try save(sweep, name: "store-dom-boot-sweep")
+            try save(diagnostics, name: "store-dom-boot-check")
+            try save(connected, name: "store-dom-boot-ready")
+            try save(dissolve, name: "store-dom-boot-dissolve")
+            try save(chest, name: "store-dom-boot-chest")
+            let bootPanel = CGRect(x: 34, y: 90, width: 495, height: 310)
+            precondition(region(intro, bootPanel) != region(opening, bootPanel)
+                         && region(opening, bootPanel) != region(diagnostics, bootPanel)
+                         && region(diagnostics, bootPanel) != region(connected, bootPanel),
+                         "DOM boot stage did not advance on \(model)")
+            precondition(region(sweep, bootPanel) != region(connected, bootPanel)
+                         && region(dissolve, bootPanel) != region(sweep, bootPanel),
+                         "DOM startup sweep or dissolve did not render on \(model)")
+
+            var simulatedSample = shiftedSample
+            simulatedSample.speedKph = 67
+            simulatedSample.isSimulated = true
+            let simulatedBoot = DashboardRenderer(model: model)
+            _ = frame(simulatedSample, at: 0.10, using: simulatedBoot)
+            let simulatedOpening = frame(simulatedSample, at: 2.20, using: simulatedBoot)
+            let simulatedDrive = frame(simulatedSample, at: 2.85, using: simulatedBoot)
+            precondition(region(simulatedOpening, speedHUD) == region(connected, speedHUD)
+                         && region(simulatedOpening, speedHUD) != region(simulatedDrive, speedHUD),
+                         "DOM simulated high speed skipped the opening on \(model)")
+
+            var thresholdSample = shiftedSample
+            thresholdSample.speedKph = 8
+            let thresholdRenderer = DashboardRenderer(model: model)
+            _ = frame(thresholdSample, at: 0.10, using: thresholdRenderer)
+            let threshold = frame(thresholdSample, at: 0.91, using: thresholdRenderer)
+            thresholdSample.dashboardConnected = false
+            let liveSpeed = frame(thresholdSample, at: 0.91, using: thresholdRenderer)
+            precondition(region(threshold, speedHUD) == region(liveSpeed, speedHUD),
+                         "DOM startup blocked the live speed display at 8 km/h on \(model)")
+
+            shiftedSample.speedKph = 4
+            let wing = CGRect(x: 591, y: 215, width: 245, height: 191)
+            let lowSpeed = frame(shiftedSample, at: 3.20, using: coldBoot)
+            let laterLowSpeed = frame(shiftedSample, at: 3.50, using: coldBoot)
+            precondition(region(lowSpeed, wing) != region(laterLowSpeed, wing),
+                         "DOM wing motion stalled at low speed on \(model)")
+            let exhaust = CGRect(x: 280, y: 273, width: 73, height: 48)
+            precondition(region(lowSpeed, exhaust) != region(laterLowSpeed, exhaust),
+                         "DOM chest exhaust stalled at low speed on \(model)")
+            let armor = CGRect(x: 415, y: 244, width: 32, height: 38)
+            precondition(region(lowSpeed, armor) == region(laterLowSpeed, armor),
+                         "DOM wing flames crossed the chest armor on \(model)")
+            try save(lowSpeed, name: "store-dom-low-speed")
+            shiftedSample.speedKph = 0
+
+            if model.width == 848, let bootFrames = ProcessInfo.processInfo.environment["DASHX_DOM_BOOT_FRAMES"] {
+                let sequence = DashboardRenderer(model: model)
+                let directory = URL(fileURLWithPath: bootFrames, isDirectory: true)
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                for index in 0..<90 {
+                    let time = Double(index) / 15.0
+                    let drive = min(1.0, max(0.0, (time - 3.2) / 1.4))
+                    var animated = shiftedSample
+                    animated.speedKph = 52.0 * drive
+                    animated.vehiclePowerWatts = 1295.0 * drive
+                    let image = frame(animated, at: time, using: sequence)
+                    let filename = String(format: "frame-%03d.png", index)
+                    try image.pngData()!.write(to: directory.appendingPathComponent(filename))
+                }
+            }
+        }
         if theme.id == "lightdots" {
             sample.speedKph = 52
             for (name, watts, percentage) in [("short", 80.0, false), ("long", 1295.0, false),

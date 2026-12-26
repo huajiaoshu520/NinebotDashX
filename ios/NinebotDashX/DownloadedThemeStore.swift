@@ -1,18 +1,20 @@
 import CryptoKit
 import Foundation
 import SwiftUI
+#if canImport(DashXThemeRuntime)
+import DashXThemeRuntime
+#endif
 
-struct DownloadedThemeEntry: Decodable, Identifiable {
+struct DownloadedThemeEntry: Decodable, Identifiable, Sendable {
     let id: String
     let title: String
     let subtitle: String
     let platforms: [String]
     let sha256: String
-    let schema: Int?
-
-    var objectSchema: Int { schema ?? 1 }
-
-    private enum CodingKeys: String, CodingKey { case id, title, subtitle, platforms, sha256, schema }
+    let schema: Int
+    let kind: String
+    let packageSha256: String
+    let packagePath: String
 }
 
 struct DownloadedTheme: Decodable, Sendable {
@@ -126,13 +128,26 @@ struct DownloadedTheme: Decodable, Sendable {
     let vector: DownloadedVectorTheme?
     let attribution: Attribution?
 
-    private enum CodingKeys: String, CodingKey { case schema, id, title, subtitle, background, layers, attribution }
+    private enum CodingKeys: String, CodingKey { case schema, id, title, subtitle, background, layers, attribution, domBoot }
 
     var hasNavigation: Bool { vector?.navigation ?? layers.contains { $0.kind == .navigation } }
     var isAnimated: Bool {
         vector?.isAnimated == true || vector?.usesFullMap(id: id) == true
-            || (vector != nil && (id == "studio4580012345" || id == "papaya720")) || layers.contains { $0.kind == .pulse }
+            || (vector != nil && (id == "studio4580012345" || id == "papaya720" || id == "dom")) || layers.contains { $0.kind == .pulse }
     }
+
+    #if canImport(DashXThemeRuntime)
+    init(hot: InstalledHotTheme) {
+        schema = 0
+        id = hot.installId
+        title = hot.manifest.name
+        subtitle = hot.manifest.subtitle
+        backgroundColor = 0
+        layers = []
+        vector = nil
+        attribution = nil
+    }
+    #endif
 
     init(from decoder: Decoder) throws {
         let fields = try decoder.container(keyedBy: CodingKeys.self)
@@ -143,6 +158,7 @@ struct DownloadedTheme: Decodable, Sendable {
         guard Self.validMetadata(id: id, title: title, subtitle: subtitle) else { throw ThemeStoreError.invalid }
         switch schema {
         case 1:
+            guard !fields.contains(.domBoot) else { throw ThemeStoreError.invalid }
             attribution = try fields.decodeIfPresent(Attribution.self, forKey: .attribution)
             backgroundColor = try Self.color(fields.decode(String.self, forKey: .background))
             var rawLayers = try fields.nestedUnkeyedContainer(forKey: .layers)
@@ -188,8 +204,16 @@ struct DownloadedTheme: Decodable, Sendable {
     }
 }
 
-enum ThemeStoreError: Error {
+enum ThemeStoreError: LocalizedError {
     case invalid, response, tooLarge
+
+    var errorDescription: String? {
+        switch self {
+        case .invalid: return "主题包格式或校验不符。"
+        case .response: return "主题服务器未返回有效文件。"
+        case .tooLarge: return "主题文件超过大小限制。"
+        }
+    }
 }
 
 @MainActor
@@ -197,6 +221,9 @@ final class DownloadedThemeStore: ObservableObject {
     struct Installed: Identifiable, Sendable {
         let bundle: DownloadedTheme
         let sha256: String
+        #if canImport(DashXThemeRuntime)
+        var hot: HotThemeSelection? = nil
+        #endif
         var id: String { bundle.id }
     }
 
@@ -205,24 +232,74 @@ final class DownloadedThemeStore: ObservableObject {
         let themes: [DownloadedThemeEntry]
     }
 
-    private static let catalogDirectory = URL(string: "https://raw.githubusercontent.com/huajiaoshu520/NinebotDashX/refs/heads/main/ios/NinebotDashX/NinebotThemes/store/v3/")!
-    private static let catalogSchema = 3
+    private static let catalogDirectory = URL(string: "https://raw.githubusercontent.com/huajiaoshu520/NinebotDashX/refs/heads/main/theme-store/hot/")!
+    private static let catalogSchema = 1
+    private nonisolated static let maxPackageBytes = 3 * 1024 * 1024
     private nonisolated static let maxIndexBytes = 64 * 1024
-    private static let maxVectorBytes = 2 * 1024 * 1024
+    private nonisolated static let maxVectorBytes = 2 * 1024 * 1024
     private static let digestLength = 64
     private let directory: URL
+    private let seedDirectory: URL?
+    private let seedEntries: [DownloadedThemeEntry]
     @Published private(set) var entries: [DownloadedThemeEntry] = []
     @Published private(set) var installed: [String: Installed] = [:]
     @Published private(set) var isRefreshing = false
     @Published private(set) var installingID: String?
     @Published private(set) var status: String?
 
-    init(directory: URL = URL.applicationSupportDirectory.appendingPathComponent("DownloadedDashboardThemes", isDirectory: true)) {
-        self.directory = directory
-        if let data = try? Self.read(Self.cachedCatalog(directory)),
-           let saved = try? Self.decodeCatalog(data) {
-            entries = saved
+    private var vectorUpdates: [DownloadedThemeEntry] {
+        entries.filter { entry in
+            installed[entry.id].map { $0.sha256 != entry.sha256 } ?? false
         }
+    }
+
+    struct AvailableUpdate: Identifiable {
+        let id: String
+        let title: String
+    }
+
+    var availableUpdates: [AvailableUpdate] {
+        var result = vectorUpdates.map { AvailableUpdate(id: $0.id, title: $0.title) }
+        #if canImport(DashXThemeRuntime)
+        result += hotUpdates.map { AvailableUpdate(id: $0.key, title: $0.value.name) }
+        #endif
+        return result.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+    }
+
+    #if canImport(DashXThemeRuntime)
+    let hotStore = HotThemeStore()
+    let hotClient = ThemeRegistryClient(accelerator: GitAccelerator(config: GitAccelerationConfig(
+        registryRepo: "huajiaoshu520/NinebotDashX",
+        registryBranch: "main"
+    )))
+    @Published private(set) var hotCatalog: [ThemeRegistryEntry] = []
+    @Published private(set) var hotUpdates: [String: ThemeRegistryEntry] = [:]
+    @Published private(set) var hotStatus: String?
+    @Published private(set) var hotBusy = false
+    @Published private(set) var hotDownload: HotDownload?
+    @Published private(set) var hotDownloadMessage: String?
+    private var hotDownloadTask: Task<DownloadedHotThemeFiles, Error>?
+    private var hotUpdateChecked = false
+
+    struct HotDownload {
+        enum Phase { case downloading, cancelling, installing }
+
+        let id: String
+        let title: String
+        let total: Int
+        var completed = 0
+        var phase = Phase.downloading
+    }
+    #endif
+
+    init(directory: URL = URL.applicationSupportDirectory.appendingPathComponent("DownloadedDashboardThemes", isDirectory: true),
+         seedDirectory: URL? = Bundle.main.resourceURL?.appendingPathComponent("ThemeSeed", isDirectory: true)) {
+        self.directory = directory
+        self.seedDirectory = seedDirectory
+        seedEntries = seedDirectory.flatMap { try? Self.read($0.appendingPathComponent("index.json")) }
+            .flatMap { try? Self.decodeCatalog($0) } ?? []
+        let cached = (try? Self.read(Self.cachedCatalog(directory))).flatMap { try? Self.decodeCatalog($0) } ?? []
+        entries = includingSeed(cached)
 
         let objects = directory.appendingPathComponent("installed", isDirectory: true)
         let urls = (try? FileManager.default.contentsOfDirectory(at: objects,
@@ -239,6 +316,9 @@ final class DownloadedThemeStore: ObservableObject {
             installed[bundle.id] = Installed(bundle: bundle, sha256: digest)
         }
         self.installed = installed
+        #if canImport(DashXThemeRuntime)
+        for item in hotStore.installedThemes() { self.addHot(item) }
+        #endif
     }
 
     func refresh() async {
@@ -253,6 +333,9 @@ final class DownloadedThemeStore: ObservableObject {
 
     @discardableResult
     func install(_ entry: DownloadedThemeEntry) async -> Bool {
+        #if canImport(DashXThemeRuntime)
+        guard !hotBusy else { return false }
+        #endif
         guard installingID == nil else { return false }
         installingID = entry.id
         status = nil
@@ -268,13 +351,22 @@ final class DownloadedThemeStore: ObservableObject {
     }
 
     func update(_ id: String) async -> Bool {
+        #if canImport(DashXThemeRuntime)
+        if installed[id]?.hot != nil { return await updateHot(id) }
+        guard !hotBusy else { return false }
+        #endif
         guard installingID == nil, !isRefreshing, let current = installed[id] else { return false }
         installingID = id
         status = nil
         defer { installingID = nil }
 
         do {
-            try await refreshCatalog()
+            do {
+                try await refreshCatalog()
+            } catch {
+                guard !Task.isCancelled, let entry = entries.first(where: { $0.id == id }),
+                      entry.sha256 != current.sha256, seedPackage(for: entry) != nil else { throw error }
+            }
             guard let entry = entries.first(where: { $0.id == id }) else {
                 status = "「\(current.bundle.title)」已从主题目录下架。"
                 return false
@@ -294,6 +386,16 @@ final class DownloadedThemeStore: ObservableObject {
 
     func delete(_ id: String) -> Bool {
         guard installingID == nil, let current = installed[id] else { return false }
+        #if canImport(DashXThemeRuntime)
+        guard !hotBusy else { return false }
+        if current.hot != nil {
+            hotStore.uninstall(installId: id)
+            installed.removeValue(forKey: id)
+            hotUpdates.removeValue(forKey: id)
+            hotStatus = "已删除「\(current.bundle.title)」。"
+            return true
+        }
+        #endif
         do {
             try FileManager.default.removeItem(at: archiveURL(for: id))
         } catch CocoaError.fileNoSuchFile {
@@ -306,6 +408,227 @@ final class DownloadedThemeStore: ObservableObject {
         status = "已删除「\(current.bundle.title)」。"
         return true
     }
+
+    #if canImport(DashXThemeRuntime)
+    func refreshHotCatalog() async {
+        do {
+            let result = try await hotClient.fetchRegistryIndex(forceRefresh: true)
+            hotCatalog = result.index.themes
+        } catch {
+            if !Task.isCancelled { hotStatus = "热加载目录暂时无法刷新。" }
+        }
+    }
+
+    func refreshMarket() async {
+        await refresh()
+        await refreshHotCatalog()
+        await checkHotUpdates(force: true)
+    }
+
+    func checkMarketUpdatesAtLaunch() async {
+        guard !hotUpdateChecked else { return }
+        if !installed.isEmpty { await refresh() }
+        await checkHotUpdates()
+    }
+
+    private func checkHotUpdates(force: Bool = false) async {
+        guard force || !hotUpdateChecked else { return }
+        hotUpdateChecked = true
+        let updates = await hotClient.checkInstalledThemeUpdates(installed: hotStore.installedThemes())
+        if Task.isCancelled { hotUpdateChecked = false; return }
+        hotUpdates = updates.filter { installed[$0.key]?.hot != nil }
+    }
+
+    func importHotFile(_ url: URL, subpath: String? = nil) async -> HotImportResult {
+        guard !hotBusy, installingID == nil else { return .none }
+        hotBusy = true
+        hotStatus = nil
+        defer { hotBusy = false }
+        do {
+            let storage = hotStore
+            let result = try await Task.detached(priority: .userInitiated) { () throws -> HotImportWork in
+                let access = url.startAccessingSecurityScopedResource()
+                defer { if access { url.stopAccessingSecurityScopedResource() } }
+                let data = try Self.read(url, maximum: HotThemeQuota.maxZipBytes)
+                let files = try SafeZipExtractor.extractFiles(from: data)
+                if subpath == nil, let package = try Self.convertedTheme(files, archiveBytes: data.count) {
+                    return .converted(package)
+                }
+                var selected = subpath
+                if selected == nil, let choices = HotThemePackageParser.parseMonorepoIndex(from: files) {
+                    if choices.count > 1 { return HotImportWork.choices(choices) }
+                    selected = choices.first
+                }
+                return try .installed(storage.installFromFileMap(files, sourceKind: .zip,
+                                                                 ownerSlug: "local", subpath: selected))
+            }.value
+            return try acceptHot(result)
+        } catch {
+            hotStatus = error.localizedDescription
+            return .none
+        }
+    }
+
+    func importHotURL(_ text: String, subpath: String? = nil) async -> HotImportResult {
+        guard !hotBusy, installingID == nil else { return .none }
+        hotBusy = true
+        hotStatus = nil
+        defer { hotBusy = false }
+        do {
+            switch try await hotClient.importFromURL(text, selectedSubpath: subpath) {
+            case .monorepoSelection(_, _, let choices): return .choices(choices)
+            case .package(let files):
+                if let package = try await Task.detached(priority: .userInitiated, operation: {
+                    try Self.convertedTheme(files.files, archiveBytes: files.archiveByteCount)
+                }).value {
+                    return try acceptHot(.converted(package))
+                }
+                return try acceptHot(.installed(await installHotFiles(files)))
+            }
+        } catch {
+            hotStatus = error.localizedDescription
+            return .none
+        }
+    }
+
+    func installHot(_ entry: ThemeRegistryEntry) async -> String? {
+        guard !hotBusy, installingID == nil else { return nil }
+        hotBusy = true
+        installingID = entry.installId
+        hotStatus = nil
+        hotDownloadMessage = nil
+        defer {
+            installingID = nil
+            hotBusy = false
+        }
+        do {
+            let item = try await downloadAndInstallHot(entry)
+            _ = try acceptHot(.installed(item))
+            return item.installId
+        } catch is CancellationError {
+            hotDownloadMessage = "已取消「\(entry.name)」的下载。"
+            return nil
+        } catch {
+            hotDownloadMessage = "「\(entry.name)」下载或安装失败。\(error.localizedDescription)"
+            return nil
+        }
+    }
+
+    func cancelHotDownload() {
+        guard let task = hotDownloadTask, hotDownload?.phase == .downloading else { return }
+        hotDownload?.phase = .cancelling
+        task.cancel()
+    }
+
+    func dismissHotDownloadMessage() {
+        hotDownloadMessage = nil
+    }
+
+    func installAvailableUpdates() async -> [String] {
+        guard !hotBusy, installingID == nil else { return [] }
+        hotBusy = true
+        hotDownloadMessage = nil
+        defer { hotBusy = false }
+        var updated: [String] = []
+        let converted = vectorUpdates
+        let upstream = hotUpdates.values.sorted { $0.installId < $1.installId }
+        for entry in converted where !Task.isCancelled {
+            if (try? await installArchive(entry)) != nil { updated.append(entry.id) }
+        }
+        for entry in upstream where !Task.isCancelled {
+            do {
+                let item = try await downloadAndInstallHot(entry)
+                _ = try? acceptHot(.installed(item))
+                updated.append(item.installId)
+            } catch is CancellationError {
+                hotDownloadMessage = "已取消更新。已完成 \(updated.count) 款。"
+                return updated
+            } catch {
+                continue
+            }
+        }
+        let failed = converted.count + upstream.count - updated.count
+        hotStatus = failed == 0 ? "已更新 \(updated.count) 款主题。" : "已更新 \(updated.count) 款，\(failed) 款仍待更新。"
+        return updated
+    }
+
+    private func downloadAndInstallHot(_ entry: ThemeRegistryEntry) async throws -> InstalledHotTheme {
+        hotDownload = HotDownload(id: entry.installId, title: entry.name, total: max(1, entry.files.count))
+        let client = hotClient
+        let task = Task {
+            try await client.downloadTheme(from: entry, onProgress: { [weak self] completed, _ in
+                await self?.reportHotDownloadProgress(completed)
+            })
+        }
+        hotDownloadTask = task
+        defer {
+            hotDownloadTask = nil
+            hotDownload = nil
+        }
+        let files = try await withTaskCancellationHandler {
+            try await task.value
+        } onCancel: {
+            task.cancel()
+        }
+        try Task.checkCancellation()
+        guard !task.isCancelled else { throw CancellationError() }
+        hotDownload?.phase = .installing
+        return try await installHotFiles(files)
+    }
+
+    private func reportHotDownloadProgress(_ completed: Int) {
+        guard let state = hotDownload, state.phase == .downloading, completed > state.completed else { return }
+        hotDownload?.completed = completed
+    }
+
+    private func installHotFiles(_ files: DownloadedHotThemeFiles) async throws -> InstalledHotTheme {
+        let storage = hotStore
+        return try await Task.detached(priority: .userInitiated) {
+            try storage.installFromFileMap(files.files, sourceKind: files.sourceKind, sourceURL: files.sourceURL,
+                                           ownerSlug: files.ownerSlug, subpath: files.subpath,
+                                           originSubpath: files.originSubpath, sourceRef: files.sourceRef,
+                                           commitSha: files.commitSha, overrideInstallId: files.overrideInstallId)
+        }.value
+    }
+
+    private func acceptHot(_ result: HotImportWork) throws -> HotImportResult {
+        switch result {
+        case .choices(let choices): return .choices(choices)
+        case .converted(let package):
+            try saveConverted(package)
+            hotStatus = "已安装「\(package.bundle.title)」。"
+            return .installed(package.bundle.id)
+        case .installed(let item):
+            addHot(item)
+            hotUpdates.removeValue(forKey: item.installId)
+            hotStatus = "已安装「\(item.manifest.name)」。"
+            return .installed(item.installId)
+        }
+    }
+
+    private func addHot(_ item: InstalledHotTheme) {
+        var entry = Installed(bundle: DownloadedTheme(hot: item), sha256: item.sourceSha256)
+        entry.hot = HotThemeSelection(installed: item, store: hotStore)
+        installed[item.installId] = entry
+    }
+
+    private func updateHot(_ id: String) async -> Bool {
+        guard !hotBusy, let item = installed[id]?.hot?.installed else { return false }
+        if hotUpdates[id] == nil { await checkHotUpdates(force: true) }
+        if let entry = hotUpdates[id] { return await installHot(entry) != nil }
+        hotStatus = item.sourceKind == .zip || item.sourceKind == .directory
+            ? "请导入新版离线主题包。" : "暂未找到「\(item.manifest.name)」的更新。"
+        return false
+    }
+
+    enum HotImportResult {
+        case installed(String), choices([String]), none
+    }
+
+    private enum HotImportWork: Sendable {
+        case installed(InstalledHotTheme), converted(ConvertedThemePackage), choices([String])
+    }
+    #endif
 
     private func archiveURL(for id: String) -> URL {
         directory.appendingPathComponent("installed", isDirectory: true).appendingPathComponent("\(id).json")
@@ -320,57 +643,126 @@ final class DownloadedThemeStore: ObservableObject {
         let updated = try Self.decodeCatalog(data)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try data.write(to: Self.cachedCatalog(directory), options: .atomic)
-        entries = updated
+        entries = includingSeed(updated)
+    }
+
+    private func includingSeed(_ online: [DownloadedThemeEntry]) -> [DownloadedThemeEntry] {
+        let onlineIDs = Set(online.map(\.id))
+        return online + seedEntries.filter { !onlineIDs.contains($0.id) }
+    }
+
+    private func seedPackage(for entry: DownloadedThemeEntry) -> URL? {
+        guard seedEntries.contains(where: {
+            $0.id == entry.id && $0.packageSha256 == entry.packageSha256
+        }) else { return nil }
+        return seedDirectory?.appendingPathComponent(entry.packagePath)
     }
 
     private static func cachedCatalog(_ directory: URL) -> URL {
-        // Keep the cache used by the previous release across an in-place upgrade.
-        directory.appendingPathComponent("index-v3-gear.json")
+        directory.appendingPathComponent("index-hot.json")
     }
 
-    private static func maxObjectBytes(_ schema: Int) -> Int {
+    private nonisolated static func maxObjectBytes(_ schema: Int) -> Int {
         schema >= 2 ? maxVectorBytes : maxIndexBytes
     }
 
     private func installArchive(_ entry: DownloadedThemeEntry) async throws {
-        let path = "objects/\(entry.sha256).json"
-        let maximum = Self.maxObjectBytes(entry.objectSchema)
-        let url = Self.catalogDirectory.appendingPathComponent(path)
-        let data = try await Self.fetch(url, maximum: maximum)
-        guard Self.digest(data) == entry.sha256 else { throw ThemeStoreError.invalid }
-        let bundle = try DownloadedTheme.decode(data)
-        guard bundle.schema == entry.objectSchema, bundle.id == entry.id,
-              bundle.title == entry.title, bundle.subtitle == entry.subtitle else {
-            throw ThemeStoreError.invalid
+        #if canImport(DashXThemeRuntime)
+        let bytes: Data
+        if let local = seedPackage(for: entry) {
+            bytes = try Self.read(local, maximum: Self.maxPackageBytes)
+        } else {
+            let url = Self.catalogDirectory.appendingPathComponent(entry.packagePath)
+            bytes = try await Self.fetch(url, maximum: Self.maxPackageBytes)
         }
-        let archiveURL = archiveURL(for: bundle.id)
-        try FileManager.default.createDirectory(at: archiveURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        var archive = Data(entry.sha256.utf8)
-        archive.append(data)
-        try archive.write(to: archiveURL, options: .atomic)
-        installed[bundle.id] = Installed(bundle: bundle, sha256: entry.sha256)
+        let package = try await Task.detached(priority: .userInitiated) {
+            guard Self.digest(bytes) == entry.packageSha256 else { throw ThemeStoreError.invalid }
+            let files = try SafeZipExtractor.extractFiles(from: bytes, maxArchiveBytes: Self.maxPackageBytes,
+                                                          maxTotalExtractedBytes: Self.maxVectorBytes + Self.maxIndexBytes,
+                                                          maxFileCount: 2)
+            guard let converted = try Self.convertedTheme(files, archiveBytes: bytes.count),
+                  converted.sha256 == entry.sha256, converted.bundle.schema == entry.schema,
+                  converted.bundle.id == entry.id, converted.bundle.title == entry.title,
+                  converted.bundle.subtitle == entry.subtitle else { throw ThemeStoreError.invalid }
+            return converted
+        }.value
+        try saveConverted(package)
+        #else
+        throw ThemeStoreError.invalid
+        #endif
     }
+
+    #if canImport(DashXThemeRuntime)
+    private struct ConvertedThemeManifest: Decodable {
+        let schemaVersion: Int
+        let kind: String
+        let id: String
+        let title: String
+        let subtitle: String
+        let vectorSchema: Int
+        let sha256: String
+    }
+
+    private struct ConvertedThemePackage: Sendable {
+        let original: Data
+        let bundle: DownloadedTheme
+        let sha256: String
+    }
+
+    private nonisolated static func convertedTheme(_ files: [String: Data], archiveBytes: Int?) throws -> ConvertedThemePackage? {
+        guard let manifestData = files["theme.json"], manifestData.count <= maxIndexBytes,
+              let header = try? JSONSerialization.jsonObject(with: manifestData) as? [String: Any],
+              header["kind"] as? String == "dashx-vector" else { return nil }
+        guard files.count == 2, let archiveBytes, archiveBytes <= maxPackageBytes,
+              let original = files["drawing.json"],
+              let manifest = try? JSONDecoder().decode(ConvertedThemeManifest.self, from: manifestData),
+              manifest.schemaVersion == 1, (1...3).contains(manifest.vectorSchema),
+              original.count <= maxObjectBytes(manifest.vectorSchema), isDigest(manifest.sha256),
+              digest(original) == manifest.sha256 else { throw ThemeStoreError.invalid }
+        let bundle = try DownloadedTheme.decode(original)
+        guard bundle.schema == manifest.vectorSchema, bundle.id == manifest.id,
+              bundle.title == manifest.title, bundle.subtitle == manifest.subtitle else { throw ThemeStoreError.invalid }
+        return ConvertedThemePackage(original: original, bundle: bundle, sha256: manifest.sha256)
+    }
+
+    private func saveConverted(_ package: ConvertedThemePackage) throws {
+        let bundle = package.bundle
+        let url = archiveURL(for: bundle.id)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        var data = Data(package.sha256.utf8)
+        data.append(package.original)
+        try data.write(to: url, options: .atomic)
+        installed[bundle.id] = Installed(bundle: bundle, sha256: package.sha256)
+    }
+    #endif
 
     private static func decodeCatalog(_ bytes: Data) throws -> [DownloadedThemeEntry] {
         let catalog = try JSONDecoder().decode(Catalog.self, from: bytes)
-        var ids = Set<String>()
+        var platformIDs = Set<String>()
         guard catalog.schema == catalogSchema, catalog.themes.count <= 256,
-              catalog.themes.allSatisfy({
-                  DownloadedTheme.validMetadata(id: $0.id, title: $0.title, subtitle: $0.subtitle)
-                      && $0.sha256.utf8.count == 64 && DownloadedTheme.isHex($0.sha256.utf8, caseSensitive: true)
-                      && ($0.schema.map { $0 >= 2 && $0 <= catalogSchema } ?? true)
-                      && !$0.platforms.isEmpty && Set($0.platforms).count == $0.platforms.count
-                      && $0.platforms.allSatisfy { $0 == "ios" || $0 == "android" }
-                      && ids.insert($0.id).inserted
+              catalog.themes.allSatisfy({ entry in
+                  DownloadedTheme.validMetadata(id: entry.id, title: entry.title, subtitle: entry.subtitle)
+                      && entry.kind == "dashx-vector" && (1...3).contains(entry.schema)
+                      && isDigest(entry.sha256) && isDigest(entry.packageSha256)
+                      && entry.packagePath == "objects/\(entry.packageSha256).ndtheme"
+                      && !entry.platforms.isEmpty && Set(entry.platforms).count == entry.platforms.count
+                      && entry.platforms.allSatisfy { $0 == "ios" || $0 == "android" }
+                      && entry.platforms.allSatisfy { platform in
+                          platformIDs.insert("\(platform)/\(entry.id)").inserted
+                      }
               }) else { throw ThemeStoreError.invalid }
         return catalog.themes.filter { $0.platforms.contains("ios") }
     }
 
-    private static func digest(_ data: Data) -> String {
+    private nonisolated static func isDigest(_ text: String) -> Bool {
+        text.utf8.count == 64 && DownloadedTheme.isHex(text.utf8, caseSensitive: true)
+    }
+
+    private nonisolated static func digest(_ data: Data) -> String {
         SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
-    private static func read(_ url: URL, maximum: Int = maxIndexBytes) throws -> Data {
+    private nonisolated static func read(_ url: URL, maximum: Int = maxIndexBytes) throws -> Data {
         let file = try FileHandle(forReadingFrom: url)
         defer { try? file.close() }
         guard let data = try file.read(upToCount: maximum + 1), data.count <= maximum else {

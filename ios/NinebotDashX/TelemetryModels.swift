@@ -167,6 +167,52 @@ enum NOSGlowPulse {
     }
 }
 
+enum NitroPalette: String, CaseIterable {
+    case purple, ice, red, gold, green, pink, silver, rainbow
+
+    var title: String {
+        switch self {
+        case .purple: "幻影紫"
+        case .ice: "液氮蓝"
+        case .red: "赤焰红"
+        case .gold: "流金焰"
+        case .green: "量子绿"
+        case .pink: "霓虹粉"
+        case .silver: "极光银"
+        case .rainbow: "幻彩光"
+        }
+    }
+
+    var rgb: UInt32 {
+        switch self {
+        case .purple: 0xB054FF
+        case .ice: 0x22D3FF
+        case .red: 0xFF3B5C
+        case .gold: 0xFFBE24
+        case .green: 0x2EF284
+        case .pink: 0xFF4CBC
+        case .silver: 0xD8EEFF
+        case .rainbow: 0xE879F9
+        }
+    }
+}
+
+enum NitroStrobeTiming {
+    static let defaultDelay = 2.0
+    static let maximumTimedDelay = 3.0
+    static let strobeOnlyDelay = 3.1
+
+    static func isStrobeOnly(_ delay: Double) -> Bool {
+        delay > maximumTimedDelay + 0.05
+    }
+
+    static func normalizedDelay(_ delay: Double) -> Double {
+        if isStrobeOnly(delay) { return strobeOnlyDelay }
+        if delay.isNaN { return defaultDelay }
+        return min(maximumTimedDelay, max(0, delay))
+    }
+}
+
 /// One immutable frame of everything the dashboard draws.
 struct TelemetrySnapshot {
     static let validPowerReference = 1...100_000
@@ -178,14 +224,36 @@ struct TelemetrySnapshot {
     var nosGlowIntensity: Double = 0
     var nosEffectStrength: Double = 1
     var centerNOSPhase: Double?
+    var nitroPalette: NitroPalette?
+    var nitroStrobeElapsed: TimeInterval?
+    var nitroStrobeDelay = NitroStrobeTiming.defaultDelay
+    var nitroStrobeOnly: Bool { NitroStrobeTiming.isStrobeOnly(nitroStrobeDelay) }
     var nitroWarpElapsed: TimeInterval?
     var nitroWarpFade: Double = 1
+
+    mutating func prepareNitroStrobe(at uptime: TimeInterval, effectsEnabled: Bool) -> TimeInterval? {
+        nitroStrobeElapsed = nil
+        guard effectsEnabled, let onset = stockVehicle.nosReleaseStartedAt else {
+            stockVehicle.nosReleaseStartedAt = nil
+            return nil
+        }
+        let elapsed = max(0, uptime - onset)
+        if nitroStrobeOnly || elapsed < nitroStrobeDelay {
+            nitroStrobeElapsed = elapsed
+            stockVehicle.nosReleaseStartedAt = nil
+            return nil
+        }
+        let effectOnset = onset + nitroStrobeDelay
+        stockVehicle.nosReleaseStartedAt = effectOnset
+        return effectOnset
+    }
     var cockpitPowerMix: Double = 0
     var cockpitLastWatts: Double = 0
     var dialLimit = SpeedometerScale.defaultMaximum
     var heldOutputWatts = 0.0
     var roundDialOutput: Double?
     var speedHistory: [Double] = []
+    var powerHistoryWatts: [Double] = []
     var speedSource: DashboardSpeedSource = .waiting
     var speedKph: Double = 0
     var maxSpeedKph: Double = 0

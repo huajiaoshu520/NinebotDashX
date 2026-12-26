@@ -12,6 +12,7 @@ final class DashCanvas {
 
     var guidance: GuidanceFrame?
     var themeStyle = ThemeStyle()
+    var nitroTint: UIColor?
     let wallpaper: UIImage?
     let wallpaperText: WallpaperTextContrast?
 
@@ -32,15 +33,15 @@ final class DashCanvas {
     }
 
     static func drawNOSBackground(in ctx: CGContext, screen: DashScreenProfile, phase: Double?,
-                                  intensity: Double, strength: Double, light: Bool = false) {
+                                  intensity: Double, strength: Double, light: Bool = false, tint: UIColor? = nil) {
         guard let phase else {
-            drawNOSAmbient(in: ctx, screen: screen, intensity: intensity, strength: strength, light: light)
+            drawNOSAmbient(in: ctx, screen: screen, intensity: intensity, strength: strength, light: light, tint: tint)
             return
         }
         ctx.saveGState()
         defer { ctx.restoreGState() }
         clipNOSBackground(in: ctx, screen: screen)
-        drawNOSCenterWave(in: ctx, screen: screen, phase: phase, strength: strength, light: light)
+        drawNOSCenterWave(in: ctx, screen: screen, phase: phase, strength: strength, light: light, tint: tint)
     }
 
     /// Complete the wave under the OEM overlays, where the theme does not paint its own instruments.
@@ -54,11 +55,17 @@ final class DashCanvas {
         }
         ctx.addPath(regions)
         ctx.clip()
-        Self.drawNOSCenterWave(in: ctx, screen: screen, phase: phase, strength: strength, light: light)
+        Self.drawNOSCenterWave(in: ctx, screen: screen, phase: phase, strength: strength, light: light, tint: nitroTint)
+    }
+
+    func drawNOSCenterWave(phase: Double, strength: Double, light: Bool) {
+        ctx.saveGState()
+        defer { ctx.restoreGState() }
+        Self.drawNOSCenterWave(in: ctx, screen: screen, phase: phase, strength: strength, light: light, tint: nitroTint)
     }
 
     private static func drawNOSCenterWave(in ctx: CGContext, screen: DashScreenProfile,
-                                          phase: Double, strength: Double, light: Bool) {
+                                          phase: Double, strength: Double, light: Bool, tint: UIColor?) {
         let growth = min(1, phase / 0.82)
         let radius = 40 + hypot(screen.width, screen.height) * 0.82 * growth * (2 - growth)
         let rise = min(1, phase / 0.14)
@@ -66,14 +73,14 @@ final class DashCanvas {
         let opacity = (0.30 + 0.70 * rise * rise * (3 - 2 * rise)) * (1 - fade * fade * (3 - 2 * fade))
         let center = CGPoint(x: screen.width / 2, y: screen.height / 2)
         drawNOSGlow(in: ctx, opacity: opacity * (light ? 0.78 : 1), strength: strength) {
-            ctx.drawRadialGradient(nosSideGlow, startCenter: center, startRadius: 0,
+            ctx.drawRadialGradient(nosSideGradient(tint), startCenter: center, startRadius: 0,
                                    endCenter: center, endRadius: radius, options: [])
         }
     }
 
     /// Draw below the data layer and outside the instrument's native overlays.
     static func drawNOSAmbient(in ctx: CGContext, screen: DashScreenProfile,
-                               intensity: Double, strength: Double, light: Bool = false) {
+                               intensity: Double, strength: Double, light: Bool = false, tint: UIColor? = nil) {
         guard intensity.isFinite, intensity > 0, strength > 0 else { return }
         let width = screen.width, bottom = screen.height
         ctx.saveGState()
@@ -81,15 +88,17 @@ final class DashCanvas {
         clipNOSBackground(in: ctx, screen: screen)
         let floorDepth = bottom * (116.0 / 480.0)
         let radius = bottom * (286.0 / 480.0)
+        let floor = tint.map { gradient($0, alphas: [0.49, 0.23, 0.055, 0], locations: [0, 0.27, 0.62, 1]) } ?? nosFloorGlow
+        let side = nosSideGradient(tint)
         drawNOSGlow(in: ctx, opacity: min(1, intensity) * (light ? 0.78 : 1), strength: strength) {
-            ctx.drawLinearGradient(nosFloorGlow, start: CGPoint(x: 0, y: bottom),
+            ctx.drawLinearGradient(floor, start: CGPoint(x: 0, y: bottom),
                                    end: CGPoint(x: 0, y: bottom - floorDepth), options: [])
             for edge in [0.0, width] {
                 ctx.saveGState()
                 ctx.translateBy(x: edge, y: bottom * (418.0 / 480.0))
                 ctx.scaleBy(x: 0.52, y: 1)
                 let center = CGPoint(x: edge == 0 ? -10 : 10, y: 0)
-                ctx.drawRadialGradient(nosSideGlow, startCenter: center, startRadius: 0,
+                ctx.drawRadialGradient(side, startCenter: center, startRadius: 0,
                                        endCenter: center, endRadius: radius, options: [])
                 ctx.restoreGState()
             }
@@ -107,25 +116,67 @@ final class DashCanvas {
         }
     }
 
+    static func nitroColor(_ palette: NitroPalette, phase: Double, offset: Double = 0) -> UIColor {
+        guard palette == .rainbow else { return rgb(Int(palette.rgb)) }
+        let hue = (phase + offset).truncatingRemainder(dividingBy: 1)
+        return UIColor(hue: hue < 0 ? hue + 1 : hue, saturation: 0.77, brightness: 1, alpha: 1)
+    }
+
+    private static func gradient(_ color: UIColor, alphas: [CGFloat], locations: [CGFloat]) -> CGGradient {
+        let colors = alphas.map { color.withAlphaComponent($0).cgColor }
+        return CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: locations)!
+    }
+
+    private static func nosSideGradient(_ tint: UIColor?) -> CGGradient {
+        tint.map { gradient($0, alphas: [0.60, 0.37, 0.11, 0], locations: [0, 0.24, 0.60, 1]) } ?? nosSideGlow
+    }
+
+    private func nitroStrobePulse(_ elapsed: TimeInterval, delay: TimeInterval) -> Double {
+        guard delay > 0 else { return 0 }
+        let hold = min(elapsed, delay)
+        let cycles = delay > 0.05
+            ? 3.6 * hold + 0.6 * hold * hold / delay + 4.8 * (elapsed - hold)
+            : 4.8 * elapsed
+        let phase = (0.06 + cycles).truncatingRemainder(dividingBy: 1)
+        guard phase < 0.46 else { return 0 }
+        return min(1, phase / 0.04) * min(1, (0.46 - phase) / 0.07)
+    }
+
+    private func nitroBlend(_ elapsed: TimeInterval, duration: TimeInterval) -> Double {
+        let t = min(1, max(0, elapsed / duration))
+        return t * t * (3 - 2 * t)
+    }
+
     func drawNitroWarp(_ snapshot: TelemetrySnapshot) {
-        guard let elapsed = snapshot.nitroWarpElapsed else { return }
+        let palette = snapshot.nitroPalette ?? .purple
+        if let elapsed = snapshot.nitroStrobeElapsed {
+            let pulse = nitroStrobePulse(elapsed, delay: snapshot.nitroStrobeOnly ? 2 : snapshot.nitroStrobeDelay)
+            drawNitroRails(palette, phase: elapsed * 1.35, opacity: min(1, snapshot.nosEffectStrength) * pulse)
+            return
+        }
+        guard !snapshot.nitroStrobeOnly, let elapsed = snapshot.nitroWarpElapsed else { return }
         let fade = snapshot.nitroWarpFade
-        let transition = min(1, max(0, (elapsed - 0.42) / 0.72))
-        let takeover = transition * transition * (3 - 2 * transition) * fade
+        let takeover = nitroBlend(elapsed, duration: 0.72) * fade
         let strength = snapshot.nosEffectStrength * fade
         let w = size.width, h = size.height
         let center = CGPoint(x: w * 0.5, y: h * 0.49)
-        let purple = rgb(0xB858FF)
+        let tint = Self.nitroColor(palette, phase: elapsed * 0.22)
         ctx.saveGState()
         defer { ctx.restoreGState() }
         let bounds = CGRect(origin: .zero, size: size)
         ctx.clip(to: bounds)
-        fill(bounds, color: rgb(0x10051C).withAlphaComponent(takeover))
-        drawNitroShuttle(elapsed: elapsed, strength: strength)
+        fill(bounds, color: UIColor.black.withAlphaComponent(takeover))
+        fill(bounds, color: tint.withAlphaComponent(takeover * 0.085))
+        let edgeLock = nitroBlend(elapsed, duration: 0.28)
+        let pulse = nitroStrobePulse(elapsed + snapshot.nitroStrobeDelay, delay: snapshot.nitroStrobeDelay)
+        let railOpacity = (1 - edgeLock) * pulse + edgeLock * 0.72
+        drawNitroRails(palette, phase: elapsed * 0.22, opacity: min(1, strength) * railOpacity)
+        let shuttleStrength = strength * nitroBlend(elapsed, duration: 0.20)
+        drawNitroShuttle(elapsed: elapsed, strength: shuttleStrength, palette: palette)
         guard takeover > 0 else { return }
         let white = UIColor.white.withAlphaComponent(takeover)
-        let accent = rgb(0xE7B7FF).withAlphaComponent(takeover)
-        let glow = purple.withAlphaComponent(min(1, takeover * strength))
+        let accent = tint.withAlphaComponent(takeover)
+        let glow = tint.withAlphaComponent(min(1, takeover * strength))
         centeredText("NOS", centerX: center.x, y: h * 0.16, font: .systemFont(ofSize: 25, weight: .heavy),
                      color: accent, shadow: glow)
         centeredText(String(format: "%.0f", max(0, snapshot.speedKph)), centerX: center.x, y: h * 0.23,
@@ -148,46 +199,39 @@ final class DashCanvas {
         }
     }
 
-    // Radial motion and edge sweeps adapted from NinebotDash v1.6.4 NitroWarpOverlay (GPL-3.0-only).
-    private func drawNitroShuttle(elapsed: Double, strength: Double) {
+    private func drawNitroRails(_ palette: NitroPalette, phase: Double, opacity: Double) {
+        guard opacity > 0.005 else { return }
         let w = size.width, h = size.height
         let scale = min(w / 848, h / 480)
-        let rails = rgb(0xAD38FF)
-        let hotCore = rgb(0xF8E4FF)
-        let strobe = 0.5 + 0.5 * sin(elapsed * 7.8 * 2 * .pi)
-        let growth = min(1, elapsed / 0.18)
-        let mix = min(1, strength * max(0.38, growth * growth * (3 - 2 * growth)))
-        let coreWidth = 7 * scale
+        ctx.saveGState()
+        defer { ctx.restoreGState() }
+        ctx.clip(to: CGRect(origin: .zero, size: size))
         for right in [false, true] {
             let edge = right ? w : 0
-            let inward: CGFloat = right ? -1 : 1
-            let auraWidth = 48 * scale
-            let aura = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                                  colors: [rails.withAlphaComponent(0.66 * mix).cgColor,
-                                           rails.withAlphaComponent(0).cgColor] as CFArray,
-                                  locations: [0, 1])
-            if let aura {
-                ctx.drawLinearGradient(aura, start: CGPoint(x: edge, y: 0),
-                                       end: CGPoint(x: edge + inward * auraWidth, y: 0), options: [])
-            }
-            let coreX = right ? w - coreWidth : 0
-            fill(CGRect(x: coreX, y: 0, width: coreWidth, height: h),
-                 color: rails.withAlphaComponent((0.35 + 0.5 * strobe) * mix))
-            for bolt in 0..<4 {
-                let phase = (elapsed * 2.8 + Double(bolt) / 4 + (right ? 0.5 : 0))
-                    .truncatingRemainder(dividingBy: 1)
-                let length = min(140, h * 0.26)
-                let y = h - phase * (h + length)
-                let opacity = min(1, phase / 0.12, (1 - phase) / 0.12) * mix
-                fill(CGRect(x: coreX + coreWidth * 0.25, y: y, width: coreWidth * 0.5, height: length),
-                     color: hotCore.withAlphaComponent(opacity))
-            }
+            let direction = right ? -1.0 : 1.0
+            let color = Self.nitroColor(palette, phase: phase + 0.52, offset: right ? 0.42 : 0)
+            let aura = Self.gradient(color, alphas: [0.72 * opacity, 0.36 * opacity, 0], locations: [0, 0.28, 1])
+            ctx.drawLinearGradient(aura, start: CGPoint(x: edge, y: 0),
+                                   end: CGPoint(x: edge + direction * 62 * scale, y: 0), options: [])
+            let width = 8 * scale
+            fill(CGRect(x: right ? w - width : 0, y: 0, width: width, height: h),
+                 color: color.withAlphaComponent(opacity))
         }
+    }
 
+    // Radial motion adapted from NinebotDash NitroWarpOverlay (GPL-3.0-only).
+    private func drawNitroShuttle(elapsed: Double, strength: Double, palette: NitroPalette) {
+        let w = size.width, h = size.height
+        let scale = min(w / 848, h / 480)
+        let hotCore = UIColor.white
+        let growth = min(1, elapsed / 0.18)
+        let mix = min(1, strength * max(0.38, growth * growth * (3 - 2 * growth)))
         let center = CGPoint(x: w * 0.5, y: h * 0.46)
         let clearRadius = min(w, h) * 0.27
         let aspectStretch = min(1.85, max(1.20, w / h * 0.84))
-        let colors = [rgb(0xDC44F4), rgb(0xB05CFF), rgb(0x8A2BFF)]
+        let colors = [0.0, 0.32, 0.64].map {
+            Self.nitroColor(palette, phase: elapsed * 0.22, offset: $0)
+        }
         let travel = elapsed * 3.4 + 0.22 * (1 - exp(-elapsed / 0.22))
         for index in 0..<96 {
             let angle = (Double(index) + (hashUnit(index, 19) - 0.5) * 0.72) / 96 * 2 * .pi

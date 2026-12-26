@@ -84,6 +84,10 @@ class AndroidDashCanvas(
         canvas.translate(dx.toFloat(), dy.toFloat())
     }
 
+    override fun rotate(degrees: Double) {
+        canvas.rotate(degrees.toFloat())
+    }
+
     override fun scale(sx: Double, sy: Double) {
         canvas.scale(sx.toFloat(), sy.toFloat())
     }

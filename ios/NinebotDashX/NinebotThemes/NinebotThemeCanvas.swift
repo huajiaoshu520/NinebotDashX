@@ -296,10 +296,14 @@ protocol NinebotThemeCanvas: AnyObject {
     func drawNOSBackdrop()
     func drawThemeFrame(_ image: CGImage, in rect: CGRect, opacity: Double)
     func drawNavigation(in rect: DashRect, alpha: Double)
+    func drawImage(name: String, cx: Double, cy: Double, width: Double, height: Double,
+                   anchorX: Double, anchorY: Double, rotationDeg: Double, scaleX: Double, scaleY: Double,
+                   alpha: Double, additive: Bool)
     func save()
     func restore()
     func translate(dx: Double, dy: Double)
     func scale(sx: Double, sy: Double)
+    func rotate(degrees: Double)
     func clipRect(rect: DashRect)
     func clipPath(path: DashPath, evenOdd: Bool)
     func clipStrokedPath(path: DashPath, lineWidth: Double, cap: DashLineCap, join: DashLineJoin)
@@ -351,6 +355,15 @@ protocol NinebotThemeCanvas: AnyObject {
 extension NinebotThemeCanvas {
     var hasWallpaper: Bool { false }
     var usesCenterNOSGlow: Bool { false }
+
+    func drawImage(name: String, cx: Double, cy: Double, width: Double, height: Double,
+                   anchorX: Double = 0.5, anchorY: Double = 0.5, rotationDeg: Double = 0.0,
+                   scaleX: Double = 1.0, scaleY: Double = 1.0, alpha: Double = 1.0,
+                   additive: Bool = false) {
+        drawImage(name: name, cx: cx, cy: cy, width: width, height: height,
+                  anchorX: anchorX, anchorY: anchorY, rotationDeg: rotationDeg, scaleX: scaleX,
+                  scaleY: scaleY, alpha: alpha, additive: additive)
+    }
 
     func clipOutNinebotKeepouts() {
         clipOutKeepouts()

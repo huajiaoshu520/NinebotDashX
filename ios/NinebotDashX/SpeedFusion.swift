@@ -292,7 +292,7 @@ final class DemoRideSimulator {
                 (b.speed-a.speed)/(3.6*9.81*duration))
     }
 
-    func snapshot(into s: inout TelemetrySnapshot, at now: TimeInterval) {
+    func snapshot(into s: inout TelemetrySnapshot, at now: TimeInterval, nitroStrobeDelay: TimeInterval) {
         guard active else { return }
         let t = max(0, now - startedAt)
         let reading = Self.reading(at: t)
@@ -324,7 +324,8 @@ final class DemoRideSimulator {
         s.stockVehicle.tires = .example
         let phase = t.truncatingRemainder(dividingBy: 56)
         let secondsFromRelease = phase - 2
-        let releaseDuration = 2.8
+        // Leave time for the longest theme's lock-on sequence and sustained fire after the strobe.
+        let releaseDuration = nitroStrobeDelay + 4
         if (0..<releaseDuration).contains(secondsFromRelease) {
             s.stockVehicle.nosPercent = 100 - Int((58 * secondsFromRelease / releaseDuration).rounded())
             s.stockVehicle.nosReleaseStartedAt = startedAt + (t / 56).rounded(.down) * 56 + 2

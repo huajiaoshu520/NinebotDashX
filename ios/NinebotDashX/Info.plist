@@ -73,5 +73,21 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>app.ninebotdashx.theme-package</string>
+			<key>UTTypeDescription</key>
+			<string>Ninebot Theme Package</string>
+			<key>UTTypeConformsTo</key>
+			<array><string>public.zip-archive</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array><string>ndtheme</string></array>
+			</dict>
+		</dict>
+	</array>
 </dict>
 </plist>

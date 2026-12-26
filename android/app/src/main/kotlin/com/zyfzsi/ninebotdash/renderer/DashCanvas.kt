@@ -170,6 +170,7 @@ interface DashCanvas {
     fun restore()
     fun translate(dx: Double, dy: Double)
     fun scale(sx: Double, sy: Double)
+    fun rotate(degrees: Double)
     fun clipRect(rect: DashRect)
     fun clipPath(path: DashPath, evenOdd: Boolean = false)
     fun clipStrokedPath(

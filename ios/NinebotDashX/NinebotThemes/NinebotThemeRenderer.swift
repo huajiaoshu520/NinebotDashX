@@ -17,17 +17,11 @@ final class NinebotThemeRenderer {
     private let cockpitPowerFX = PowerFXState()
     private let reactiveFX = ReactiveThemeState()
     private var vectorCache: VectorPathCache?
-    private var fireflyFX = FireflyMotion()
+    #if canImport(DashXThemeRuntime)
+    private let hotRenderer = HotThemeRenderer()
+    #endif
     private var navigationKey = ""
     private var lastGuidance: GuidanceFrame?
-
-    func fireflyMotion(for panel: RidePanel) -> FireflyMotion {
-        frameLock.withLock {
-            fireflyFX.update(stamp: panel.s.timestamp, speed: panel.fraction,
-                             output: panel.meter.output, g: panel.s.longitudinalG)
-            return fireflyFX
-        }
-    }
 
     private struct VectorPathCache {
         let digest: String
@@ -42,10 +36,15 @@ final class NinebotThemeRenderer {
             let builtIn = storeDrawing == nil ? theme : nil
             let s = NinebotThemeTelemetry(snapshot, mapAccuracy: canvas.guidance?.accuracy,
                                           theme: builtIn, showsNavigation: showsNavigation)
-            let screen = canvas.screen
+            let physicalScreen = canvas.screen
+            let firefly = builtIn == .firefly
+            let screen = firefly ? physicalScreen.fireflyReferenceLayout : physicalScreen
             let themeKey: String
             switch storeDrawing {
             case .native(let native): themeKey = native.rawValue
+            #if canImport(DashXThemeRuntime)
+            case .hot(let hot): themeKey = hot.installed.installId
+            #endif
             case .vector(let id, _, _): themeKey = id
             case nil: themeKey = theme.rawValue
             }
@@ -70,20 +69,28 @@ final class NinebotThemeRenderer {
                 wallpaper.draw(in: CGRect(origin: .zero, size: canvas.size))
                 // Keep the wallpaper visible under the OEM status row so its sampled
                 // brightness controls the instrument's own icon and clock colors.
-                let headerHeight = CGFloat(screen.topInset)
+                let headerHeight = CGFloat(physicalScreen.topInset)
                 canvas.ctx.clip(to: CGRect(x: 0, y: headerHeight, width: canvas.size.width,
                                            height: canvas.size.height - headerHeight))
+            }
+            if firefly {
+                canvas.ctx.scaleBy(x: physicalScreen.width / screen.width, y: physicalScreen.height / screen.height)
             }
             let target = NinebotThemeGraphics(ctx: canvas.ctx, colorSpace: colorSpace, fontProvider: self,
                                               wallpaperText: canvas.wallpaperText, theme: builtIn,
                                               style: canvas.themeStyle, screen: screen, navigation: navigation,
                                               nosGlowIntensity: snapshot.nosGlowIntensity,
                                               centerNOSPhase: snapshot.centerNOSPhase,
-                                              nosEffectStrength: snapshot.nosEffectStrength)
+                                              nosEffectStrength: snapshot.nosEffectStrength, nitroTint: canvas.nitroTint)
             switch storeDrawing {
             case .native(let native):
                 native.draw(on: target, powerFX: powerFX, reactiveFX: reactiveFX, telemetry: s)
                 return
+            #if canImport(DashXThemeRuntime)
+            case .hot(let hot):
+                hotRenderer.draw(hot, target: target, frame: canvas, telemetry: s, snapshot: snapshot)
+                return
+            #endif
             case let .vector(id, digest, vector):
                 let cachedPaths: VectorPathCache
                 if let existing = vectorCache, existing.digest == digest {
@@ -111,7 +118,8 @@ final class NinebotThemeRenderer {
             case .virtualCockpit: drawVirtualCockpitTheme(canvas: target, powerFX: cockpitPowerFX, reactiveFX: reactiveFX, s: s)
             case .navHUD: drawNavHudTheme(canvas: target, powerFX: powerFX, reactiveFX: reactiveFX, s: s)
             case .warpTunnel: drawWarpTunnelTheme(canvas: target, powerFX: powerFX, reactiveFX: reactiveFX, s: s)
-            case .firefly: break
+            case .firefly: drawFireflyRegisteredTheme(canvas: target, powerFX: powerFX, reactiveFX: reactiveFX, s: s)
+            case .mechaCockpit: break
             }
         }
     }
@@ -149,6 +157,22 @@ final class NinebotThemeRenderer {
 
 }
 
+private extension DashScreenProfile {
+    // Dash draws Firefly in its fixed 848 × 480 space. Project the actual OEM masks
+    // into the same space before drawing so the original composition scales safely.
+    var fireflyReferenceLayout: Self {
+        let sx = DASH_WIDTH / width
+        let sy = DASH_HEIGHT / height
+        func transform(_ rect: DashRect) -> DashRect {
+            DashRect(x: rect.x * sx, y: rect.y * sy, width: rect.width * sx, height: rect.height * sy)
+        }
+        return Self(id: id, displayName: displayName, width: DASH_WIDTH, height: DASH_HEIGHT,
+                    physicalInches: physicalInches, topInset: topInset * sy, bottomInset: bottomInset * sy,
+                    leftInset: leftInset * sx, rightInset: rightInset * sx, floatingAnchor: floatingAnchor,
+                    floatingKeepout: floatingKeepout.map(transform), extraKeepouts: extraKeepouts.map(transform))
+    }
+}
+
 private final class NinebotThemeGraphics: NinebotThemeCanvas {
     var cachedPaths: [ObjectIdentifier: CGPath] = [:]
     private let ctx: CGContext
@@ -162,13 +186,14 @@ private final class NinebotThemeGraphics: NinebotThemeCanvas {
     private let nosGlowIntensity: Double
     private let centerNOSPhase: Double?
     private let nosEffectStrength: Double
+    private let nitroTint: UIColor?
     var usesCenterNOSGlow: Bool { centerNOSPhase != nil && nosEffectStrength > 0 }
     let screen: DashScreenProfile
 
     init(ctx: CGContext, colorSpace: CGColorSpace, fontProvider: NinebotThemeRenderer,
          wallpaperText: WallpaperTextContrast?, theme: DashboardTheme?, style: ThemeStyle, screen: DashScreenProfile,
          navigation: ((CGRect) -> Void)?, nosGlowIntensity: Double, centerNOSPhase: Double?,
-         nosEffectStrength: Double) {
+         nosEffectStrength: Double, nitroTint: UIColor?) {
         self.ctx = ctx
         self.colorSpace = colorSpace
         self.fontProvider = fontProvider
@@ -180,6 +205,7 @@ private final class NinebotThemeGraphics: NinebotThemeCanvas {
         self.nosGlowIntensity = nosGlowIntensity
         self.centerNOSPhase = centerNOSPhase
         self.nosEffectStrength = nosEffectStrength
+        self.nitroTint = nitroTint
     }
 
     func drawThemeFrame(_ image: CGImage, in rect: CGRect, opacity: Double) {
@@ -193,7 +219,8 @@ private final class NinebotThemeGraphics: NinebotThemeCanvas {
 
     func drawNOSBackdrop() {
         DashCanvas.drawNOSBackground(in: ctx, screen: screen, phase: centerNOSPhase,
-                                     intensity: nosGlowIntensity, strength: nosEffectStrength, light: theme == .daylight)
+                                     intensity: nosGlowIntensity, strength: nosEffectStrength,
+                                     light: theme == .daylight, tint: nitroTint)
     }
 
     func drawNavigation(in rect: DashRect, alpha: Double) {
@@ -212,10 +239,24 @@ private final class NinebotThemeGraphics: NinebotThemeCanvas {
         ctx.endTransparencyLayer()
     }
 
+    func drawImage(name: String, cx: Double, cy: Double, width: Double, height: Double,
+                   anchorX: Double, anchorY: Double, rotationDeg: Double, scaleX: Double, scaleY: Double,
+                   alpha: Double, additive: Bool) {
+        guard width > 0, height > 0, alpha > 0, let image = UIImage(named: name) else { return }
+        ctx.saveGState()
+        defer { ctx.restoreGState() }
+        ctx.translateBy(x: cx, y: cy)
+        ctx.rotate(by: rotationDeg * DASH_PI / 180)
+        ctx.scaleBy(x: scaleX, y: scaleY)
+        image.draw(in: CGRect(x: -width * anchorX, y: -height * anchorY, width: width, height: height),
+                   blendMode: additive ? .plusLighter : .normal, alpha: min(1, alpha))
+    }
+
     func save() { ctx.saveGState() }
     func restore() { ctx.restoreGState() }
     func translate(dx: Double, dy: Double) { ctx.translateBy(x: dx, y: dy) }
     func scale(sx: Double, sy: Double) { ctx.scaleBy(x: sx, y: sy) }
+    func rotate(degrees: Double) { ctx.rotate(by: degrees * DASH_PI / 180.0) }
 
     func clipRect(rect: DashRect) {
         ctx.clip(to: cgRect(rect))

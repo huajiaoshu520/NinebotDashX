@@ -24,6 +24,13 @@ final class NinebotStreamer {
         var model: DashboardScreenModel = .five
     }
 
+    struct PreparedFirstFrame {
+        let model: DashboardScreenModel
+        let buffer: CVPixelBuffer
+        let capturedAt: TimeInterval
+        fileprivate let data: Data
+    }
+
     struct StreamStats {
         var framesSent: UInt64 = 0
         var packetsSent: UInt64 = 0
@@ -61,7 +68,11 @@ final class NinebotStreamer {
     private var useNV12 = false
     private let packetizer = NinebotH264Packetizer()
     private let queue = DispatchQueue(label: "ninebot.streamer", qos: .userInitiated)
+    private let preparationQueue = DispatchQueue(label: "ninebot.first-frame", qos: .userInitiated)
+    private var preparedFirstFrame: PreparedFirstFrame?
     private var heartbeatTimer: DispatchSourceTimer?
+    private var videoKeepaliveTimer: DispatchSourceTimer?
+    private var lastRenderedVideoBuffer: CVPixelBuffer?
     private var lastHeartbeatTick: TimeInterval?
     private var resumeGraceUntil: TimeInterval = 0
     private var lastReplyUptime: TimeInterval?
@@ -85,21 +96,64 @@ final class NinebotStreamer {
     private var drainScheduled = false
     private var pendingBuffer: CVPixelBuffer?
     private var pendingTimestampMs: Int64 = 0
+    private var lastEncodedTimestampMs: Int64?
     private var pendingKeyframe = false
     private var submittedAt: TimeInterval?
 
     // MARK: lifecycle
 
-    func start(config: Config = Config(), sessionID: UUID = UUID()) {
-        queue.async { [weak self] in self?._start(config: config, sessionID: sessionID) }
+    func prepareFirstFrame(_ buffer: CVPixelBuffer, config: Config, completion: @escaping @MainActor (PreparedFirstFrame?) -> Void) {
+        let capturedAt = ProcessInfo.processInfo.systemUptime
+        preparationQueue.async { [weak self] in
+            let frame: PreparedFirstFrame? = autoreleasepool {
+                guard let self, CVPixelBufferGetWidth(buffer) == config.model.width,
+                      CVPixelBufferGetHeight(buffer) == config.model.height else { return nil }
+                let data = config.model == .fourThree
+                    ? self.encodeJPEG(buffer)
+                    : Self.encodeFirstKeyframe(buffer, config: config)
+                return data.map {
+                    PreparedFirstFrame(model: config.model, buffer: buffer, capturedAt: capturedAt, data: $0)
+                }
+            }
+            DispatchQueue.main.async { completion(frame) }
+        }
     }
 
-    private func _start(config: Config, sessionID: UUID) {
+    func discardPreparedFirstFrame() {
+        queue.async { [weak self] in self?.preparedFirstFrame = nil }
+    }
+
+    private static func encodeFirstKeyframe(_ buffer: CVPixelBuffer, config: Config) -> Data? {
+        let resultLock = NSLock()
+        var data: Data?
+        do {
+            let encoder = try H264Encoder(width: config.model.width, height: config.model.height,
+                                          fps: min(max(1, config.fps), config.model.maximumFPS),
+                                          bitrate: config.bitrateKbps * 1000) { result in
+                if case .success(let frame) = result, frame.isKeyframe,
+                   H264AnnexB.containsNAL(type: 5, in: frame.data) {
+                    resultLock.withLock { data = frame.data }
+                }
+            }
+            try encoder.encode(buffer, presentationTime: .zero, forceKeyframe: true)
+            encoder.complete()
+        } catch {
+            return nil
+        }
+        return resultLock.withLock { data }
+    }
+
+    func start(config: Config = Config(), sessionID: UUID = UUID(), firstFrame: PreparedFirstFrame? = nil) {
+        queue.async { [weak self] in self?._start(config: config, sessionID: sessionID, firstFrame: firstFrame) }
+    }
+
+    private func _start(config: Config, sessionID: UUID, firstFrame: PreparedFirstFrame?) {
         guard !running else { return }
         running = true
         self.config = config
         self.config.fps = min(max(1, config.fps), config.model.maximumFPS)
         self.sessionID = sessionID
+        preparedFirstFrame = firstFrame?.model == config.model ? firstFrame : nil
         openFailures = 0
         initialRebinds = 0
         useNV12 = backgrounded && config.resumingAfterPower
@@ -152,6 +206,8 @@ final class NinebotStreamer {
             setState(.waitingReply)
             startHeartbeat()
             startControlPolling(control)
+            startVideoKeepalive()
+            sendPreparedFirstFrame()
             openEncoder()
             onLog?("九号 \(config.model.rawValue)推流已启动：目标 \(config.dashboardIP) UDP 5012/5013")
         } catch {
@@ -164,6 +220,7 @@ final class NinebotStreamer {
                 retry(after: 12, message: "车辆已重新上线，等待仪表 Wi-Fi 路由就绪，12 秒后再试。")
             } else {
                 running = false
+                preparedFirstFrame = nil
                 setState(.failed(message))
                 onLog?("投屏启动失败：\(message)")
             }
@@ -206,6 +263,11 @@ final class NinebotStreamer {
         controlPoll?.cancel()
         controlPoll = nil
         heartbeatTimer?.cancel(); heartbeatTimer = nil
+        videoKeepaliveTimer?.cancel()
+        videoKeepaliveTimer = nil
+        lastRenderedVideoBuffer = nil
+        lastEncodedTimestampMs = nil
+        preparedFirstFrame = nil
         if notifyDashboard, let control = controlSocket {
             do {
                 if config.model == .fourThree {
@@ -245,12 +307,16 @@ final class NinebotStreamer {
             return newestInput
         }
         guard let frame, videoSocket != nil, !temporaryVideoPort || state == .streaming else { return }
+        if config.model == .fourThree && state != .streaming { return }
+        if config.model == .seven && (state != .streaming || kcpSession?.canAcceptFrame != true) { return }
+        preparedFirstFrame = nil
+        lastRenderedVideoBuffer = frame.buffer
+        scheduleVideoKeepalive()
         let now = ProcessInfo.processInfo.systemUptime
         if config.model == .fourThree {
             sendJPEG(frame.buffer, at: now)
             return
         }
-        if config.model == .seven && (state != .streaming || kcpSession?.canAcceptFrame != true) { return }
         // The renderer paces capture. Variable draw times can bring two on-time frames
         // close together here. Keep the newest input while the encoder is occupied.
         pendingBuffer = frame.buffer
@@ -261,6 +327,66 @@ final class NinebotStreamer {
         } else {
             pumpEncode()
         }
+    }
+
+    private func sendPreparedFirstFrame() {
+        guard let frame = preparedFirstFrame else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now - frame.capturedAt < 5 else {
+            preparedFirstFrame = nil
+            return
+        }
+        if config.model == .fourThree {
+            guard sendJPEG(frame.buffer, at: now, preparedJPEG: frame.data) else { return }
+        } else {
+            switch config.model {
+            case .five:
+                guard !temporaryVideoPort || state == .streaming else { return }
+            case .seven:
+                guard state == .streaming, kcpSession?.canAcceptFrame == true else { return }
+            case .fourThree: return
+            }
+            let timestamp = Int64(now * 1000)
+            guard send(encoded: H264EncodedFrame(data: frame.data, isKeyframe: true,
+                                                 presentationTime: CMTime(value: timestamp, timescale: 1000))) else { return }
+            lastEncodedTimestampMs = timestamp
+            // The live encoder is a new H.264 session, so start it with its own IDR.
+            waitingKeyframe = true
+        }
+        preparedFirstFrame = nil
+        lastRenderedVideoBuffer = frame.buffer
+        scheduleVideoKeepalive()
+        onLog?("已发送提前准备的主题首帧")
+    }
+
+    private func startVideoKeepalive() {
+        let timer = DispatchSource.makeTimerSource(queue: queue)
+        timer.schedule(deadline: .distantFuture)
+        timer.setEventHandler { [weak self] in self?.sendVideoKeepalive() }
+        timer.resume()
+        videoKeepaliveTimer = timer
+    }
+
+    private func scheduleVideoKeepalive() {
+        let interval = DispatchTimeInterval.milliseconds(config.model == .fourThree ? 300 : 200)
+        videoKeepaliveTimer?.schedule(deadline: .now() + interval, repeating: interval, leeway: .milliseconds(8))
+    }
+
+    private func sendVideoKeepalive() {
+        // Feed real video during a render gap so a parked instrument does not reclaim
+        // the screen. Fresh input always wins, and standby never sends a cached frame.
+        guard state == .streaming, let buffer = lastRenderedVideoBuffer,
+              pendingBuffer == nil, submittedAt == nil,
+              inputLock.withLock({ acceptingFrames && !drainScheduled }) else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        if config.model == .fourThree {
+            sendJPEG(buffer, at: now)
+            return
+        }
+        guard encoder != nil, config.model != .seven || kcpSession?.canAcceptFrame == true else { return }
+        pendingBuffer = buffer
+        pendingTimestampMs = Int64(now * 1000)
+        pumpEncode()
     }
 
     func setBackgrounded(_ value: Bool) {
@@ -347,7 +473,10 @@ final class NinebotStreamer {
         let forceKeyframe = pendingKeyframe || waitingKeyframe
         pendingKeyframe = false
         submittedAt = ProcessInfo.processInfo.systemUptime
-        let time = CMTime(value: pendingTimestampMs, timescale: 1000)
+        // A late render may have started before the keepalive frame.
+        let timestamp = lastEncodedTimestampMs.map { max(pendingTimestampMs, $0 + 1) } ?? pendingTimestampMs
+        lastEncodedTimestampMs = timestamp
+        let time = CMTime(value: timestamp, timescale: 1000)
         do {
             try encoder.encode(buffer, presentationTime: time, forceKeyframe: forceKeyframe)
         } catch {
@@ -374,8 +503,9 @@ final class NinebotStreamer {
         pumpEncode()
     }
 
-    private func send(encoded: H264EncodedFrame) {
-        guard let video = videoSocket else { return }
+    @discardableResult
+    private func send(encoded: H264EncodedFrame) -> Bool {
+        guard let video = videoSocket else { return false }
         do {
             let timestampMs = UInt32(truncatingIfNeeded: CMTimeConvertScale(encoded.presentationTime,
                                                                           timescale: 1000, method: .default).value)
@@ -385,13 +515,13 @@ final class NinebotStreamer {
             if config.model == .seven {
                 guard state == .streaming, let kcpSession, kcpSession.enqueueFrame(packets) else {
                     waitingKeyframe = true
-                    return
+                    return false
                 }
                 kcpSession.flush(at: ProcessInfo.processInfo.systemUptime)
             } else {
                 for packet in packets { try video.send(packet) }
             }
-            guard !packets.isEmpty else { return }
+            guard !packets.isEmpty else { return false }
             if encoded.isKeyframe {
                 waitingKeyframe = false
                 if encoderRetries > 0 {
@@ -407,19 +537,25 @@ final class NinebotStreamer {
             frameCountWindow.append(now)
             frameCountWindow = frameCountWindow.filter { now - $0 < 3 }
             stats.fpsActual = Double(frameCountWindow.count) / 3.0
+            return true
         } catch {
             onLog?("视频发送失败：\(error.localizedDescription)，等待下一关键帧自动恢复")
             waitingKeyframe = true
+            return false
         }
     }
 
-    private func sendJPEG(_ buffer: CVPixelBuffer, at now: TimeInterval) {
-        guard state == .streaming, let video = videoSocket, now - lastJPEGFrame >= 1.0 / Double(config.fps) - 0.005 else { return }
-        lastJPEGFrame = now
-        let image = CIImage(cvPixelBuffer: buffer)
+    private func encodeJPEG(_ buffer: CVPixelBuffer) -> Data? {
         let quality = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
-        guard let jpeg = jpegContext.jpegRepresentation(of: image, colorSpace: CGColorSpaceCreateDeviceRGB(),
-                                                          options: [quality: 0.48]) else { return }
+        return jpegContext.jpegRepresentation(of: CIImage(cvPixelBuffer: buffer), colorSpace: CGColorSpaceCreateDeviceRGB(),
+                                               options: [quality: 0.48])
+    }
+
+    @discardableResult
+    private func sendJPEG(_ buffer: CVPixelBuffer, at now: TimeInterval, preparedJPEG: Data? = nil) -> Bool {
+        guard state == .streaming, let video = videoSocket, now - lastJPEGFrame >= 1.0 / Double(config.fps) - 0.005 else { return false }
+        lastJPEGFrame = now
+        guard let jpeg = preparedJPEG ?? encodeJPEG(buffer) else { return false }
         let stamp = UInt32(truncatingIfNeeded: UInt64(Date().timeIntervalSince1970 * 1000))
         do {
             let packets = try jpegPacketizer.packets(for: jpeg, timestamp: stamp)
@@ -427,8 +563,10 @@ final class NinebotStreamer {
             stats.framesSent &+= 1
             stats.packetsSent &+= UInt64(packets.count)
             stats.bytesSent &+= UInt64(jpeg.count)
+            return true
         } catch {
             onLog?("JPEG 发送失败：\(error.localizedDescription)")
+            return false
         }
     }
 
@@ -538,6 +676,7 @@ final class NinebotStreamer {
                 }
                 setState(.streaming)
             }
+            sendPreparedFirstFrame()
             if let notify = onConfirmedHeartbeat {
                 let id = sessionID
                 DispatchQueue.main.async { notify(id, now) }

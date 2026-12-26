@@ -406,13 +406,14 @@ struct DownloadedVectorTheme: Decodable, Sendable {
         }
     }
 
-    private enum CodingKeys: String, CodingKey { case schema, paths, background, layers, navigation, navigationFrame }
+    private enum CodingKeys: String, CodingKey { case schema, id, paths, background, layers, navigation, navigationFrame, domBoot }
     let schema: Int
     let paths: [[Curve]]
     let background: [Operation]
     let layers: [Operation]
     let navigation: Bool
     let navigationFrame: CGRect?
+    let domBoot: DOMBootStyle?
 
     init(from decoder: Decoder) throws {
         let fields = try decoder.container(keyedBy: CodingKeys.self)
@@ -461,6 +462,12 @@ struct DownloadedVectorTheme: Decodable, Sendable {
         } else {
             navigationFrame = nil
         }
+        if fields.contains(.domBoot) {
+            guard schema == 3, try fields.decode(String.self, forKey: .id) == "dom" else { throw ThemeStoreError.invalid }
+            domBoot = try Self.readDOMBoot(fields.superDecoder(forKey: .domBoot))
+        } else {
+            domBoot = nil
+        }
         let commands = background + layers
         if schema == 2 {
             guard !commands.contains(where: \.requiresV3) else { throw ThemeStoreError.invalid }
@@ -472,6 +479,27 @@ struct DownloadedVectorTheme: Decodable, Sendable {
             }
         }
         guard layers.contains(where: \.displaysSpeed) else { throw ThemeStoreError.invalid }
+    }
+
+    private enum BootKeys: String, CodingKey { case panel, title, checks, durationSec, trace, accent }
+
+    private static func readDOMBoot(_ decoder: Decoder) throws -> DOMBootStyle {
+        let fields = try decoder.container(keyedBy: BootKeys.self)
+        var panel = try fields.nestedUnkeyedContainer(forKey: .panel)
+        let rect = try DashRect(x: panel.number(in: 0...DASH_WIDTH), y: panel.number(in: 0...DASH_HEIGHT),
+                                width: panel.number(in: 360...DASH_WIDTH), height: panel.number(in: 260...DASH_HEIGHT))
+        try panel.requireEnd()
+        let title = try fields.decode(String.self, forKey: .title)
+        let checks = try fields.decode([String].self, forKey: .checks)
+        let duration = try fields.decode(Double.self, forKey: .durationSec)
+        guard rect.maxX <= DASH_WIDTH, rect.maxY <= DASH_HEIGHT, (1...40).contains(title.unicodeScalars.count),
+              checks.count == 6, checks.allSatisfy({ (1...12).contains($0.unicodeScalars.count) }),
+              duration.isFinite, (1.2...2.85).contains(duration) else { throw ThemeStoreError.invalid }
+        let trace = try fields.decode(Color.self, forKey: .trace)
+        let accent = try fields.decode(Color.self, forKey: .accent)
+        return DOMBootStyle(panel: rect, title: title, checks: checks, durationSec: duration,
+                            trace: rgba(trace.red, trace.green, trace.blue, trace.alpha),
+                            accent: rgba(accent.red, accent.green, accent.blue, accent.alpha))
     }
 
     private static func operations(_ input: UnkeyedDecodingContainer, maximum: Int,

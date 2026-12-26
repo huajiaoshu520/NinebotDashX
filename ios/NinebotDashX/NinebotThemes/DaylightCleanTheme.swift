@@ -1,6 +1,8 @@
-// Adapted from zyfzsi/NinebotDash v1.6.0, commit 4ed3b90.
+// Copyright (c) 2026 Fancy (zyfzsi) <https://github.com/zyfzsi/NinebotDash>
+// Adapted from zyfzsi/NinebotDash main, commit e8b05309 (2026-12-11).
 // Original source: https://github.com/zyfzsi/NinebotDash
 // SPDX-License-Identifier: GPL-3.0-only
+// Licensed under the GNU General Public License v3.0 with additional terms under Section 7 (see NOTICE).
 
 import Foundation
 
@@ -24,6 +26,24 @@ private func makeDaylightPalette() -> DashThemePalette {
     )
 }
 
+private func makeDaylightNavCardPalette() -> DashThemePalette {
+    return DashThemePalette(
+        isDark: true,
+        bgPrimary: rgba(16.0, 22.0, 34.0),
+        surfaceFill: rgba(18.0, 26.0, 40.0),
+        surfaceStroke: rgba(0.0, 102.0, 255.0, 0.55),
+        trackFill: rgba(255.0, 255.0, 255.0, 0.14),
+        textPrimary: rgba(250.0, 252.0, 255.0),
+        textSecondary: rgba(190.0, 208.0, 232.0),
+        textMuted: rgba(140.0, 160.0, 188.0),
+        accentPrimary: rgba(38.0, 142.0, 255.0),
+        accentSecondary: rgba(0.0, 208.0, 255.0),
+        accentWarn: rgba(255.0, 174.0, 42.0),
+        accentDanger: rgba(255.0, 68.0, 78.0),
+        accentRegen: rgba(24.0, 220.0, 148.0)
+    )
+}
+
 func drawDaylightCleanTheme(
     canvas: NinebotThemeCanvas,
     powerFX: PowerFXState,
@@ -31,6 +51,7 @@ func drawDaylightCleanTheme(
     s: NinebotThemeTelemetry
 ) {
     let pal = makeDaylightPalette()
+    let navPal = makeDaylightNavCardPalette()
     let ctx = beginReactiveThemeFrame(
         themeKey: "daylight",
         canvas: canvas,
@@ -61,7 +82,14 @@ func drawDaylightCleanTheme(
     let colGap = mWx(m, 12.0)
 
     // 1. Left / Mirrored Wing: Navigation Viewport Card <-> Stacked White Bento Cards (Trip + Clock)
-    drawNavViewportWidget(canvas: canvas, slot: stage.navSlot, slideOffsetX: stage.navSlideOffsetX)
+    drawNavViewportWidget(
+        canvas: canvas,
+        slot: stage.navSlot,
+        slideOffsetX: stage.navSlideOffsetX,
+        ctx: ctx,
+        pal: navPal,
+        frameStyle: NavFrameStyle.sportBezel
+    )
 
     if stage.upperAltSlot.isVisible {
         let altA = stage.upperAltSlot.alpha
@@ -158,7 +186,7 @@ func drawDaylightCleanTheme(
     }
 
     let maxS = iMax(20, toInt(s.maxScaleKmh))
-    let stepS = iMax(10, maxS / 4)
+    let stepS = maxS == 25 ? 5 : iMax(10, maxS / 4)
     var v = 0
     while v <= maxS {
         let fracTick = toDouble(v) / toDouble(maxS)

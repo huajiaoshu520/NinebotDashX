@@ -17,8 +17,12 @@ struct ContentView: View {
                     if let release = updateNotice.available {
                         HomeUpdateBanner(release:release,current:updateNotice.version,build:updateNotice.build,dismiss:updateNotice.dismiss)
                     }
+                    #if canImport(DashXThemeRuntime)
+                    HotThemeUpdateNotice(store: controller.themeStore) { showThemes = true }
+                    #endif
                     DashboardPreviewCard(preview: controller.preview, demo:controller.demoMode, live:controller.uiSpeedSource.rawValue, toggle:controller.toggleDemo,
-                                         model: controller.screenModel, streaming: controller.streaming, select: controller.selectScreenModel)
+                                         model: controller.screenModel, streaming: controller.streaming, select: controller.selectScreenModel,
+                                         unlockEVAPreview: controller.unlockEVAPreview)
                         .onAppear { controller.previewOnScreen = true; controller.renderPreviewNow() }
                         .onDisappear { controller.previewOnScreen = false }
                     themeRow
@@ -43,6 +47,9 @@ struct ContentView: View {
                 if !enabled { showNavigation = false }
             }
             .task(id: scene) { if scene == .active { await updateNotice.check() } }
+            #if canImport(DashXThemeRuntime)
+            .task { await controller.themeStore.checkMarketUpdatesAtLaunch() }
+            #endif
             .toolbar(.hidden,for:.navigationBar)
             .safeAreaInset(edge:.top,spacing:0) {
                 ZStack(alignment:.trailing) {
@@ -227,11 +234,15 @@ struct SpeedScaleControl: View {
 }
 
 private struct DashboardPreviewCard: View {
+    @State private var showsDirectionPad = false
+    @State private var previewSequence = DashboardController.EVASequence()
+    @State private var lastDirection: String?
     let preview: DashboardPreviewState
     let demo: Bool, live: String, toggle: () -> Void
     let model: DashboardScreenModel
     let streaming: Bool
     let select: (DashboardScreenModel) -> Void
+    let unlockEVAPreview: () -> Void
     var body: some View {
         VStack(spacing:10) {
             HStack {
@@ -253,8 +264,56 @@ private struct DashboardPreviewCard: View {
                     Text(demo ? "模拟骑行" : live.contains("蓝牙") ? "车辆测速" : "手机定位").badgePill(demo ? .purple:.green)
                 }.buttonStyle(.plain).accessibilityLabel("切换模拟骑行")
             }
-            DashboardPreviewImage(preview: preview, model: model)
+            previewImage
         }.homeTile()
+            .sheet(isPresented: $showsDirectionPad) {
+                VStack(spacing: 16) {
+                    Button("关闭") { showsDirectionPad = false }
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    Text("30条命是什么来着")
+                    Text(lastDirection.map { "收到\($0) · \(previewSequence.keys.count)/9" } ?? "0/9")
+                        .font(.subheadline.monospacedDigit())
+                        .accessibilityIdentifier("evaPreviewProgress")
+                    directionKey(.up, icon: "arrow.up", label: "上")
+                    HStack(spacing: 16) {
+                        directionKey(.left, icon: "arrow.left", label: "左")
+                        directionKey(.center, icon: "circle.fill", label: "按下")
+                        directionKey(.right, icon: "arrow.right", label: "右")
+                    }
+                    directionKey(.down, icon: "arrow.down", label: "下")
+                }
+                .padding(24)
+                .presentationDetents([.medium])
+            }
+    }
+
+    @ViewBuilder private var previewImage: some View {
+        if DashboardTheme.exposesEVA {
+            DashboardPreviewImage(preview: preview, model: model)
+        } else {
+            DashboardPreviewImage(preview: preview, model: model)
+                .contentShape(Rectangle())
+                .onLongPressGesture {
+                    previewSequence = DashboardController.EVASequence()
+                    lastDirection = nil
+                    showsDirectionPad = true
+                }
+        }
+    }
+
+    private func directionKey(_ key: DashboardController.EVAKey, icon: String, label: String) -> some View {
+        Button {
+            lastDirection = label
+            if previewSequence.append(key) {
+                showsDirectionPad = false
+                unlockEVAPreview()
+            }
+        } label: {
+            Image(systemName: icon)
+                .frame(width: 48, height: 44)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityLabel(label)
     }
 }
 
@@ -387,7 +446,7 @@ private struct DashboardThemeGallery: View {
 
     private var visibleThemes: [DashboardTheme] {
         let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let matches = DashboardTheme.allCases.filter {
+        let matches = DashboardTheme.allCases.filter { DashboardTheme.exposesEVA || $0 != .mechaCockpit }.filter {
             search.isEmpty || $0.title.localizedStandardContains(search) || $0.subtitle.localizedStandardContains(search)
         }
         let favoriteSet = favorites

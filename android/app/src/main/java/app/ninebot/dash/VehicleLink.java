@@ -13,6 +13,7 @@ final class VehicleLink {
     private static final int TIRE_BOARD=0x04, TIRE_REGISTER=0x8a, TIRE_TIMEOUT=1250;
     private static final long TIRE_INTERVAL=30_000;
     private static final long GEN2_TRIP_INTERVAL=2_500;
+    private static final long DIS_STATUS_INTERVAL=1_000;
     private static final int NOS_TIMEOUT=350;
     private static final long NOS_INTERVAL=250, NOS_RETRY_DELAY=125;
     private static final long WHEEL_INTERVAL=500, FAST_WHEEL_INTERVAL=150, WHEEL_RETRY_DELAY=4000;
@@ -148,10 +149,11 @@ final class VehicleLink {
                 ride.setBrakeAssistAvailable(false);
                 statusTheme.reset();
                 if(reading==TIRE_REGISTER||Ride.isGen2TripRegister(reading)||reading==Ride.NOS_REGISTER
-                        ||reading==Ride.WHEEL_SPEED_REGISTER)reading=-1;
+                        ||reading==Ride.WHEEL_SPEED_REGISTER||reading==Ride.DIS_STATUS_REGISTER)reading=-1;
                 ride.clearTires();
                 ride.clearGen2Trip();
                 ride.clearNos();
+                ride.clearVehiclePowerState();
                 events.projection(false);
             }
             else if((phase==Phase.ACTIVE||phase==Phase.OPEN)&&index==0x30)send(0x23,0x71,0x30,(byte)1);
@@ -170,6 +172,11 @@ final class VehicleLink {
                 return;
             }
             if(src!=DISPLAY_BOARD)return;
+            if(index==Ride.DIS_STATUS_REGISTER){
+                reading=-1;
+                if(!ride.readDisStatus(data,time))next[index]=time+12_000;
+                return;
+            }
             if(index==Ride.VEHICLE_GEAR_REGISTER){
                 reading=-1;
                 if(!ride.readGear(data,time))next[index]=time+12000;
@@ -207,7 +214,7 @@ final class VehicleLink {
     }
     private static int readTimeout(int register){
         if(register==Ride.NOS_REGISTER)return NOS_TIMEOUT;
-        if(register==Ride.VEHICLE_GEAR_REGISTER)return 350;
+        if(register==Ride.VEHICLE_GEAR_REGISTER||register==Ride.DIS_STATUS_REGISTER)return 350;
         return register==TIRE_REGISTER?TIRE_TIMEOUT:900;
     }
     private void backoffNos(long now){
@@ -260,6 +267,10 @@ final class VehicleLink {
                         else if(reading==Ride.NOS_REGISTER)timeoutNos(t);
                         else if(reading==Ride.WHEEL_SPEED_REGISTER)deferWheelRead(t);
                         else if(reading==Ride.VEHICLE_GEAR_REGISTER)next[reading]=t+12000;
+                        else if(reading==Ride.DIS_STATUS_REGISTER){
+                            ride.clearVehiclePowerState();
+                            next[reading]=t+12_000;
+                        }
                         else {
                             next[reading]=t+4000;
                             if(reading==0xbd)ride.clearNosRelease();
@@ -271,13 +282,21 @@ final class VehicleLink {
                     String selectedTheme = preferences.getString(ThemeStore.SELECTION, null);
                     boolean useGear = selectedTheme == null
                         ? "bmwSport".equals(Dashboard.IDS[Dashboard.builtInIndex(preferences)])
-                        : "gearshift".equals(selectedTheme) || "papaya720".equals(selectedTheme);
-                    int[] fields={0xb5,precise?0xaf:0x25,0xbd,Ride.WHEEL_SPEED_REGISTER,TIRE_REGISTER,Ride.GEN2_TRIP_DISTANCE,Ride.GEN2_RUNNING_TIME,Ride.NOS_REGISTER,Ride.VEHICLE_GEAR_REGISTER};
+                        : "gearshift".equals(selectedTheme) || "papaya720".equals(selectedTheme)
+                            || "dom".equals(selectedTheme);
+                    boolean useDisStatus = false;
+                    if (selectedTheme != null && selectedTheme.startsWith("hot.")) {
+                        ThemeStore.Installed hotTheme = ThemeStore.get(context).find(selectedTheme);
+                        useGear = hotTheme != null && hotTheme.getTheme().getUsesGear();
+                        useDisStatus = hotTheme != null && hotTheme.getTheme().getUsesVehiclePowerStatus();
+                    }
+                    int[] fields={0xb5,precise?0xaf:0x25,0xbd,Ride.WHEEL_SPEED_REGISTER,TIRE_REGISTER,Ride.GEN2_TRIP_DISTANCE,Ride.GEN2_RUNNING_TIME,Ride.NOS_REGISTER,Ride.VEHICLE_GEAR_REGISTER,Ride.DIS_STATUS_REGISTER};
                     DashboardStatusTheme.Mode mode=sample!=null&&reading<0?statusTheme.pending(t):null;
                     if(reading<0&&t>=wheelRetryAt&&ride.takeBrakeWheelRefresh(t))requestWheelSpeed(t);
                     else if(reading<0&&ride.usesFastWheel()&&t>=next[Ride.WHEEL_SPEED_REGISTER])requestWheelSpeed(t);
                     else if(mode!=null)sendStatusTheme(mode);
-                    else if(reading<0)for(int n=0;n<fields.length;n++){int f=fields[(slot+n)%fields.length];if(t<next[f] || (f==Ride.WHEEL_SPEED_REGISTER && !ride.usesWheel()) || (f==Ride.VEHICLE_GEAR_REGISTER && !useGear))continue;
+                    else if(reading<0)for(int n=0;n<fields.length;n++){int f=fields[(slot+n)%fields.length];if(t<next[f] || (f==Ride.WHEEL_SPEED_REGISTER && !ride.usesWheel()) || (f==Ride.VEHICLE_GEAR_REGISTER && !useGear)
+                            || (f==Ride.DIS_STATUS_REGISTER && !useDisStatus))continue;
                         slot=(slot+n+1)%fields.length;
                         if(f==Ride.WHEEL_SPEED_REGISTER)requestWheelSpeed(t);
                         else {
@@ -288,6 +307,9 @@ final class VehicleLink {
                             }else if(Ride.isGen2TripRegister(f)){
                                 next[f]=t+GEN2_TRIP_INTERVAL;
                                 send(DISPLAY_BOARD,1,f,(byte)Ride.GEN2_READ_LENGTH);
+                            }else if(f==Ride.DIS_STATUS_REGISTER){
+                                next[f]=t+DIS_STATUS_INTERVAL;
+                                send(DISPLAY_BOARD,1,f,(byte)2);
                             }else{
                                 next[f]=t+(f==Ride.NOS_REGISTER?NOS_INTERVAL:f==Ride.VEHICLE_GEAR_REGISTER?650:f==0xbd?250:2500);
                                 send(DISPLAY_BOARD,1,f,(byte)2);

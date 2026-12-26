@@ -1,6 +1,8 @@
-// Adapted from zyfzsi/NinebotDash v1.6.0, commit 4ed3b90.
+// Copyright (c) 2026 Fancy (zyfzsi) <https://github.com/zyfzsi/NinebotDash>
+// Adapted from zyfzsi/NinebotDash main, commit e8b05309 (2026-12-11).
 // Original source: https://github.com/zyfzsi/NinebotDash
 // SPDX-License-Identifier: GPL-3.0-only
+// Licensed under the GNU General Public License v3.0 with additional terms under Section 7 (see NOTICE).
 
 import Foundation
 
@@ -146,20 +148,18 @@ func drawKinetikRaceTheme(
 
 
     let cockpit = buildResponsiveKinetikBezel(ctx: ctx, stage: stage)
-
     let work = stage.workRect
+    canvas.save()
+    canvas.clipOutKeepouts()
+    canvas.save()
+    canvas.clipPath(path: cockpit)
     canvas.fillLinearGradient(
         rect: work,
         x1: work.minX, y1: work.minY, x2: work.maxX, y2: work.maxY,
         colors: [rgba(11.0, 8.0, 12.0), rgba(8.0, 6.0, 9.0), rgba(15.0, 8.0, 13.0)],
         locations: [0.0, 0.55, 1.0]
     )
-    // DASHX-ANDROID-WALLPAPER
-    canvas.save()
-    canvas.clipOutKeepouts()
     canvas.drawNOSBackdrop()
-    canvas.save()
-    canvas.clipPath(path: cockpit)
 
     // Subtle dark architectural blueprint grid
     let gridStep = dMax(20.0, mPx(m, 36.0))
@@ -212,7 +212,14 @@ func drawKinetikRaceTheme(
     )
 
     // 2. Pluggable Upper-Side Slot: Navigation Sport Bezel <-> Kinetik Stat Wing
-    drawNavViewportWidget(canvas: canvas, slot: stage.navSlot, slideOffsetX: stage.navSlideOffsetX)
+    drawNavViewportWidget(
+        canvas: canvas,
+        slot: stage.navSlot,
+        slideOffsetX: stage.navSlideOffsetX,
+        ctx: ctx,
+        pal: pal,
+        frameStyle: NavFrameStyle.sportBezel
+    )
     drawKinetikCruiseStatWing(canvas: canvas, slot: stage.upperAltSlot, ctx: ctx, pal: pal)
 
     // 3. Header + Center Open-Bottom Power (`W`) <-> Longitudinal G (`±G`) Ring

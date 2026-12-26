@@ -10,6 +10,7 @@ import com.zyfzsi.ninebotdash.renderer.DashColor
 import com.zyfzsi.ninebotdash.renderer.DashPath
 import com.zyfzsi.ninebotdash.renderer.DashRect
 import com.zyfzsi.ninebotdash.renderer.DashTextAlign
+import com.zyfzsi.ninebotdash.renderer.generated.DOMBootStyle
 import java.io.IOException
 
 /** A versioned theme's validated drawing data. Paths are sealed before publication to renderers. */
@@ -19,7 +20,8 @@ internal class VectorStoreTheme(
     val layers: List<Op>,
     val navigation: Boolean,
     val schema: Int = 2,
-    val navigationFrame: DashRect? = null
+    val navigationFrame: DashRect? = null,
+    val domBoot: DOMBootStyle? = null
 ) {
     enum class Signal { DRIVE, REGEN, SPEED, SPEED_RATIO, POWER, CHARGE, VOLTAGE, RANGE, ACCELERATION, NOS, GEAR_MATCH, GEAR_FLASH }
     enum class Value(val requiresV3: Boolean = false) {
@@ -113,6 +115,42 @@ internal class VectorStoreTheme(
             return frame
         }
 
+        fun readDOMBoot(reader: JsonReader): DOMBootStyle {
+            var panel: DashRect? = null
+            var title: String? = null
+            var checks: List<String>? = null
+            var duration: Double? = null
+            var trace: DashColor? = null
+            var accent: DashColor? = null
+            val seen = HashSet<String>()
+            reader.beginObject()
+            while (reader.hasNext()) {
+                val name = reader.nextName()
+                if (!seen.add(name)) invalid()
+                when (name) {
+                    "panel" -> {
+                        reader.beginArray()
+                        val rect = DashRect(reader.vectorNumber(0.0, 848.0), reader.vectorNumber(0.0, 480.0),
+                            reader.vectorNumber(360.0, 848.0), reader.vectorNumber(260.0, 480.0))
+                        reader.endArray()
+                        if (rect.maxX > 848 || rect.maxY > 480) invalid()
+                        panel = rect
+                    }
+                    "title" -> title = reader.vectorString(40).takeIf(String::isNotEmpty) ?: invalid()
+                    "checks" -> checks = reader.vectorArray(6) {
+                        reader.vectorString(12).takeIf(String::isNotEmpty) ?: invalid()
+                    }.takeIf { it.size == 6 } ?: invalid()
+                    "durationSec" -> duration = reader.vectorNumber(1.2, 2.85)
+                    "trace" -> trace = reader.vectorColor()
+                    "accent" -> accent = reader.vectorColor()
+                    else -> reader.skipValue()
+                }
+            }
+            reader.endObject()
+            return DOMBootStyle(panel ?: invalid(), title ?: invalid(), checks ?: invalid(), duration ?: invalid(),
+                trace ?: invalid(), accent ?: invalid())
+        }
+
         fun readOps(reader: JsonReader): List<Op> = reader.vectorArray(MAX_DRAW_OPS) {
             reader.beginArray()
             val op = when (reader.vectorString(11)) {
@@ -173,7 +211,7 @@ internal class VectorStoreTheme(
         }
 
         fun validated(paths: List<DashPath>, background: List<Op>, layers: List<Op>, navigation: Boolean,
-                      schema: Int = 2, navigationFrame: DashRect? = null): VectorStoreTheme {
+                      schema: Int = 2, navigationFrame: DashRect? = null, domBoot: DOMBootStyle? = null): VectorStoreTheme {
             if (schema !in 2..3 || background.size + layers.size > MAX_DRAW_OPS || layers.none { it is Speed || (it is Reading && it.key == Value.SPEED_KPH) }) invalid()
             if (navigationFrame != null && (schema != 3 || !navigation)) invalid()
             val operations = background + layers
@@ -183,7 +221,7 @@ internal class VectorStoreTheme(
             if (schema == 2 && operations.any { it.requiresV3() }) invalid()
             if (schema == 3 && (pathCost > MAX_FRAME_PATH_COMMANDS || background.any { !it.isDecoration() }
                     || operations.any { it is NosArc && (it.end <= it.start || it.end - it.start > 360) })) invalid()
-            return VectorStoreTheme(paths, background, layers, navigation, schema, navigationFrame)
+            return VectorStoreTheme(paths, background, layers, navigation, schema, navigationFrame, domBoot)
         }
 
         private fun Op.pathCost(paths: List<DashPath>): Int {

@@ -1,6 +1,8 @@
-// Adapted from zyfzsi/NinebotDash v1.6.0, commit 4ed3b90.
+// Copyright (c) 2026 Fancy (zyfzsi) <https://github.com/zyfzsi/NinebotDash>
+// Adapted from zyfzsi/NinebotDash main, commit e8b05309 (2026-12-11).
 // Original source: https://github.com/zyfzsi/NinebotDash
 // SPDX-License-Identifier: GPL-3.0-only
+// Licensed under the GNU General Public License v3.0 with additional terms under Section 7 (see NOTICE).
 
 import Foundation
 
@@ -96,7 +98,14 @@ func drawMotoSportTheme(
     )
 
     // 1. Dynamic Navigation Viewport (mounts in-place & mirrors automatically on top-left keepout)
-    drawNavViewportWidget(canvas: canvas, slot: stage.navSlot, slideOffsetX: stage.navSlideOffsetX)
+    drawNavViewportWidget(
+        canvas: canvas,
+        slot: stage.navSlot,
+        slideOffsetX: stage.navSlideOffsetX,
+        ctx: ctx,
+        pal: themePal,
+        frameStyle: NavFrameStyle.seamlessVignette
+    )
 
     let maxScale = dMax(s.minimumReactiveSpeedScale, s.maxScaleKmh)
     let orangeSpeed = maxScale * 0.75
@@ -120,18 +129,21 @@ func drawMotoSportTheme(
     //    - Center: Enlarged `172pt` (`skew: 0.19`) Hero Speed + bottom-right `km/h`
     //    - Right: Enlarged `63px` radius `drawPowerArc` Power / G Gauge
     let isCompactHero = heroR.width < mWx(m, 450.0)
+    let isSmallScreen = sp.width <= 520.0
     let gaugeR = mPx(m, isCompactHero ? 49.0 : 63.0)
     let gaugeCx = heroR.maxX - gaugeR - mWx(m, isCompactHero ? 24.0 : 18.0)
     let gaugeCy = divY + mHy(m, isCompactHero ? 88.0 : 94.0)
 
     let speedRightX = isCompactHero
-        ? dMin(heroR.minX + heroR.width * 0.49, gaugeCx - gaugeR - mWx(m, 54.0))
-        : dMin(heroR.minX + heroR.width * 0.638, gaugeCx - gaugeR - mWx(m, 76.0))
+        ? dMin(heroR.minX + heroR.width * 0.44, gaugeCx - gaugeR - mWx(m, 64.0))
+        : dMin(heroR.minX + heroR.width * (isSmallScreen ? 0.632 : 0.618), gaugeCx - gaugeR - mWx(m, isSmallScreen ? 78.0 : 88.0))
     let speedCy = divY + mHy(m, isCompactHero ? 82.0 : 91.0)
     let speedText = "\(iMax(0, roundInt(s.speedKmh)))"
     let speedBasePt = isCompactHero
-        ? (strLen(speedText) >= 3 ? 96.0 : 138.0)
-        : (strLen(speedText) >= 3 ? 134.0 : 172.0)
+        ? (strLen(speedText) >= 3 ? 108.0 : 138.0)
+        : (isSmallScreen
+            ? (strLen(speedText) >= 3 ? 116.0 : 148.0)
+            : (strLen(speedText) >= 3 ? 134.0 : 172.0))
     let speedBottomY = speedCy + mSp(m, speedBasePt) * 0.3524
 
     if leftWingAlpha > 0.02 {
@@ -174,7 +186,7 @@ func drawMotoSportTheme(
     let bandLeft = stage.lowerLeftSlot.rect.minX + mWx(m, 16.0)
     let bandRight = stage.lowerRightSlot.rect.maxX - mWx(m, 18.0)
     let ribbonBottomY = wr.maxY - mHy(m, 66.0)
-    let highTrackY = dMax(ribbonBottomY - mHy(m, 84.0), stage.upperFreeRect.maxY + mHy(m, 34.0))
+    let highTrackY = ribbonBottomY - mHy(m, 84.0)
     let lowTrackY = ribbonBottomY - mHy(m, 32.0)
 
     drawMotoFullWidthBottomSpeedBand(
@@ -494,7 +506,7 @@ private func drawMotoCollapsibleEnergyWing(
             align: DashTextAlign.right, monoDigits: true, skew: 0.08
         )
 
-        let speedRatio = dClamp(s.speedKmh / dMax(40.0, maxScale), 0.0, 1.0)
+        let speedRatio = dClamp(s.speedKmh / maxScale, 0.0, 1.0)
         let litCount = s.speedKmh > 0.5 ? iMax(1, roundInt(speedRatio * toDouble(rungs))) : 0
 
         for i in 0..<rungs {
@@ -560,14 +572,14 @@ private func resolveMotoGearStyle(label: String) -> MotoGearStyle {
             fillCenter: rgba(38.0, 154.0, 58.0, 0.96),
             glow: rgba(56.0, 228.0, 82.0)
         )
-    } else if label == "D" || label == "2" {
+    } else if label == "D" || label == "C" || label == "2" {
         return MotoGearStyle(
             border: rgba(40.0, 138.0, 232.0),
             fillEdge: rgba(10.0, 58.0, 122.0, 0.90),
             fillCenter: rgba(24.0, 98.0, 182.0, 0.96),
             glow: rgba(48.0, 152.0, 248.0)
         )
-    } else if label == "S" || label == "3" || label == "4" || label == "R" {
+    } else if label == "S" || label == "F" || label == "3" || label == "4" || label == "R" {
         return MotoGearStyle(
             border: rgba(226.0, 48.0, 60.0),
             fillEdge: rgba(98.0, 20.0, 32.0, 0.90),
@@ -645,7 +657,7 @@ func drawMotoGearBadge(
     let t = ctx.fx.vectorGearTransitionElapsed
     let isShifting = t < 0.68 && strLen(prevLabel) > 0 && prevLabel != label
     let pulse = isShifting ? dExp(-t / 0.22) : 0.0
-    let shiftDir = (raw ?? 0) - (previousRaw ?? 0)
+    let shiftDir = (raw ?? 0) == (previousRaw ?? 0) ? 0 : ((raw ?? 0) > (previousRaw ?? 0) ? 1 : -1)
 
     let targetStyle = resolveMotoGearStyle(label: label)
     let curStyle: MotoGearStyle
@@ -834,8 +846,7 @@ private func drawMotoHeroSpeed(
 ) {
     let m = ctx.metrics
     let s = ctx.s
-    let displaySpeed = iMax(0, roundInt(s.speedKmh))
-    let text = "\(displaySpeed)"
+    let text = "\(iMax(0, roundInt(s.speedKmh)))"
 
     let glow: DashColor
     let digitColor: DashColor
@@ -867,7 +878,7 @@ private func drawMotoHeroSpeed(
     let idealH = mHy(m, compact ? 34.0 : 42.0)
     let idealW = idealH * 1.20
     let idealSlant = idealH * 0.165
-    let heroCapH = mSp(m, compact ? 138.0 : 172.0) * 0.71
+    let heroCapH = mSp(m, compact ? 138.0 : (ctx.screen.width <= 520.0 ? 148.0 : 172.0)) * 0.71
     let badgeX = dMax(
         rightX + mWx(m, compact ? 11.0 : 14.0),
         rightX + (size * 0.71) * 0.155 + mWx(m, compact ? 3.0 : 5.0) - idealSlant

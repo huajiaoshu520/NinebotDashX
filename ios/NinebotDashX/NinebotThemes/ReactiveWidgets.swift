@@ -78,7 +78,8 @@ func tireVisibility(_ ctx: DashThemeContext) -> Double {
 
 /// Compact frameless TPMS, adapted from Dash v1.6.7 on 2026-12-07.
 func drawTirePressureWidget(canvas: NinebotThemeCanvas, rect: DashRect, ctx: DashThemeContext,
-                            pal: DashThemePalette, metrics: DashScaleMetrics? = nil, animated: Bool = false) {
+                            pal: DashThemePalette, metrics: DashScaleMetrics? = nil, animated: Bool = false,
+                            chineseLabels: Bool = false) {
     let alpha = animated ? ctx.fx.tireMix : 1.0
     let readings = animated ? (ctx.fx.lastTirePressure ?? ctx.s.tires) : ctx.s.tires
     guard alpha > 0.02, readings.hasSamples, rect.width > 42, rect.height > 10 else { return }
@@ -102,8 +103,8 @@ func drawTirePressureWidget(canvas: NinebotThemeCanvas, rect: DashRect, ctx: Das
     defer { canvas.restore() }
     canvas.clipRect(rect: rect)
     for (index, wheel) in [
-        ("F", readings.frontPressureBar, readings.frontTemperatureC),
-        ("R", readings.rearPressureBar, readings.rearTemperatureC)
+        (chineseLabels ? "前" : "F", readings.frontPressureBar, readings.frontTemperatureC),
+        (chineseLabels ? "后" : "R", readings.rearPressureBar, readings.rearTemperatureC)
     ].enumerated() {
         let x = rect.x + (inline ? Double(index) * (width + gap) : 0)
         let cy = inline ? rect.midY : rect.midY + (Double(index) - 0.5) * (height + gap)
@@ -111,7 +112,7 @@ func drawTirePressureWidget(canvas: NinebotThemeCanvas, rect: DashRect, ctx: Das
         let tempSeverity = StockTires.alertLevel(pressureBar: nil, temperatureC: wheel.2)
         let alert = tirePressureAlertColor(severity, palette: pal, normal: pal.accentPrimary)
         let tagX = x + dotRadius * 2 + mWx(m, 4.5) * fit
-        let pressureX = tagX + tagSize * 0.96
+        let pressureX = tagX + tagSize * (chineseLabels ? 1.20 : 0.96)
         let temperatureX = inline ? pressureX + pressureSize * 2.02 : rect.maxX
         let tagColor = severity > 0 ? alert : pal.textMuted
         let pressureColor = severity == 0 ? pal.textPrimary : alert
@@ -539,3 +540,36 @@ func drawNavViewportWidget(canvas: NinebotThemeCanvas, slot: SlotPlacement, slid
     canvas.drawNavigation(in: rect, alpha: slot.alpha)
 }
 // DASHX-ANDROID-NATIVE-END
+
+enum NavFrameStyle {
+    case seamlessVignette
+    case sportBezel
+}
+
+func drawNavViewportWidget(canvas: NinebotThemeCanvas, slot: SlotPlacement, slideOffsetX: Double,
+                           ctx: DashThemeContext, pal: DashThemePalette, frameStyle: NavFrameStyle) {
+    guard slot.isVisible else { return }
+    let box = slot.rect
+    let alpha = dClamp(slot.alpha, 0.0, 1.0)
+    let vpScale = dMin(box.width / 228.0, box.height / 220.0)
+    let sport = frameStyle == .sportBezel
+    let clip = DashPath()
+    clip.addRoundedRect(box, mPx(ctx.metrics, sport ? 10.0 : 12.0))
+
+    canvas.save()
+    canvas.clipPath(path: clip)
+    drawNavViewportWidget(canvas: canvas, slot: slot, slideOffsetX: slideOffsetX)
+    canvas.restore()
+
+    let edgeAccent = withAlpha(pal.accentPrimary, (sport ? 0.72 : 0.52) * alpha)
+    let tickY = box.y + dMax(2.6, 3.0 * vpScale)
+    let pad = 12.0 * vpScale
+    let span = (sport ? 36.0 : 26.0) * vpScale
+    let width = dMax(1.6, 2.0 * vpScale)
+    canvas.drawLine(x1: box.x + pad, y1: tickY, x2: box.x + pad + span, y2: tickY,
+                    color: edgeAccent, width: width, cap: .round)
+    if !sport {
+        canvas.drawLine(x1: box.maxX - pad - span, y1: tickY, x2: box.maxX - pad, y2: tickY,
+                        color: edgeAccent, width: width, cap: .round)
+    }
+}

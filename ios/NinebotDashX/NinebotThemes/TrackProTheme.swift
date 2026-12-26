@@ -1,6 +1,8 @@
-// Adapted from zyfzsi/NinebotDash v1.6.0, commit 4ed3b90.
+// Copyright (c) 2026 Fancy (zyfzsi) <https://github.com/zyfzsi/NinebotDash>
+// Adapted from zyfzsi/NinebotDash main, commit e8b05309 (2026-12-11).
 // Original source: https://github.com/zyfzsi/NinebotDash
 // SPDX-License-Identifier: GPL-3.0-only
+// Licensed under the GNU General Public License v3.0 with additional terms under Section 7 (see NOTICE).
 
 import Foundation
 
@@ -68,7 +70,14 @@ func drawTrackProTheme(
     canvas.drawNOSBackdrop()
 
     // 1. Dynamic Navigation Viewport (mounts in-place & mirrors automatically on top-left keepout!)
-    drawNavViewportWidget(canvas: canvas, slot: stage.navSlot, slideOffsetX: stage.navSlideOffsetX)
+    drawNavViewportWidget(
+        canvas: canvas,
+        slot: stage.navSlot,
+        slideOffsetX: stage.navSlideOffsetX,
+        ctx: ctx,
+        pal: pal,
+        frameStyle: NavFrameStyle.sportBezel
+    )
 
     let heroX0 = stage.upperHeroSlot.rect.minX + mWx(m, 4.0)
     let heroW = dMax(140.0, stage.upperHeroSlot.rect.width - mWx(m, 8.0))
@@ -112,7 +121,7 @@ func drawTrackProTheme(
     }
 
     let maxS = iMax(20, toInt(s.maxScaleKmh))
-    let stepS = iMax(10, maxS / 4)
+    let stepS = maxS == 25 ? 5 : iMax(10, maxS / 4)
     var v = 0
     while v <= maxS {
         let t = toDouble(v) / toDouble(maxS)
@@ -414,9 +423,9 @@ private func drawTrackBottomStrip(
         )
         let innerTP = DashRect(
             x: tpZone.minX + mWx(m, 4.0),
-            y: tpZone.minY + mHy(m, 42.0),
+            y: tpZone.minY + mHy(m, 38.0),
             width: dMax(60.0, tpZone.width - mWx(m, 8.0)),
-            height: mHy(m, 34.0)
+            height: dMax(mHy(m, 42.0), tpZone.height - mHy(m, 44.0))
         )
         drawTirePressureWidget(canvas: canvas, rect: innerTP, ctx: ctx, pal: pal)
     }
