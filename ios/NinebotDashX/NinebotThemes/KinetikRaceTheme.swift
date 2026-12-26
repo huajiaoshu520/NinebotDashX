@@ -177,7 +177,7 @@ func drawKinetikRaceTheme(
 
     // Center ring anchor inside hero corridor
     let hero = stage.upperHeroSlot.rect
-    let ringCx = hero.midX
+    let ringCx = sp.floatingAnchor == .none ? work.midX : hero.midX
     let ringCy = work.minY + work.height * 0.435
     let rimR = dMax(54.0, dMin(hero.width * 0.37, work.height * 0.305))
 
@@ -611,7 +611,9 @@ private func drawKinetikBottomBarsAndRightWing(
     }
 
     // 3. Right Wing Stack: Vertical Divider + Mandatory Current Time (`HH:mm`) + Peak Power/G + Delta Box
-    let wingTopY = dMin(stage.midLoadSlot.rect.minY + mHy(m, 16.0), lowTopY - mHy(m, 64.0))
+    let wingTopY = ctx.screen.floatingAnchor == .none
+        ? stage.workRect.minY + mHy(m, 64.0)
+        : dMin(stage.midLoadSlot.rect.minY + mHy(m, 16.0), lowTopY - mHy(m, 64.0))
     canvas.drawLine(x1: divX, y1: wingTopY, x2: divX, y2: stage.lowerRightSlot.rect.maxY - mHy(m, 6.0), color: rgba(255.0, 255.0, 255.0, 0.14), width: mLine(m, 1.6), cap: DashLineCap.butt)
 
     let rx = divX + mWx(m, 14.0)
@@ -631,6 +633,22 @@ private func drawKinetikBottomBarsAndRightWing(
     canvas.drawText(text: peakValText, x: rx, y: wingTopY + mHy(m, 74.0), size: mSp(m, 23.0), weight: DashFontWeight.heavy, color: pal.accentSecondary, align: DashTextAlign.left, monoDigits: true)
     canvas.drawText(text: peakLabel, x: rx, y: wingTopY + mHy(m, 96.0), size: mSp(m, 12.0), weight: DashFontWeight.bold, color: rgba(232.0, 96.0, 118.0), align: DashTextAlign.left)
 
+    if ctx.screen.floatingAnchor == .none && fx.powerMix >= 0.5 {
+        let cy = wingTopY + mHy(m, 210)
+        let cx = rx + rightWingW * 0.5
+        let radius = mPx(m, 48)
+        let progress = dClamp(s.peakPowerWatts / dMax(1.0, ctx.power.outputScale), 0, 1)
+        canvas.drawArc(cx: cx, cy: cy, radius: radius, startDeg: 135, endDeg: 405,
+                       color: rgba(46, 40, 49), lineWidth: mLine(m, 6), cap: .butt)
+        if progress > 0 {
+            canvas.drawArc(cx: cx, cy: cy, radius: radius, startDeg: 135, endDeg: 135 + 270 * progress,
+                           color: pal.accentSecondary, lineWidth: mLine(m, 6), cap: .butt)
+        }
+        canvas.drawText(text: fmt0(progress * 100) + "%", x: cx, y: cy, size: mSp(m, 23),
+                        weight: .heavy, color: pal.textPrimary, align: .center)
+        canvas.drawText(text: "峰值负载", x: cx, y: cy + mHy(m, 22), size: mSp(m, 12),
+                        weight: .bold, color: pal.textMuted, align: .center)
+    }
     let deltaBoxY = wingTopY + mHy(m, 114.0)
     if deltaBoxY + mHy(m, 24.0) <= stage.workRect.maxY - mHy(m, 6.0) {
         let boxRect = DashRect(x: rx, y: deltaBoxY, width: rightWingW, height: mHy(m, 22.0))

@@ -58,6 +58,7 @@ enum DashboardTheme: String, CaseIterable, Identifiable {
             defer { canvas.ctx.restoreGState() }
             canvas.ctx.scaleBy(x: canvas.size.width / 848, y: canvas.size.height / 480)
             let legacy = DashCanvas(ctx: canvas.ctx, size: CGSize(width: 848, height: 480), wallpaper: canvas.wallpaper)
+            legacy.screen = canvas.screen
             legacy.guidance = canvas.guidance
             legacy.themeStyle = canvas.themeStyle
             let panel = RidePanel(c: legacy, s: snapshot)
@@ -407,7 +408,10 @@ private extension RidePanel {
             drawMechaHairGlints(opacity: 1)
         }
 
-        // Keep telemetry below the factory status row and away from the upper-right OEM card.
+        let fullScreen = c.screen.floatingAnchor == .none && navigation == nil
+        let deckWidth: CGFloat = fullScreen ? 512 : 319
+        let powerRight = 233 + deckWidth
+        let rowShift: CGFloat = fullScreen ? -6 : 0
         c.ctx.saveGState()
         c.ctx.translateBy(x: 88, y: 0)
         let watts = meter.watts
@@ -429,11 +433,11 @@ private extension RidePanel {
         let speedInk = rgb(0xfff1df)
         let hudTop = CGFloat(128)
         let speedBottom = CGFloat(242)
-        let powerY = CGFloat(311)
-        let plotY = CGFloat(346)
-        let hudBottom = plotY + 60
-        let powerCard = path([(249, powerY-10), (538, powerY-10), (552, powerY+4), (552, hudBottom-10),
-                              (542, hudBottom), (233, hudBottom), (233, powerY+6)])
+        let powerY = 311 + rowShift
+        let plotY = 346 + rowShift
+        let hudBottom = plotY + (fullScreen ? 58 : 60)
+        let powerCard = path([(249, powerY-10), (powerRight-14, powerY-10), (powerRight, powerY+4), (powerRight, hudBottom-10),
+                              (powerRight-10, hudBottom), (233, hudBottom), (233, powerY+6)])
         c.fillPath(powerCard, color: rgb(0x0b101b).withAlphaComponent(0.88))
         c.strokePath(powerCard, color: accent.withAlphaComponent(0.64), width: 1.3)
 
@@ -447,21 +451,24 @@ private extension RidePanel {
         type("数据源 · " + source, 274, speedBottom+17, 242, 12,
              rgb(0xa4f5b7), .center, glow: .black)
         type(meter.watts == nil ? "纵向加速" : "实时功率", 247, powerY+4, 76, 11, rgb(0xffd795))
-        type(power, 320, powerY, 118, 20, powerInk, .center, glow: .black)
+        type(power, fullScreen ? 340 : 320, powerY, fullScreen ? 128 : 118, fullScreen ? 22 : 20,
+             powerInk, .center, glow: .black)
         if meter.watts != nil || s.peakPowerWatts > 0 {
-            rect(446, powerY-1, 94, 21, rgb(0x3a2521), 3)
-            type("峰值 " + String(format: "%.0f W", s.peakPowerWatts), 449, powerY+4, 88, 11,
+            let peakWidth: CGFloat = fullScreen ? 114 : 94
+            let peakX = powerRight - peakWidth - 12
+            rect(peakX, powerY-1, peakWidth, 21, rgb(0x3a2521), 3)
+            type("峰值 " + String(format: "%.0f W", s.peakPowerWatts), peakX+3, powerY+4, peakWidth-6, fullScreen ? 12 : 11,
                  rgb(0xffcf7e), .center)
         }
 
-        let plot = CGRect(x: 245, y: plotY, width: 298, height: 41)
+        let plot = CGRect(x: 245, y: plotY, width: deckWidth - 21, height: 41)
         rect(plot.minX, plot.minY, plot.width, plot.height, rgb(0x080b12), 2)
         if meter.watts != nil {
             drawMechaPowerTrace(in: plot, opacity: 1)
         }
         for segment in 0..<20 where meter.watts == nil {
             let fill = min(1, max(0, level * 20 - Double(segment)))
-            let x = 250 + CGFloat(segment) * 14.3
+            let x = 250 + CGFloat(segment) * (plot.width - 12) / 20
             poly([(x,plotY+17), (x+4,plotY+7), (x+15,plotY+7), (x+11,plotY+17)],
                  mix(rgb(0x303544), powerInk, CGFloat(fill)))
         }
@@ -470,7 +477,7 @@ private extension RidePanel {
             drawNavigationMap(navigation, in: DashboardTheme.mechaNavigationViewport)
         }
         if navigation == nil, let battery = s.batteryPercent {
-            drawMechaBatteryCard(battery, top: powerY - 10, accent: accent)
+            drawMechaBatteryCard(battery, top: fullScreen ? 76 : powerY - 10, accent: accent, fullScreen: fullScreen)
         }
         drawMechaStatusPlate()
         if let percent = s.stockVehicle.nosPercent {
@@ -479,13 +486,15 @@ private extension RidePanel {
             rect(34, 114, CGFloat(fill) * 1.12, 2, accent, 1)
             type("NOS \(fill)%", 150, 109, 70, 10, accent)
         }
-        drawMechaRideTiles(showsBattery: navigation != nil)
-        drawMechaTireStrip()
+        drawMechaRideTiles(showsBattery: navigation != nil, fullScreen: fullScreen)
+        drawMechaTireStrip(fullScreen: fullScreen)
     }
 
-    func drawMechaRideTiles(showsBattery: Bool) {
-        rect(321, 410, 319, 62, rgb(0x080b12))
-        let lowerDeck = CGRect(x: 321, y: 411, width: 319, height: 61)
+    func drawMechaRideTiles(showsBattery: Bool, fullScreen: Bool) {
+        let top: CGFloat = fullScreen ? 404 : 410
+        let width: CGFloat = fullScreen ? 512 : 319
+        rect(321, top, width, 472 - top, rgb(0x080b12))
+        let lowerDeck = CGRect(x: 321, y: top + 1, width: width, height: 471 - top)
         c.roundedRectStroke(lowerDeck, radius: 5, color: rgb(0xa25449), width: 1.2)
         let stats: [(String, String, UIColor)] = [
             ("本次里程", trip + " km", .white),
@@ -496,22 +505,23 @@ private extension RidePanel {
                 : ("纵向 G", String(format: "%+.2f", s.longitudinalG), green)
         ]
         for (index, stat) in stats.enumerated() {
-            let x = 325 + CGFloat(index) * 78
-            let tile = CGRect(x: x, y: 414, width: 75, height: 36)
+            let stride: CGFloat = fullScreen ? 126 : 78
+            let x = 325 + CGFloat(index) * stride
+            let tile = CGRect(x: x, y: top + 4, width: stride - 3, height: fullScreen ? 40 : 36)
             c.roundedRect(tile, radius: 3, fill: rgb(0x151821))
             c.roundedRectStroke(tile, radius: 3, color: stat.2.withAlphaComponent(0.37), width: 1)
-            type(stat.0, x+4, 419, 67, 9, muted, .center)
-            rect(x+5, 414, 65, 1.5, stat.2.withAlphaComponent(0.68), 0.75)
-            type(stat.1, x+4, 432, 67, 12, stat.2, .center)
+            type(stat.0, x+4, tile.minY+5, tile.width-8, fullScreen ? 10 : 9, muted, .center)
+            rect(x+5, tile.minY, tile.width-10, 1.5, stat.2.withAlphaComponent(0.68), 0.75)
+            type(stat.1, x+4, tile.minY+(fullScreen ? 20 : 18), tile.width-8, fullScreen ? 14 : 12, stat.2, .center)
         }
     }
 
-    func drawMechaTireStrip() {
-        let frame = DashboardTheme.mechaTireReadingsFrame
+    func drawMechaTireStrip(fullScreen: Bool) {
+        let frame = fullScreen ? CGRect(x: 325, y: 452, width: 504, height: 16) : DashboardTheme.mechaTireReadingsFrame
         c.fill(frame, color: rgb(0x080b12))
         c.roundedRect(frame, radius: 4, fill: rgb(0x34251b))
         c.roundedRectStroke(frame, radius: 4, color: rgb(0x997345), width: 1)
-        for edge in [332.0, 612.0] {
+        for edge in [332.0, fullScreen ? 802.0 : 612.0] {
             for mark in 0..<3 {
                 let x = edge + CGFloat(mark) * 5
                 poly([(x,468), (x+4,457), (x+7,457), (x+3,468)], rgb(0xf0b650))
@@ -519,28 +529,31 @@ private extension RidePanel {
         }
         let tires = s.stockVehicle.tires
         guard tires.hasSamples else {
-            type("胎压  —", 353, 458, 251, 9, muted, .center)
+            type("胎压  —", frame.minX+28, frame.minY+3, frame.width-58, 9, muted, .center)
             return
         }
         let wheels = [("前", tires.frontPressureBar, tires.frontTemperatureC),
                       ("后", tires.rearPressureBar, tires.rearTemperatureC)]
         let normal = rgb(0xffe0ac)
         for (index, wheel) in wheels.enumerated() {
-            let x = 365 + CGFloat(index) * 121
+            let x: CGFloat = fullScreen ? 391 + CGFloat(index) * 231 : 365 + CGFloat(index) * 121
             let pressure = wheel.1.map { String(format: "%.1f bar", $0) } ?? "—"
             let temp = wheel.2.map { String(format: "%.0f°C", $0) } ?? "—"
             let alert = StockTires.alertLevel(pressureBar: wheel.1, temperatureC: wheel.2)
             let tempAlert = StockTires.alertLevel(pressureBar: nil, temperatureC: wheel.2)
-            type(wheel.0, x, 458, 12, 9, muted)
-            type(pressure, x+15, 458, 50, 9, tireAlertInk(alert, normal: normal, light: false))
-            type(temp, x+69, 458, 36, 9, tireAlertInk(tempAlert, normal: normal, light: false))
+            let font: CGFloat = fullScreen ? 11 : 9
+            let y = frame.minY + 3
+            type(wheel.0, x, y, 12, font, muted)
+            type(pressure, x+(fullScreen ? 23 : 15), y, fullScreen ? 68 : 50, font, tireAlertInk(alert, normal: normal, light: false))
+            type(temp, x+(fullScreen ? 103 : 69), y, fullScreen ? 60 : 36, font, tireAlertInk(tempAlert, normal: normal, light: false))
         }
-        rect(478, 458, 1, 9, rgb(0x996b4b))
+        rect(frame.midX, frame.minY+3, 1, 9, rgb(0x996b4b))
     }
 
-    func drawMechaBatteryCard(_ battery: Int, top: CGFloat, accent: UIColor) {
-        let outline = path([(663,top), (815,top), (833,top+14), (833,455), (817,472),
-                            (649,472), (649,top+15)])
+    func drawMechaBatteryCard(_ battery: Int, top: CGFloat, accent: UIColor, fullScreen: Bool) {
+        let bottom: CGFloat = fullScreen ? top + 191 : 472
+        let outline = path([(663,top), (815,top), (833,top+14), (833,bottom-17), (817,bottom),
+                            (649,bottom), (649,top+15)])
         c.fillPath(outline, color: rgb(0x0b101b).withAlphaComponent(0.94))
         c.strokePath(outline, color: accent.withAlphaComponent(0.83), width: 1.5)
         poly([(663,top), (815,top), (833,top+14), (833,top+27), (649,top+27), (649,top+15)], rgb(0xac2927))
@@ -550,17 +563,25 @@ private extension RidePanel {
             poly([(x,top+24), (x+6,top+4), (x+10,top+4), (x+4,top+24)], rgb(0xffa64a))
         }
         let ink = battery <= 15 ? red : green
-        type("\(battery)%", 659, top+34, 157, min(47, 379-top-34), ink)
-        rect(659, 384, 163, 21, rgb(0x131820), 3)
+        type("\(battery)%", 659, top+34, 157, fullScreen ? 47 : min(47, 379-top-34), ink)
+        let barY: CGFloat = fullScreen ? top + 84 : 384
+        rect(659, barY, 163, 21, rgb(0x131820), 3)
         for segment in 0..<8 {
             let x = 663 + CGFloat(segment) * 19.6
             let part = min(1, max(0, Double(battery) * 0.08 - Double(segment)))
-            poly([(x,400), (x+5,388), (x+20,388), (x+15,400)],
+            poly([(x,barY+16), (x+5,barY+4), (x+20,barY+4), (x+15,barY+16)],
                  mix(rgb(0x29313a), ink, CGFloat(part)))
         }
-        rect(660, 416, 161, 1, rgb(0x8c6553))
-        type("剩余续航", 660, 438, 66, 12, muted)
-        type(range, 729, 433, 91, 21, .white, .right)
+        let divider: CGFloat = fullScreen ? top + 114 : 416
+        rect(660, divider, 161, 1, rgb(0x8c6553))
+        let rangeY = divider + (fullScreen ? 12 : 17)
+        type("剩余续航", 660, rangeY+5, 66, 12, muted)
+        type(range, 729, rangeY, 91, 21, .white, .right)
+        if fullScreen {
+            type("总电压", 660, top+163, 66, 12, muted)
+            let voltage = s.batteryVoltage.map { String(format: "%.1f V", $0) } ?? "—"
+            type(voltage, 729, top+159, 91, 17, .white, .right)
+        }
     }
 
     func drawMechaStatusPlate() {

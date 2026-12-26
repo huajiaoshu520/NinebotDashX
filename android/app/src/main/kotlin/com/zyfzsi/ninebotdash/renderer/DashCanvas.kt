@@ -150,12 +150,22 @@ data class DashScreenProfile(
     val floatingKeepout: DashRect? = null,
     val extraKeepouts: List<DashRect> = emptyList()
 ) {
+    fun withRightSpace(enabled: Boolean): DashScreenProfile {
+        if (!enabled || floatingAnchor != KeepoutAnchor.TOP_RIGHT) return this
+        if (id != "4.3inch" && id != "5inch" && id != "7inch") return this
+        return copy(floatingAnchor = KeepoutAnchor.NONE, floatingKeepout = null)
+    }
+
     companion object {
         val FIVE_INCH = DashScreenProfile(
             id = "5inch", width = DASH_WIDTH, height = DASH_HEIGHT, physicalInches = 5.0,
             topInset = NINEBOT_TOP_BAR.maxY, floatingAnchor = KeepoutAnchor.TOP_RIGHT,
             floatingKeepout = NINEBOT_RIGHT_BOX
         )
+        private val fiveInchWithoutCard = FIVE_INCH.withRightSpace(true)
+
+        @JvmStatic
+        fun fiveInch(useRightSpace: Boolean) = if (useRightSpace) fiveInchWithoutCard else FIVE_INCH
     }
 }
 

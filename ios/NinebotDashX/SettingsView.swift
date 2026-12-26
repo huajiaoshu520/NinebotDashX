@@ -12,6 +12,9 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section("仪表盘") {
+                    Toggle("全屏布局", isOn: $controller.fullScreenLayout)
+                    Text("关闭原车右上角小窗后开启。预览和投屏会使用右上角，顶部状态栏仍留位。")
+                        .font(.footnote).foregroundStyle(.secondary)
                     SpeedScaleControl(maximum: $controller.dialLimit)
                     Toggle("实时功率显示为 W%", isOn: $controller.powerPercentEnabled)
                     NavigationLink {

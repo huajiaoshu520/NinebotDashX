@@ -164,9 +164,10 @@ func drawVirtualCockpitTheme(
     let footerH = mHy(m, 44.0)
     let footerTop = work.maxY - footerH
     let hero = stage.upperHeroSlot.rect
-    let mainCx = hero.midX
+    let mainCx = sp.floatingAnchor == .none ? work.midX : hero.midX
     let mainCy = work.minY + (footerTop - work.minY) * 0.51
-    let mainOuterR = dMax(58.0, dMin(hero.width * 0.485, (footerTop - work.minY) * 0.475))
+    let dialWidthLimit = sp.floatingAnchor == .none ? work.width * 0.21 : hero.width * 0.485
+    let mainOuterR = dMax(58.0, dMin(dialWidthLimit, (footerTop - work.minY) * 0.475))
     let navigationRect = cockpitNavigationMaskRect(slot: stage.navSlot.rect, slideOffsetX: stage.navSlideOffsetX)
 
     // Ambient metallic halo behind main dial
@@ -185,7 +186,14 @@ func drawVirtualCockpitTheme(
         pal: pal,
         frameStyle: NavFrameStyle.sportBezel
     )
-    drawCockpitUpperPowerDial(canvas: canvas, slot: stage.upperAltSlot, pulse: pulse, ctx: ctx, pal: pal)
+    drawCockpitAuxiliaryDial(canvas: canvas, slot: stage.upperAltSlot, pulse: pulse, ctx: ctx, pal: pal)
+    if sp.floatingAnchor == .none {
+        let left = stage.upperAltSlot.rect
+        let right = DashRect(x: work.maxX - (left.maxX - work.minX), y: left.minY,
+                             width: left.width, height: left.height)
+        let batterySlot = SlotPlacement(rect: right, alpha: 1.0, scale: 1.0)
+        drawCockpitAuxiliaryDial(canvas: canvas, slot: batterySlot, pulse: pulse, ctx: ctx, pal: pal, battery: true)
+    }
 
     // 3. Symmetrical ride and battery statistics
     drawCockpitLowerStacks(canvas: canvas, mainCx: mainCx, mainOuterR: mainOuterR, footerTop: footerTop, stage: stage, ctx: ctx, pal: pal)
@@ -202,12 +210,12 @@ func drawVirtualCockpitTheme(
     canvas.restore()
 }
 
-private func drawCockpitUpperPowerDial(
+private func drawCockpitAuxiliaryDial(
     canvas: NinebotThemeCanvas,
     slot: SlotPlacement,
     pulse: Double,
     ctx: DashThemeContext,
-    pal: DashThemePalette
+    pal: DashThemePalette, battery: Bool = false
 ) {
     guard slot.isVisible else { return }
     let r = slot.rect
@@ -231,16 +239,16 @@ private func drawCockpitUpperPowerDial(
         locations: [0.0, 0.56, 0.87, 1.0]
     )
 
-    let zeroDeg = 162.0
-    let outSweep = 238.0
-    let regSweep = 40.0
+    let zeroDeg = battery ? 122.0 : 162.0
+    let outSweep = battery ? 278.0 : 238.0
+    let regSweep = battery ? 0.0 : 40.0
     let totalSweep = outSweep + regSweep
     let tickCount = 36
     for i in 0...tickCount {
         let deg = (zeroDeg - regSweep) + toDouble(i) * (totalSweep / toDouble(tickCount))
         let rad = deg * DASH_PI / 180.0
         let isMajor = (i % 6 == 0)
-        let inRed = deg >= (zeroDeg + outSweep * 0.76)
+        let inRed = battery ? i < 7 : deg >= (zeroDeg + outSweep * 0.76)
         let inReg = deg < zeroDeg - 1.0
         let tickCol: DashColor
         if inRed {
@@ -262,7 +270,10 @@ private func drawCockpitUpperPowerDial(
 
     canvas.drawArc(cx: cx, cy: cy, radius: arcR, startDeg: zeroDeg, endDeg: zeroDeg + outSweep, color: rgba(255.0, 255.0, 255.0, 0.08 * a), lineWidth: arcW, cap: DashLineCap.butt)
 
-    let outFill = dClamp(fx.loadOutFrac, 0.0, 1.0)
+    let bat = ctx.battery
+    let outFill = battery
+        ? dClamp(Double(bat.percent ?? 0) / 100.0, 0.0, 1.0)
+        : dClamp(fx.loadOutFrac, 0.0, 1.0)
     if outFill > 0.008 {
         let span = outFill * outSweep
         let slices = iMax(6, iMin(48, ceilInt(span / 4.5)))
@@ -272,7 +283,9 @@ private func drawCockpitUpperPowerDial(
             let a1 = a0 + step + 0.35
             let mid = (toDouble(i) + 0.5) / toDouble(slices) * outFill
             let col: DashColor
-            if mid < 0.60 {
+            if battery {
+                col = withAlpha(outFill <= 0.2 ? pal.accentDanger : rgba(223, 236, 250), a)
+            } else if mid < 0.60 {
                 col = mixColor(rgba(222.0, 232.0, 248.0, a), rgba(255.0, 255.0, 255.0, a), mid / 0.60)
             } else if mid < 0.80 {
                 col = mixColor(rgba(255.0, 255.0, 255.0, a), rgba(255.0, 108.0, 118.0, a), (mid - 0.60) / 0.20)
@@ -302,7 +315,13 @@ private func drawCockpitUpperPowerDial(
     let scaleHint: String
     let valCol: DashColor
 
-    if fx.powerMix >= 0.5 {
+    if battery {
+        titleText = "剩余电量"
+        valueText = bat.percent.map { "\($0)" } ?? "—"
+        unitText = bat.percent == nil ? "" : "%"
+        scaleHint = ""
+        valCol = bat.percent == nil ? pal.textMuted : (outFill <= 0.2 ? pal.accentDanger : pal.textPrimary)
+    } else if fx.powerMix >= 0.5 {
         let w = s.vehiclePowerWatts ?? fx.lastValidPowerWatts
         let parts = splitPowerValue(w, percentage: s.powerPercentDisplay, compact: false)
         valueText = parts.value
@@ -695,9 +714,13 @@ private func drawCockpitLowerStacks(
         }
     }
 
-    // === LOWER RIGHT STACK ===
-    // NEVER leaks 99% phone battery when vehicle battery is absent! Always renders `73.9V` when present!
-    if bat.hasData {
+    // In full screen the battery dial occupies the upper right, mirroring the power dial.
+    if ctx.screen.floatingAnchor == .none {
+        canvas.drawText(text: "电压", x: rMinX, y: r1ValY, size: mSp(m, 13.0), weight: .bold,
+                        color: pal.textMuted, align: .left)
+        canvas.drawText(text: bat.voltageText ?? "—", x: rMaxX, y: r1ValY, size: mSp(m, 19.5), weight: .heavy,
+                        color: pal.textPrimary, align: .right, monoDigits: true)
+    } else if bat.hasData {
         var lowBat = false
         if let p = bat.percent {
             lowBat = p <= 20

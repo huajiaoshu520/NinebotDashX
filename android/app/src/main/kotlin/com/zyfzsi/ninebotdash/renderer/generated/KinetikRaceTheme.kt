@@ -162,7 +162,7 @@ fun drawKinetikRaceTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: 
 
     // Center ring anchor inside hero corridor
     val hero = stage.upperHeroSlot.rect
-    val ringCx = hero.midX
+    val ringCx = if (sp.floatingAnchor == KeepoutAnchor.NONE) work.midX else hero.midX
     val ringCy = work.minY + work.height * 0.435
     val rimR = dMax(54.0, dMin(hero.width * 0.37, work.height * 0.305))
 
@@ -455,7 +455,11 @@ private fun drawKinetikBottomBarsAndRightWing(canvas: DashCanvas, stage: Respons
     }
 
     // 3. Right Wing Stack: Vertical Divider + Mandatory Current Time (`HH:mm`) + Peak Power/G + Delta Box
-    val wingTopY = dMin(stage.midLoadSlot.rect.minY + mHy(m, 16.0), lowTopY - mHy(m, 64.0))
+    val wingTopY = if (ctx.screen.floatingAnchor == KeepoutAnchor.NONE) {
+        stage.workRect.minY + mHy(m, 64.0)
+    } else {
+        dMin(stage.midLoadSlot.rect.minY + mHy(m, 16.0), lowTopY - mHy(m, 64.0))
+    }
     canvas.drawLine(x1 = divX, y1 = wingTopY, x2 = divX, y2 = stage.lowerRightSlot.rect.maxY - mHy(m, 6.0), color = rgba(255.0, 255.0, 255.0, 0.14), width = mLine(m, 1.6), cap = DashLineCap.BUTT)
 
     val rx = divX + mWx(m, 14.0)
@@ -475,6 +479,22 @@ private fun drawKinetikBottomBarsAndRightWing(canvas: DashCanvas, stage: Respons
     canvas.drawText(text = peakValText, x = rx, y = wingTopY + mHy(m, 74.0), size = mSp(m, 23.0), weight = DashFontWeight.HEAVY, color = pal.accentSecondary, align = DashTextAlign.LEFT, monoDigits = true)
     canvas.drawText(text = peakLabel, x = rx, y = wingTopY + mHy(m, 96.0), size = mSp(m, 12.0), weight = DashFontWeight.BOLD, color = rgba(232.0, 96.0, 118.0), align = DashTextAlign.LEFT)
 
+    if (ctx.screen.floatingAnchor == KeepoutAnchor.NONE) {
+        val chartY = wingTopY + mHy(m, 210.0)
+        val chartX = rx + rightWingW * 0.5
+        val fraction = if (fx.powerMix >= 0.5) dClamp(s.peakPowerWatts / dMax(1.0, ctx.power.outputScale), 0.0, 1.0)
+            else dClamp(fx.gPeak / 0.65, 0.0, 1.0)
+        val radius = mPx(m, 48.0)
+        val stroke = mLine(m, 6.0)
+        canvas.drawArc(chartX, chartY, radius, 135.0, 405.0, rgba(46.0, 40.0, 49.0), stroke)
+        if (fraction > 0.0) {
+            canvas.drawArc(chartX, chartY, radius, 135.0, 135.0 + 270.0 * fraction, pal.accentSecondary, stroke)
+        }
+        canvas.drawText("${fmt0(fraction * 100.0)}%", chartX, chartY, mSp(m, 23.0), DashFontWeight.HEAVY,
+            pal.textPrimary, DashTextAlign.CENTER)
+        canvas.drawText("峰值负载", chartX, chartY + mHy(m, 22.0), mSp(m, 12.0), DashFontWeight.BOLD,
+            pal.textMuted, DashTextAlign.CENTER)
+    }
     val deltaBoxY = wingTopY + mHy(m, 114.0)
     if (deltaBoxY + mHy(m, 24.0) <= stage.workRect.maxY - mHy(m, 6.0)) {
         val boxRect = DashRect(x = rx, y = deltaBoxY, width = rightWingW, height = mHy(m, 22.0))

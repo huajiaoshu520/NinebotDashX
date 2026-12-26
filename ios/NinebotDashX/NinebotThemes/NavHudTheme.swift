@@ -51,8 +51,15 @@ func drawNavHudTheme(
     canvas.clipOutKeepouts()
     canvas.drawNOSBackdrop()
 
+    let work = stage.workRect
+    let fullScreen = sp.floatingAnchor == .none
+    let wings = stage.upperAltSlot.rect
+    let margin = wings.maxX - work.minX + mWx(ctx.metrics, 13.0)
+    let center = DashRect(x: work.minX + margin, y: work.minY,
+                          width: work.width - 2 * margin, height: stage.upperHeroSlot.rect.height)
+    let hero = fullScreen ? SlotPlacement(rect: center, alpha: 1, scale: 1) : stage.upperHeroSlot
     // 1. Subtle kinetic light wake behind active hero corridor
-    drawAeroSpeedWake(canvas: canvas, heroSlot: stage.upperHeroSlot, ctx: ctx, pal: pal)
+    drawAeroSpeedWake(canvas: canvas, heroSlot: hero, ctx: ctx, pal: pal)
 
     // 2. Pluggable Upper-Side Slot:
     //    - Active navigation -> Seamless OLED `NavViewportWidget`
@@ -73,7 +80,7 @@ func drawNavHudTheme(
     )
 
     // 3. Adaptive Upper Speed Monument (Clock + Twin Fighter Pitch-Ladder Velocity Rails + Hero Speed)
-    drawAeroSpeedMonument(canvas: canvas, slot: stage.upperHeroSlot, ctx: ctx, pal: pal)
+    drawAeroSpeedMonument(canvas: canvas, slot: hero, ctx: ctx, pal: pal)
 
     // 4. Parametric Sweeping Stealth-Wing Power/G Horizon + Unboxed Integer-Watt Readout
     drawAeroStealthWingPower(canvas: canvas, stage: stage, ctx: ctx, pal: pal)
@@ -493,6 +500,19 @@ private func drawAeroWingSanctuaries(
     canvas.drawText(text: maxSlot.label, x: col2X, y: labelY, size: mSp(m, 13.5), weight: DashFontWeight.bold, color: pal.textMuted, align: DashTextAlign.left)
     canvas.drawText(text: maxSlot.value, x: col2X, y: valueY, size: mSp(m, 27.0), weight: DashFontWeight.heavy, color: pal.accentWarn, align: DashTextAlign.left, monoDigits: true, skew: 0.05)
 
+    if ctx.screen.floatingAnchor == .none {
+        let average = "均速  " + fmt1(ctx.s.avgSpeedKmh) + " km/h"
+        canvas.drawText(text: average, x: leftR.minX, y: metaY - mHy(m, 10), size: mSp(m, 14),
+                        weight: .bold, color: pal.textSecondary, align: .left)
+        if tm > 0.02 {
+            let tires = DashRect(x: rightR.maxX - mWx(m, 236), y: valueY - mHy(m, 10),
+                                 width: mWx(m, 236), height: mHy(m, 32))
+            drawTirePressureWidget(canvas: canvas, rect: tires, ctx: ctx, pal: pal, animated: true)
+        }
+        drawAeroEnergyWing(canvas: canvas, stage: stage, ctx: ctx, pal: pal)
+        return
+    }
+
     if tm > 0.02 {
         let tpRect = DashRect(
             x: leftR.minX,
@@ -551,4 +571,41 @@ private func drawAeroWingSanctuaries(
     if !rightMeta.isEmpty {
         canvas.drawText(text: rightMeta, x: rightR.maxX, y: metaY, size: mSp(m, 12.5), weight: DashFontWeight.bold, color: pal.textMuted, align: DashTextAlign.right, monoDigits: true)
     }
+}
+
+
+private func drawAeroEnergyWing(canvas: NinebotThemeCanvas, stage: ResponsiveStage,
+                               ctx: DashThemeContext, pal: DashThemePalette) {
+    let m = ctx.metrics
+    let work = stage.workRect
+    let end = work.maxX - mWx(m, 18)
+    let x = end - stage.upperAltSlot.rect.width
+    let top = work.minY
+    let battery = ctx.battery
+    let range = resolveMetricSlot(blePrimary: .vehicleRange, gpsFallback: .avgSpeed, ctx: ctx, pal: pal)
+    let fraction = dClamp(ctx.fx.batFrac, 0, 1)
+    let color = battery.percent.map { $0 <= 20 ? pal.accentDanger : pal.accentRegen } ?? pal.textMuted
+    let titleY = top + mHy(m, 41)
+    canvas.drawLine(x1: end - mWx(m, 78), y1: top + mHy(m, 12), x2: end, y2: top + mHy(m, 12),
+                    color: withAlpha(pal.accentPrimary, 0.55), width: mLine(m, 2), cap: .round)
+    canvas.drawText(text: battery.tag, x: x, y: titleY, size: mSp(m, 14), weight: .bold,
+                    color: pal.textSecondary, align: .left)
+    canvas.drawText(text: battery.voltageText ?? "—", x: end, y: titleY, size: mSp(m, 15), weight: .bold,
+                    color: pal.textSecondary, align: .right, monoDigits: true)
+    canvas.drawText(text: battery.percentText, x: x, y: top + mHy(m, 89), size: mSp(m, 38), weight: .heavy,
+                    color: color, align: .left, monoDigits: true, skew: 0.05)
+    let cell = (end - x) / 16
+    for index in 0..<16 {
+        let lit = Double(index) < fraction * 16 && battery.percent != nil
+        let segment = DashRect(x: x + Double(index) * cell, y: top + mHy(m, 115),
+                               width: cell * 0.78, height: mHy(m, 8))
+        canvas.fillRect(rect: segment, color: lit ? color : pal.trackFill)
+    }
+    let divider = top + mHy(m, 153)
+    canvas.drawLine(x1: x, y1: divider, x2: end, y2: divider, color: pal.trackFill, width: mLine(m, 1.5))
+    let rangeY = top + mHy(m, 178)
+    canvas.drawText(text: range.label, x: x, y: rangeY, size: mSp(m, 14), weight: .bold,
+                    color: pal.textSecondary, align: .left)
+    canvas.drawText(text: range.value + " " + range.unit, x: end, y: rangeY, size: mSp(m, 23),
+                    weight: .heavy, color: pal.textPrimary, align: .right, monoDigits: true)
 }

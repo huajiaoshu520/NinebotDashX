@@ -125,7 +125,7 @@ extension DownloadedTheme {
         let light = canvas.wallpaper == nil && 0.2126 * red + 0.7152 * green + 0.0722 * blue >= 148
 
         canvas.background(background)
-        DashCanvas.drawNOSBackground(in: canvas.ctx, screen: .fiveInch, phase: snapshot.centerNOSPhase,
+        DashCanvas.drawNOSBackground(in: canvas.ctx, screen: canvas.screen, phase: snapshot.centerNOSPhase,
                                      intensity: snapshot.nosGlowIntensity, strength: snapshot.nosEffectStrength,
                                      light: light, tint: canvas.nitroTint)
         canvas.ctx.saveGState()
@@ -135,7 +135,7 @@ extension DownloadedTheme {
         }
         canvas.ctx.restoreGState()
         if let phase = snapshot.centerNOSPhase {
-            canvas.drawNOSCenterWaveUnderVehicleOverlays(screen: .fiveInch, phase: phase,
+            canvas.drawNOSCenterWaveUnderVehicleOverlays(screen: canvas.screen, phase: phase,
                                                          strength: snapshot.nosEffectStrength, light: light)
         }
     }

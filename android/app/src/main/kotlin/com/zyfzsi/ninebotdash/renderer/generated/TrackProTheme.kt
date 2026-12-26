@@ -102,7 +102,9 @@ fun drawTrackProTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: Rea
     val panelTopY = barRect.maxY + mHy(m, 26.0)
     val bottomStripTopY = wr.maxY - mHy(m, 96.0)
     val panelBotY = bottomStripTopY - mHy(m, 12.0)
-    val speedPanel = DashRect(x = heroX0, y = panelTopY, width = heroW, height = dMax(90.0, panelBotY - panelTopY))
+    val noCard = sp.floatingAnchor == KeepoutAnchor.NONE
+    val panelWidth = if (noCard) dMax(140.0, heroW - mWx(m, 220.0)) else heroW
+    val speedPanel = DashRect(x = heroX0, y = panelTopY, width = panelWidth, height = dMax(90.0, panelBotY - panelTopY))
     canvas.drawLine( x1 = heroX0, y1 = panelTopY - mHy(m, 4.0), x2 = heroX0 + heroW, y2 = panelTopY - mHy(m, 4.0), color = rgba(255.0, 255.0, 255.0, 0.11), width = mLine(m, 1.4) )
 
     val srcInfo = sourceIndicator(s = s, darkStyle = true)
@@ -147,7 +149,13 @@ fun drawTrackProTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: Rea
     val rightFreeX1 = stage.lowerRightSlot.rect.maxX - mWx(m, 4.0)
     val loadCardRect: DashRect
     if (rightFreeX1 - rightFreeX0 >= mWx(m, 150.0)) {
-        loadCardRect = DashRect( x = rightFreeX0, y = dMax(panelTopY, stage.midLoadSlot.rect.minY), width = rightFreeX1 - rightFreeX0, height = dMax(mHy(m, 74.0), panelBotY - dMax(panelTopY, stage.midLoadSlot.rect.minY)) )
+        val loadTopY = if (noCard) panelTopY + mHy(m, 42.0) else dMax(panelTopY, stage.midLoadSlot.rect.minY)
+        val availableHeight = dMax(mHy(m, 74.0), panelBotY - loadTopY)
+        val height = if (noCard) dMin(availableHeight, mHy(m, 104.0)) else availableHeight
+        loadCardRect = DashRect(
+            x = rightFreeX0, y = loadTopY + (availableHeight - height) * 0.5, width = rightFreeX1 - rightFreeX0,
+            height = height
+        )
     } else {
         // Mirrored or bottom-right keepout layout: place compact load strip along lower section of speed panel!
         loadCardRect = DashRect( x = speedPanel.minX + mWx(m, 16.0), y = speedPanel.maxY - mHy(m, 56.0), width = dMax(100.0, speedPanel.width * 0.56), height = mHy(m, 46.0) )

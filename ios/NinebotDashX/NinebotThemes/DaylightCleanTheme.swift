@@ -122,10 +122,11 @@ func drawDaylightCleanTheme(
 
     // 2. Center High-Contrast Frameless Speed Hero Cluster (Spec v3.2: NO web card borders or pills!)
     let heroSlotR = stage.upperHeroSlot.rect
+    let loadWidth = sp.floatingAnchor == .none ? mWx(m, 228.0) : 0.0
     let centerCard = DashRect(
         x: heroSlotR.minX + mWx(m, 4.0),
         y: topPadY,
-        width: dMax(120.0, heroSlotR.width - mWx(m, 8.0)),
+        width: dMax(120.0, heroSlotR.width - mWx(m, 8.0) - loadWidth),
         height: dMax(110.0, upperContentBotY - topPadY)
     )
     let daylightRule = rgba(15.0, 28.0, 52.0, 0.10)
@@ -203,12 +204,13 @@ func drawDaylightCleanTheme(
     let rightFreeX0 = centerCard.maxX + colGap
     let rightFreeX1 = stage.lowerRightSlot.rect.maxX - mWx(m, 6.0)
     if rightFreeX1 - rightFreeX0 >= mWx(m, 146.0) {
-        let cardTop = dMax(topPadY, stage.midLoadSlot.rect.minY)
+        let fullScreen = ctx.screen.floatingAnchor == .none
+        let cardTop = fullScreen ? topPadY + mHy(m, 72.0) : dMax(topPadY, stage.midLoadSlot.rect.minY)
         let brCard = DashRect(
             x: rightFreeX0,
             y: cardTop,
             width: rightFreeX1 - rightFreeX0,
-            height: dMax(mHy(m, 96.0), upperContentBotY - cardTop)
+            height: fullScreen ? mHy(m, 194.0) : dMax(mHy(m, 96.0), upperContentBotY - cardTop)
         )
         drawDaylightUnifiedLoadCard(canvas: canvas, rect: brCard, ctx: ctx, pal: pal)
     }

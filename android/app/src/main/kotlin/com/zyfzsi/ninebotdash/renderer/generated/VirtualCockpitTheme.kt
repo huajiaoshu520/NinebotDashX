@@ -106,9 +106,11 @@ fun drawVirtualCockpitTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveF
     val footerH = mHy(m, 44.0)
     val footerTop = work.maxY - footerH
     val hero = stage.upperHeroSlot.rect
-    val mainCx = hero.midX
+    val noCard = sp.floatingAnchor == KeepoutAnchor.NONE
+    val mainCx = if (noCard) work.midX else hero.midX
     val mainCy = work.minY + (footerTop - work.minY) * 0.51
-    val mainOuterR = dMax(58.0, dMin(hero.width * 0.485, (footerTop - work.minY) * 0.475))
+    val dialRadius = dMax(58.0, dMin(hero.width * 0.485, (footerTop - work.minY) * 0.475))
+    val mainOuterR = if (noCard) dMin(dialRadius, work.width * 0.21) else dialRadius
     val navigationRect = cockpitNavigationMaskRect(slot = stage.navSlot.rect, slideOffsetX = stage.navSlideOffsetX)
 
     // Ambient metallic halo behind main dial
@@ -117,6 +119,11 @@ fun drawVirtualCockpitTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveF
     // 2. Pluggable Upper-Side Slot: Brushed-Chrome Sport Navigation <-> 3D Machined Power/G Dial
     drawNavViewportWidget(canvas = canvas, slot = stage.navSlot, slideOffsetX = stage.navSlideOffsetX)
     drawCockpitUpperPowerDial(canvas = canvas, slot = stage.upperAltSlot, pulse = pulse, ctx = ctx, pal = pal)
+    if (noCard) {
+        val left = stage.upperAltSlot.rect
+        val right = left.copy(x = work.maxX - (left.maxX - work.minX))
+        drawCockpitUpperPowerDial(canvas, SlotPlacement(right, 1.0, 1.0), pulse, ctx, pal, battery = true)
+    }
 
     // 3. Symmetrical ride and battery statistics
     drawCockpitLowerStacks(canvas = canvas, mainCx = mainCx, mainOuterR = mainOuterR, footerTop = footerTop, stage = stage, ctx = ctx, pal = pal)
@@ -130,7 +137,10 @@ fun drawVirtualCockpitTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveF
     canvas.restore()
 }
 
-private fun drawCockpitUpperPowerDial(canvas: DashCanvas, slot: SlotPlacement, pulse: Double, ctx: DashThemeContext, pal: DashThemePalette) {
+private fun drawCockpitUpperPowerDial(
+    canvas: DashCanvas, slot: SlotPlacement, pulse: Double, ctx: DashThemeContext,
+    pal: DashThemePalette, battery: Boolean = false
+) {
     if (!(slot.isVisible)) { return }
     val r = slot.rect
     val a = dClamp(slot.alpha, 0.0, 1.0)
@@ -149,16 +159,16 @@ private fun drawCockpitUpperPowerDial(canvas: DashCanvas, slot: SlotPlacement, p
     canvas.fillCircle(cx = cx, cy = cy, radius = outerR, color = rgba(5.0, 7.0, 10.0, a))
     canvas.drawRadialGradient( cx = cx, cy = cy, radius = outerR, colors = listOf(rgba(3.0, 4.0, 7.0, a), rgba(11.0, 14.0, 20.0, a), rgba(25.0, 31.0, 42.0, a), rgba(12.0, 15.0, 22.0, a)), locations = listOf(0.0, 0.56, 0.87, 1.0) )
 
-    val zeroDeg = 162.0
-    val outSweep = 238.0
-    val regSweep = 40.0
+    val zeroDeg = if (battery) 122.0 else 162.0
+    val outSweep = if (battery) 278.0 else 238.0
+    val regSweep = if (battery) 0.0 else 40.0
     val totalSweep = outSweep + regSweep
     val tickCount = 36
     for (i in 0..tickCount) {
         val deg = (zeroDeg - regSweep) + toDouble(i) * (totalSweep / toDouble(tickCount))
         val rad = deg * DASH_PI / 180.0
         val isMajor = (i % 6 == 0)
-        val inRed = deg >= (zeroDeg + outSweep * 0.76)
+        val inRed = if (battery) i < 7 else deg >= (zeroDeg + outSweep * 0.76)
         val inReg = deg < zeroDeg - 1.0
         val tickCol: DashColor
         if (inRed) {
@@ -174,8 +184,12 @@ private fun drawCockpitUpperPowerDial(canvas: DashCanvas, slot: SlotPlacement, p
 
     canvas.drawArc(cx = cx, cy = cy, radius = arcR, startDeg = zeroDeg, endDeg = zeroDeg + outSweep, color = rgba(255.0, 255.0, 255.0, 0.08 * a), lineWidth = arcW, cap = DashLineCap.BUTT)
 
-    val outFill = dClamp(fx.loadOutFrac, 0.0, 1.0)
-    if (outFill > 0.008) {
+    val outFill = if (battery) (ctx.battery.percent ?: 0) / 100.0 else dClamp(fx.loadOutFrac, 0.0, 1.0)
+    val lowBattery = ctx.battery.percent != null && outFill <= 0.2
+    if (battery && outFill > 0.0) {
+        val ink = if (lowBattery) pal.accentDanger else rgba(223.0, 236.0, 250.0)
+        canvas.drawArc(cx, cy, arcR, zeroDeg, zeroDeg + outFill * outSweep, withAlpha(ink, a), arcW, DashLineCap.BUTT)
+    } else if (outFill > 0.008) {
         val span = outFill * outSweep
         val slices = iMax(6, iMin(48, ceilInt(span / 4.5)))
         val step = span / toDouble(slices)
@@ -196,7 +210,7 @@ private fun drawCockpitUpperPowerDial(canvas: DashCanvas, slot: SlotPlacement, p
     }
 
     val regFill = dClamp(fx.loadRegenFrac, 0.0, 1.0)
-    if (regFill > 0.008) {
+    if (!battery && regFill > 0.008) {
         val regSpan = regFill * (regSweep - 2.5)
         val regCol = if (fx.powerMix >= 0.5) withAlpha(pal.accentRegen, a) else rgba(255.0, 68.0, 88.0, a)
         canvas.drawArc(cx = cx, cy = cy, radius = arcR, startDeg = zeroDeg - 2.0 - regSpan, endDeg = zeroDeg - 2.0, color = regCol, lineWidth = arcW * 0.82, cap = DashLineCap.BUTT)
@@ -214,7 +228,13 @@ private fun drawCockpitUpperPowerDial(canvas: DashCanvas, slot: SlotPlacement, p
     val scaleHint: String
     val valCol: DashColor
 
-    if (fx.powerMix >= 0.5) {
+    if (battery) {
+        titleText = "剩余电量"
+        valueText = ctx.battery.percent?.let { if (ctx.battery.isEstimated) "~$it" else "$it" } ?: "—"
+        unitText = if (ctx.battery.percent == null) "" else "%"
+        scaleHint = ""
+        valCol = if (lowBattery) pal.accentDanger else pal.textPrimary
+    } else if (fx.powerMix >= 0.5) {
         val w = s.vehiclePowerWatts ?: fx.lastValidPowerWatts
         val parts = splitPowerValue(w, percentage = s.powerDisplay, compact = false)
         valueText = parts.value
@@ -455,9 +475,19 @@ private fun drawCockpitLowerStacks(canvas: DashCanvas, mainCx: Double, mainOuter
         }
     }
 
+    val batteryLabelY = r1LblY
+    val batteryValueY = r1ValY
+    val rightDividerY = div1Y
+    val rangeY = r2Y
+    val peakDividerY = div2Y
+    val peakY = r3Y
     // === LOWER RIGHT STACK ===
     // NEVER leaks 99% phone battery when vehicle battery is absent! Always renders `73.9V` when present!
-    if (bat.hasData) {
+    if (ctx.screen.floatingAnchor == KeepoutAnchor.NONE) {
+        canvas.drawText("电压", rMinX, r1ValY, mSp(m, 13.0), DashFontWeight.BOLD, pal.textMuted, DashTextAlign.LEFT)
+        canvas.drawText(bat.voltageText ?: "—", rMaxX, r1ValY, mSp(m, 19.5), DashFontWeight.HEAVY,
+            pal.textPrimary, DashTextAlign.RIGHT, monoDigits = true)
+    } else if (bat.hasData) {
         var lowBat = false
         val _opt1 = bat.percent
         if (_opt1 != null) {
@@ -466,8 +496,8 @@ private fun drawCockpitLowerStacks(canvas: DashCanvas, mainCx: Double, mainOuter
         }
         val col1Val = if (bat.percent != null) bat.percentText else (bat.voltageText ?: "--")
         val col1Col = if (lowBat) pal.accentDanger else pal.textPrimary
-        canvas.drawText(text = bat.tag, x = rMinX, y = r1LblY, size = mSp(m, 12.5), weight = DashFontWeight.BOLD, color = pal.textMuted, align = DashTextAlign.LEFT)
-        canvas.drawText(text = col1Val, x = rMinX, y = r1ValY, size = mSp(m, 25.0), weight = DashFontWeight.HEAVY, color = col1Col, align = DashTextAlign.LEFT, monoDigits = true)
+        canvas.drawText(text = bat.tag, x = rMinX, y = batteryLabelY, size = mSp(m, 12.5), weight = DashFontWeight.BOLD, color = pal.textMuted, align = DashTextAlign.LEFT)
+        canvas.drawText(text = col1Val, x = rMinX, y = batteryValueY, size = mSp(m, 25.0), weight = DashFontWeight.HEAVY, color = col1Col, align = DashTextAlign.LEFT, monoDigits = true)
 
         val col2Lbl: String
         val col2Val: String
@@ -485,30 +515,30 @@ private fun drawCockpitLowerStacks(canvas: DashCanvas, mainCx: Double, mainOuter
             col2Lbl = "状态"
             col2Val = if (lowBat) "偏低" else "充足"
         }
-        canvas.drawText(text = col2Lbl, x = rMaxX, y = r1LblY, size = mSp(m, 12.5), weight = DashFontWeight.BOLD, color = pal.textMuted, align = DashTextAlign.RIGHT)
-        canvas.drawText(text = col2Val, x = rMaxX, y = r1ValY, size = mSp(m, 21.0), weight = DashFontWeight.HEAVY, color = pal.textSecondary, align = DashTextAlign.RIGHT, monoDigits = true)
+        canvas.drawText(text = col2Lbl, x = rMaxX, y = batteryLabelY, size = mSp(m, 12.5), weight = DashFontWeight.BOLD, color = pal.textMuted, align = DashTextAlign.RIGHT)
+        canvas.drawText(text = col2Val, x = rMaxX, y = batteryValueY, size = mSp(m, 21.0), weight = DashFontWeight.HEAVY, color = pal.textSecondary, align = DashTextAlign.RIGHT, monoDigits = true)
     } else {
         val headingNorm = dRem(dRem(s.headingDegrees, 360.0) + 360.0, 360.0)
-        canvas.drawText(text = "航向", x = rMinX, y = r1LblY, size = mSp(m, 12.5), weight = DashFontWeight.BOLD, color = pal.textMuted, align = DashTextAlign.LEFT)
-        canvas.drawText(text = s.compassLabel, x = rMinX, y = r1ValY, size = mSp(m, 25.0), weight = DashFontWeight.HEAVY, color = pal.textPrimary, align = DashTextAlign.LEFT)
-        canvas.drawText(text = "方位", x = rMaxX, y = r1LblY, size = mSp(m, 12.5), weight = DashFontWeight.BOLD, color = pal.textMuted, align = DashTextAlign.RIGHT)
-        canvas.drawText(text = "${fmtDeg3(headingNorm)}°", x = rMaxX, y = r1ValY, size = mSp(m, 23.0), weight = DashFontWeight.HEAVY, color = pal.textSecondary, align = DashTextAlign.RIGHT, monoDigits = true)
+        canvas.drawText(text = "航向", x = rMinX, y = batteryLabelY, size = mSp(m, 12.5), weight = DashFontWeight.BOLD, color = pal.textMuted, align = DashTextAlign.LEFT)
+        canvas.drawText(text = s.compassLabel, x = rMinX, y = batteryValueY, size = mSp(m, 25.0), weight = DashFontWeight.HEAVY, color = pal.textPrimary, align = DashTextAlign.LEFT)
+        canvas.drawText(text = "方位", x = rMaxX, y = batteryLabelY, size = mSp(m, 12.5), weight = DashFontWeight.BOLD, color = pal.textMuted, align = DashTextAlign.RIGHT)
+        canvas.drawText(text = "${fmtDeg3(headingNorm)}°", x = rMaxX, y = batteryValueY, size = mSp(m, 23.0), weight = DashFontWeight.HEAVY, color = pal.textSecondary, align = DashTextAlign.RIGHT, monoDigits = true)
     }
 
-    drawChromeDivider(canvas = canvas, x1 = rMinX, x2 = rMaxX, y = div1Y, m = m)
+    drawChromeDivider(canvas = canvas, x1 = rMinX, x2 = rMaxX, y = rightDividerY, m = m)
 
     // Row 2: Range <-> Speed Scale (zero forbidden Altitude!)
     val _opt3 = s.vehicleRangeKm
     if (_opt3 != null) {
         val rng = _opt3
-        canvas.drawText(text = "续航", x = rMinX, y = r2Y, size = mSp(m, 13.0), weight = DashFontWeight.BOLD, color = rgba(242.0, 104.0, 118.0), align = DashTextAlign.LEFT)
-        canvas.drawText(text = "${fmt1(rng)} km", x = rMaxX, y = r2Y, size = mSp(m, 19.5), weight = DashFontWeight.HEAVY, color = rgba(255.0, 96.0, 112.0), align = DashTextAlign.RIGHT, monoDigits = true)
+        canvas.drawText(text = "续航", x = rMinX, y = rangeY, size = mSp(m, 13.0), weight = DashFontWeight.BOLD, color = rgba(242.0, 104.0, 118.0), align = DashTextAlign.LEFT)
+        canvas.drawText(text = "${fmt1(rng)} km", x = rMaxX, y = rangeY, size = mSp(m, 19.5), weight = DashFontWeight.HEAVY, color = rgba(255.0, 96.0, 112.0), align = DashTextAlign.RIGHT, monoDigits = true)
     } else {
-        canvas.drawText(text = "量程", x = rMinX, y = r2Y, size = mSp(m, 13.0), weight = DashFontWeight.BOLD, color = pal.textMuted, align = DashTextAlign.LEFT)
-        canvas.drawText(text = "${fmt0(dMax(s.minimumReactiveSpeedScale, s.maxScaleKmh))} km/h", x = rMaxX, y = r2Y, size = mSp(m, 19.5), weight = DashFontWeight.HEAVY, color = pal.textPrimary, align = DashTextAlign.RIGHT, monoDigits = true)
+        canvas.drawText(text = "量程", x = rMinX, y = rangeY, size = mSp(m, 13.0), weight = DashFontWeight.BOLD, color = pal.textMuted, align = DashTextAlign.LEFT)
+        canvas.drawText(text = "${fmt0(dMax(s.minimumReactiveSpeedScale, s.maxScaleKmh))} km/h", x = rMaxX, y = rangeY, size = mSp(m, 19.5), weight = DashFontWeight.HEAVY, color = pal.textPrimary, align = DashTextAlign.RIGHT, monoDigits = true)
     }
 
-    drawChromeDivider(canvas = canvas, x1 = rMinX, x2 = rMaxX, y = div2Y, m = m)
+    drawChromeDivider(canvas = canvas, x1 = rMinX, x2 = rMaxX, y = peakDividerY, m = m)
 
     // Row 3: Peak Power (`1200 W` integer watts!) <-> Peak G
     val pkVal: String
@@ -518,8 +548,8 @@ private fun drawCockpitLowerStacks(canvas: DashCanvas, mainCx: Double, mainOuter
     } else {
         pkVal = "${fmt2(fx.gPeak)} G"
     }
-    canvas.drawText(text = "峰值", x = rMinX, y = r3Y, size = mSp(m, 13.0), weight = DashFontWeight.BOLD, color = pal.textMuted, align = DashTextAlign.LEFT)
-    canvas.drawText(text = pkVal, x = rMaxX, y = r3Y, size = mSp(m, 19.5), weight = DashFontWeight.HEAVY, color = rgba(255.0, 76.0, 92.0), align = DashTextAlign.RIGHT, monoDigits = true)
+    canvas.drawText(text = "峰值", x = rMinX, y = peakY, size = mSp(m, 13.0), weight = DashFontWeight.BOLD, color = pal.textMuted, align = DashTextAlign.LEFT)
+    canvas.drawText(text = pkVal, x = rMaxX, y = peakY, size = mSp(m, 19.5), weight = DashFontWeight.HEAVY, color = rgba(255.0, 76.0, 92.0), align = DashTextAlign.RIGHT, monoDigits = true)
 }
 
 private fun drawCockpitBottomBar(canvas: DashCanvas, footerTop: Double, stage: ResponsiveStage, ctx: DashThemeContext, pal: DashThemePalette) {

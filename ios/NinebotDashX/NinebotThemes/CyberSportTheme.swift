@@ -65,7 +65,7 @@ func drawCyberSportTheme(
     // DASHX-ANDROID-WALLPAPER
 
     let heroR = stage.upperHeroSlot.rect
-    let dialCx = heroR.midX
+    let dialCx = sp.floatingAnchor == .none ? wr.midX : heroR.midX
     let dialCy = wr.minY + wr.height * 0.50
 
     canvas.drawRadialGlow(
@@ -136,12 +136,19 @@ func drawCyberSportTheme(
     let rightMaxX = stage.lowerRightSlot.rect.maxX - mWx(m, 2.0)
     let rightCardW = dMin(cardW, dMax(110.0, rightMaxX - (dialCx + mPx(m, 136.0))))
     if rightCardW >= mWx(m, 140.0) {
+        let fullScreen = sp.floatingAnchor == .none
+        let rightTopY = fullScreen ? wr.minY + mHy(m, 207.0) : lowTopY
         let rightCard = DashRect(
             x: rightMaxX - rightCardW,
-            y: lowTopY,
+            y: rightTopY,
             width: rightCardW,
-            height: lowH
+            height: fullScreen ? mHy(m, 160.0) : dMax(72.0, wr.maxY - rightTopY - mHy(m, 10.0))
         )
+        if fullScreen {
+            let peakRect = DashRect(x: rightCard.minX, y: wr.minY + mHy(m, 10), width: rightCard.width,
+                                    height: mHy(m, 190))
+            drawCyberPeakDial(canvas: canvas, rect: peakRect, ctx: ctx, pal: pal)
+        }
         drawCyberStatsAndPriorityTireCard(canvas: canvas, rect: rightCard, ctx: ctx, pal: pal)
     } else if hasPriorityTirePressure(ctx) {
         // Bottom-right keepout active -> place compact frameless TPMS strip cleanly below center dial!
@@ -394,6 +401,7 @@ private func drawCyberLoadArcCard(
             x: rect.midX, y: arcCy + mHy(m, 22.0),
             size: mSp(m, 12.5), weight: DashFontWeight.heavy, color: withAlpha(accent, pm), align: DashTextAlign.center
         )
+        guard ctx.screen.floatingAnchor != .none else { return }
         let peakStr = ctx.s.peakPowerWatts > 10.0 ? "\(roundInt(ctx.s.peakPowerWatts))W" : "--"
         canvas.drawText(
             text: "峰值 \(peakStr)",
@@ -596,4 +604,31 @@ private func drawCyberStatsAndPriorityTireCard(
             canvas.strokePath(path: spark, color: pal.accentPrimary, lineWidth: mLine(m, 2.2), cap: DashLineCap.round, join: DashLineJoin.round, dash: nil)
         }
     }
+}
+
+
+private func drawCyberPeakDial(canvas: NinebotThemeCanvas, rect: DashRect,
+                               ctx: DashThemeContext, pal: DashThemePalette) {
+    let m = ctx.metrics
+    let power = ctx.fx.powerMix >= 0.5
+    let peak = power ? dMax(0, ctx.s.peakPowerWatts) : dAbs(ctx.fx.gPeak)
+    let fraction = dClamp(peak / (power ? dMax(1, ctx.power.outputScale) : 0.65), 0, 1)
+    let cx = rect.midX
+    let cy = rect.minY + mHy(m, 108)
+    let radius = mPx(m, 62)
+    canvas.drawLine(x1: rect.minX + mWx(m, 8), y1: rect.minY + mHy(m, 4),
+                    x2: rect.maxX - mWx(m, 8), y2: rect.minY + mHy(m, 4),
+                    color: withAlpha(pal.accentPrimary, 0.26), width: mLine(m, 1.5))
+    canvas.drawText(text: power ? "峰值功率" : "峰值 G", x: rect.minX + mWx(m, 12), y: rect.minY + mHy(m, 20),
+                    size: mSp(m, 13), weight: .bold, color: pal.textSecondary, align: .left)
+    for i in 0..<21 {
+        let angle = 150.0 + Double(i) * 240.0 / 21.0
+        let color = Double(i) < 21 * fraction ? pal.accentWarn : rgba(39, 45, 58)
+        canvas.drawArc(cx: cx, cy: cy, radius: radius, startDeg: angle + 1.3, endDeg: angle + 10.1,
+                       color: color, lineWidth: mPx(m, 10.5), cap: .butt)
+    }
+    canvas.drawText(text: power ? fmt0(peak) : fmt2(peak), x: cx, y: cy, size: mSp(m, 26),
+                    weight: .heavy, color: pal.textPrimary, align: .center, monoDigits: true)
+    canvas.drawText(text: power ? "W" : "G", x: cx, y: cy + mHy(m, 24), size: mSp(m, 13),
+                    weight: .bold, color: pal.accentWarn, align: .center)
 }

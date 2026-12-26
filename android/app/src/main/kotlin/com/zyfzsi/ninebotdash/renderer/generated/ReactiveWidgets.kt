@@ -117,6 +117,39 @@ fun resolveMetricSlot(blePrimary: MetricKind, gpsFallback: MetricKind, ctx: Dash
     return formatSingleMetric(kind = gpsFallback, ctx = ctx, pal = pal)
 }
 
+internal fun drawFullscreenPeakMeter(
+    canvas: DashCanvas, ctx: DashThemeContext, pal: DashThemePalette,
+    cx: Double, cy: Double, radius: Double, segments: Int, gradient: Boolean
+) {
+    val m = ctx.metrics
+    val power = ctx.fx.powerMix >= 0.5
+    val peak = dMax(ctx.s.peakPowerWatts, ctx.s.vehiclePowerWatts ?: 0.0)
+    val fraction = if (power) dClamp(peak / dMax(1.0, ctx.power.outputScale), 0.0, 1.0)
+        else dClamp(ctx.fx.gPeak / 0.65, 0.0, 1.0)
+    val value = if (power) splitPowerValue(peak, ctx.s.powerDisplay, false)
+        else PowerValueText(fmt2(ctx.fx.gPeak), "G")
+    val start = if (gradient) 132.0 else 150.0
+    val step = (360.0 - 2.0 * (start - 90.0)) / segments
+    val width = mPx(m, if (gradient) 8.0 else 10.5)
+    for (i in 0 until segments) {
+        val angle = start + i * step
+        val color = when {
+            i >= fraction * segments -> rgba(39.0, 45.0, 58.0)
+            gradient -> mixColor(pal.accentPrimary, pal.accentSecondary, i.toDouble() / segments)
+            else -> pal.accentWarn
+        }
+        canvas.drawArc(cx, cy, radius, angle + 1.2, angle + step - 1.2, color, width)
+    }
+    val label = if (power) "峰值功率" else "峰值 G 值"
+    val labelY = cy - mHy(m, if (gradient) 28.0 else 88.0)
+    canvas.drawText(label, cx, labelY, mSp(m, 13.0), DashFontWeight.BOLD, pal.textSecondary, DashTextAlign.CENTER)
+    val valueSize = if (gradient) 32.0 else 26.0
+    canvas.drawText(value.value, cx, cy, mSp(m, valueSize), DashFontWeight.HEAVY, pal.textPrimary,
+        DashTextAlign.CENTER, monoDigits = true)
+    canvas.drawText(value.unit, cx, cy + mHy(m, 25.0), mSp(m, 13.0), DashFontWeight.BOLD,
+        if (gradient) pal.accentPrimary else pal.accentWarn, DashTextAlign.CENTER)
+}
+
 /// Pluggable shared Motor Power (`W`) <-> Longitudinal G-Force (`G`) crossfade readout widget (Spec §5.3).
 fun drawSharedLoadReadoutWidget(canvas: DashCanvas, slot: SlotPlacement, ctx: DashThemeContext, pal: DashThemePalette, skew: Double, showSubtitle: Boolean) {
     if (!(slot.isVisible)) { return }

@@ -62,7 +62,15 @@ internal class HotThemeLibrary(private val context: Context) {
         HotThemeNaming.isValidShortThemeId(entry.id) &&
             !HotThemeNaming.isReservedBuiltinId(entry.id) &&
             installIdPattern.matches(entry.installId) && entry.installId.substringAfterLast('.') == entry.id &&
-            ThemeRegistryClient.isAppVersionCompatible(entry.minAppVersion, RUNTIME_VERSION)
+            isRuntimeCompatible(entry)
+
+    private fun isRuntimeCompatible(entry: ThemeRegistryEntry): Boolean {
+        if (ThemeRegistryClient.isAppVersionCompatible(entry.minAppVersion, RUNTIME_VERSION)) return true
+        // The released 1.1.0 script has passed on this runtime despite its upstream 1.7.1 requirement.
+        return entry.minAppVersion?.trim() == "1.7.1" && entry.id == "sixstars_alive" && entry.version == "1.1.0" &&
+            entry.entryFile == "SixStarsAliveTheme.swift" &&
+            entry.files.singleOrNull { it.path == entry.entryFile }?.sha256 == SIX_STARS_ALIVE_1_1_SOURCE_SHA256
+    }
 
     private fun install(files: DownloadedHotThemeFiles, replacing: String? = null): InstalledHotTheme {
         val selected = files.subpath.ifBlank {
@@ -115,6 +123,8 @@ internal class HotThemeLibrary(private val context: Context) {
 
     companion object {
         private const val RUNTIME_VERSION = "1.7.0"
+        private const val SIX_STARS_ALIVE_1_1_SOURCE_SHA256 =
+            "3987e204b567bbd451855ac6e9bd3f0254aebaa8b83bcea8968976f802883086"
         private val installIdPattern = Regex("hot\\.[a-z0-9_-]{1,24}\\.[a-z][a-z0-9_]{1,31}")
     }
 }

@@ -205,8 +205,9 @@ private fun drawBladeDynamicUpperCockpit(canvas: DashCanvas, stage: ResponsiveSt
     val pwrUnitX = pwrRightX + mWx(m, 6.0)
     val pwrLblX = hero.minX + hero.width * dLerp(0.73, 0.62, ease)
     val showInlineLabels = (pwrRightX - pwrLblX) > mWx(m, 92.0)
-    val row1Y = hero.minY + hero.height * 0.76
-    val row2Y = hero.minY + hero.height * 0.94
+    val fullWidth = ctx.screen.floatingAnchor == KeepoutAnchor.NONE
+    val row1Y = hero.minY + hero.height * (if (fullWidth) 0.53 else 0.76)
+    val row2Y = hero.minY + hero.height * (if (fullWidth) 0.75 else 0.94)
     val valSz = mSp(m, dLerp(31.0, 25.0, ease))
     val pkSz = mSp(m, dLerp(22.0, 18.5, ease))
 

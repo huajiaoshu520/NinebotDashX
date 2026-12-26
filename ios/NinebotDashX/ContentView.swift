@@ -21,7 +21,8 @@ struct ContentView: View {
                     HotThemeUpdateNotice(store: controller.themeStore) { showThemes = true }
                     #endif
                     DashboardPreviewCard(preview: controller.preview, demo:controller.demoMode, live:controller.uiSpeedSource.rawValue, toggle:controller.toggleDemo,
-                                         model: controller.screenModel, streaming: controller.streaming, select: controller.selectScreenModel,
+                                         model: controller.screenModel, screen: controller.screenProfile,
+                                         streaming: controller.streaming, select: controller.selectScreenModel,
                                          unlockEVAPreview: controller.unlockEVAPreview)
                         .onAppear { controller.previewOnScreen = true; controller.renderPreviewNow() }
                         .onDisappear { controller.previewOnScreen = false }
@@ -234,12 +235,14 @@ struct SpeedScaleControl: View {
 }
 
 private struct DashboardPreviewCard: View {
+    @AppStorage("dashboard.previewShowsKeepouts") private var showsKeepouts = false
     @State private var showsDirectionPad = false
     @State private var previewSequence = DashboardController.EVASequence()
     @State private var lastDirection: String?
     let preview: DashboardPreviewState
     let demo: Bool, live: String, toggle: () -> Void
     let model: DashboardScreenModel
+    let screen: DashScreenProfile
     let streaming: Bool
     let select: (DashboardScreenModel) -> Void
     let unlockEVAPreview: () -> Void
@@ -248,6 +251,14 @@ private struct DashboardPreviewCard: View {
             HStack {
                 Label("仪表实时预览",systemImage:"display").font(.headline)
                 Spacer()
+                Button { showsKeepouts.toggle() } label: {
+                    Image(systemName: showsKeepouts ? "checkmark.square" : "square.dashed")
+                        .foregroundStyle(showsKeepouts ? Color.red : Color.secondary)
+                        .frame(width: 28, height: 32)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("避让框")
+                .accessibilityValue(showsKeepouts ? "开启" : "关闭")
                 Menu {
                     ForEach(DashboardScreenModel.allCases, id: \.self) { option in
                         Button { select(option) } label: {
@@ -289,9 +300,9 @@ private struct DashboardPreviewCard: View {
 
     @ViewBuilder private var previewImage: some View {
         if DashboardTheme.exposesEVA {
-            DashboardPreviewImage(preview: preview, model: model)
+            DashboardPreviewImage(preview: preview, screen: screen, showsKeepouts: showsKeepouts)
         } else {
-            DashboardPreviewImage(preview: preview, model: model)
+            DashboardPreviewImage(preview: preview, screen: screen, showsKeepouts: showsKeepouts)
                 .contentShape(Rectangle())
                 .onLongPressGesture {
                     previewSequence = DashboardController.EVASequence()
@@ -318,21 +329,20 @@ private struct DashboardPreviewCard: View {
 }
 
 private struct DashboardPreviewImage: View {
-    @AppStorage("dashboard.previewShowsKeepouts") private var showsKeepouts = false
     @ObservedObject var preview: DashboardPreviewState
-    let model: DashboardScreenModel
+    let screen: DashScreenProfile
+    let showsKeepouts: Bool
 
     var body: some View {
         Group {
             if let frame = preview.frame, let pixels = frame.cgImage,
-               pixels.width == model.width, pixels.height == model.height {
+               pixels.width == Int(screen.width), pixels.height == Int(screen.height) {
                 Image(uiImage: frame)
                     .resizable()
-                    .aspectRatio(CGFloat(model.width) / CGFloat(model.height), contentMode: .fit)
+                    .aspectRatio(screen.width / screen.height, contentMode: .fit)
                     .overlay {
                         if showsKeepouts {
                             Canvas { context, size in
-                                let screen = model.screenProfile
                                 let sx = size.width / screen.width
                                 let sy = size.height / screen.height
                                 var path = Path()
@@ -358,19 +368,10 @@ private struct DashboardPreviewImage: View {
                         }
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .overlay(alignment: .topTrailing) {
-                        Button { showsKeepouts.toggle() } label: {
-                            Label("避让框", systemImage: showsKeepouts ? "checkmark.square" : "square.dashed")
-                                .badgePill(showsKeepouts ? .red : .gray)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityValue(showsKeepouts ? "开启" : "关闭")
-                        .padding(6)
-                    }
             } else {
                 RoundedRectangle(cornerRadius: 12)
                     .fill(Color.black)
-                    .aspectRatio(CGFloat(model.width) / CGFloat(model.height), contentMode: .fit)
+                    .aspectRatio(screen.width / screen.height, contentMode: .fit)
                     .overlay(Text("正在渲染仪表画面…").foregroundStyle(.white).font(.footnote))
             }
         }.overlay(RoundedRectangle(cornerRadius:12).stroke(homeCyan.opacity(0.28),lineWidth:1))

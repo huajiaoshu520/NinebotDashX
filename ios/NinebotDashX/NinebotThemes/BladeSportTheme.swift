@@ -271,8 +271,9 @@ private func drawBladeDynamicUpperCockpit(
     let pwrUnitX = pwrRightX + mWx(m, 6.0)
     let pwrLblX = hero.minX + hero.width * dLerp(0.73, 0.62, ease)
     let showInlineLabels = (pwrRightX - pwrLblX) > mWx(m, 92.0)
-    let row1Y = hero.minY + hero.height * 0.76
-    let row2Y = hero.minY + hero.height * 0.94
+    let fullScreen = ctx.screen.floatingAnchor == .none
+    let row1Y = hero.minY + hero.height * (fullScreen ? 0.53 : 0.76)
+    let row2Y = hero.minY + hero.height * (fullScreen ? 0.75 : 0.94)
     let valSz = mSp(m, dLerp(31.0, 25.0, ease))
     let pkSz = mSp(m, dLerp(22.0, 18.5, ease))
 

@@ -369,14 +369,26 @@ final class DashboardController: ObservableObject {
     private let fusion = SpeedFusionEngine()
     private let demo = DemoRideSimulator()
     @Published private(set) var screenModel = DashboardScreenModel.five
+    @Published var fullScreenLayout = UserDefaults.standard.bool(forKey: "dashboard.fullScreenLayout") {
+        didSet {
+            guard oldValue != fullScreenLayout else { return }
+            UserDefaults.standard.set(fullScreenLayout, forKey: "dashboard.fullScreenLayout")
+            updateScreenLayout()
+        }
+    }
     private var renderer = DashboardRenderer()
+    var screenProfile: DashScreenProfile { renderer.screenProfile }
 
     func selectScreenModel(_ model: DashboardScreenModel) {
         guard !streaming, screenModel != model else { return }
         if dashboardIP == screenModel.defaultIP { dashboardIP = model.defaultIP }
         screenModel = model
         UserDefaults.standard.set(model.rawValue, forKey: "dashboard.screenModel")
-        renderer = DashboardRenderer(model: model)
+        updateScreenLayout()
+    }
+
+    private func updateScreenLayout() {
+        renderer = DashboardRenderer(model: screenModel, fullScreenLayout: fullScreenLayout)
         renderPreviewNow()
     }
     private let streamer = NinebotStreamer()
@@ -415,7 +427,7 @@ final class DashboardController: ObservableObject {
         }
         screenModel = UserDefaults.standard.string(forKey: "dashboard.screenModel")
             .flatMap(DashboardScreenModel.init(rawValue:)) ?? .five
-        renderer = DashboardRenderer(model: screenModel)
+        renderer = DashboardRenderer(model: screenModel, fullScreenLayout: fullScreenLayout)
         dashboardIP = UserDefaults.standard.string(forKey: "dashboard.ip") ?? screenModel.defaultIP
         antBMSEnabled = UserDefaults.standard.bool(forKey: "antBMSEnabled")
         xiaohaEnabled = UserDefaults.standard.bool(forKey: "xiaohaEnabled")

@@ -61,7 +61,12 @@ fun drawDaylightCleanTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX
 
     // 2. Center High-Contrast Frameless Speed Hero Cluster (Spec v3.2: NO web card borders or pills!)
     val heroSlotR = stage.upperHeroSlot.rect
-    val centerCard = DashRect( x = heroSlotR.minX + mWx(m, 4.0), y = topPadY, width = dMax(120.0, heroSlotR.width - mWx(m, 8.0)), height = dMax(110.0, upperContentBotY - topPadY) )
+    val powerReserve = if (sp.floatingAnchor == KeepoutAnchor.NONE) mWx(m, 228.0) else 0.0
+    val centerCard = DashRect(
+        x = heroSlotR.minX + mWx(m, 4.0), y = topPadY,
+        width = dMax(120.0, heroSlotR.width - mWx(m, 8.0) - powerReserve),
+        height = dMax(110.0, upperContentBotY - topPadY)
+    )
     val daylightRule = rgba(15.0, 28.0, 52.0, 0.10)
     if (stage.upperAltSlot.isVisible && stage.upperAltSlot.rect.maxX <= centerCard.minX + mWx(m, 8.0)) {
         canvas.drawLine( x1 = centerCard.minX - colGap * 0.5, y1 = topPadY + mHy(m, 10.0), x2 = centerCard.minX - colGap * 0.5, y2 = upperContentBotY - mHy(m, 10.0), color = daylightRule, width = mLine(m, 1.4) )
@@ -108,8 +113,10 @@ fun drawDaylightCleanTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX
     val rightFreeX0 = centerCard.maxX + colGap
     val rightFreeX1 = stage.lowerRightSlot.rect.maxX - mWx(m, 6.0)
     if (rightFreeX1 - rightFreeX0 >= mWx(m, 146.0)) {
-        val cardTop = dMax(topPadY, stage.midLoadSlot.rect.minY)
-        val brCard = DashRect( x = rightFreeX0, y = cardTop, width = rightFreeX1 - rightFreeX0, height = dMax(mHy(m, 96.0), upperContentBotY - cardTop) )
+        val fullWidth = ctx.screen.floatingAnchor == KeepoutAnchor.NONE
+        val cardTop = if (fullWidth) topPadY + mHy(m, 74.0) else dMax(topPadY, stage.midLoadSlot.rect.minY)
+        val height = if (fullWidth) mHy(m, 194.0) else dMax(mHy(m, 96.0), upperContentBotY - cardTop)
+        val brCard = DashRect(rightFreeX0, cardTop, rightFreeX1 - rightFreeX0, height)
         drawDaylightUnifiedLoadCard(canvas = canvas, rect = brCard, ctx = ctx, pal = pal)
     }
 

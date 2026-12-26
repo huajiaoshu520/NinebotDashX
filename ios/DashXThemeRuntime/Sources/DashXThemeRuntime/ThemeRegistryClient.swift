@@ -689,6 +689,14 @@ public final class ThemeRegistryClient: @unchecked Sendable {
         return current >= required
     }
 
+    public static func supportsThemeRuntime(minAppVersion: String?, id: String, version: String,
+                                            sourceSHA256: @autoclosure () -> String?) -> Bool {
+        if isAppVersionCompatible(minAppVersion: minAppVersion, currentAppVersion: "1.7.0") { return true }
+        // The original SIX STARS ALIVE 1.1.0 entries were verified against the DashX runtime.
+        return minAppVersion == "1.7.1" && id == "sixstars_alive" && version == "1.1.0"
+            && sourceSHA256() == "3987e204b567bbd451855ac6e9bd3f0254aebaa8b83bcea8968976f802883086"
+    }
+
     public static func availableUpdates(
         installed: [InstalledHotTheme],
         index: ThemeRegistryIndex

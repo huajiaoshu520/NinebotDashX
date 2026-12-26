@@ -413,7 +413,7 @@ final class DownloadedThemeStore: ObservableObject {
     func refreshHotCatalog() async {
         do {
             let result = try await hotClient.fetchRegistryIndex(forceRefresh: true)
-            hotCatalog = result.index.themes
+            hotCatalog = result.index.themes.filter(Self.canLoadHotTheme)
         } catch {
             if !Task.isCancelled { hotStatus = "热加载目录暂时无法刷新。" }
         }
@@ -436,7 +436,12 @@ final class DownloadedThemeStore: ObservableObject {
         hotUpdateChecked = true
         let updates = await hotClient.checkInstalledThemeUpdates(installed: hotStore.installedThemes())
         if Task.isCancelled { hotUpdateChecked = false; return }
-        hotUpdates = updates.filter { installed[$0.key]?.hot != nil }
+        hotUpdates = updates.filter { installed[$0.key]?.hot != nil && Self.canLoadHotTheme($0.value) }
+    }
+
+    private static func canLoadHotTheme(_ entry: ThemeRegistryEntry) -> Bool {
+        ThemeRegistryClient.supportsThemeRuntime(minAppVersion: entry.minAppVersion, id: entry.id, version: entry.version,
+                                                sourceSHA256: entry.files.first { $0.path == entry.entryFile }?.sha256)
     }
 
     func importHotFile(_ url: URL, subpath: String? = nil) async -> HotImportResult {

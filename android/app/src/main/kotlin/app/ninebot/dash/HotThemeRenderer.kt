@@ -75,7 +75,8 @@ internal class HotThemeRenderer {
             nitro = NitroOverlayFXState()
         }
         val current = rideCanvas.screen
-        val profile = DashScreenProfile.FIVE_INCH.copy(
+        val base = DashScreenProfile.fromKey(current.id) ?: DashScreenProfile.FIVE_INCH
+        val profile = base.copy(
             width = current.width, height = current.height,
             topInset = current.topInset, bottomInset = current.bottomInset,
             leftInset = current.leftInset, rightInset = current.rightInset,

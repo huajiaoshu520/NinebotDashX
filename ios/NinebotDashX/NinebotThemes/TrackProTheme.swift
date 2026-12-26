@@ -138,7 +138,8 @@ func drawTrackProTheme(
     let panelTopY = barRect.maxY + mHy(m, 26.0)
     let bottomStripTopY = wr.maxY - mHy(m, 96.0)
     let panelBotY = bottomStripTopY - mHy(m, 12.0)
-    let speedPanel = DashRect(x: heroX0, y: panelTopY, width: heroW, height: dMax(90.0, panelBotY - panelTopY))
+    let loadWidth = sp.floatingAnchor == .none ? mWx(m, 220.0) : 0.0
+    let speedPanel = DashRect(x: heroX0, y: panelTopY, width: heroW - loadWidth, height: dMax(90.0, panelBotY - panelTopY))
     canvas.drawLine(
         x1: heroX0, y1: panelTopY - mHy(m, 4.0),
         x2: heroX0 + heroW, y2: panelTopY - mHy(m, 4.0),
@@ -217,11 +218,14 @@ func drawTrackProTheme(
     let rightFreeX1 = stage.lowerRightSlot.rect.maxX - mWx(m, 4.0)
     let loadCardRect: DashRect
     if rightFreeX1 - rightFreeX0 >= mWx(m, 150.0) {
+        let loadTop = sp.floatingAnchor == .none ? panelTopY + mHy(m, 42.0) : dMax(panelTopY, stage.midLoadSlot.rect.minY)
+        let availableHeight = dMax(mHy(m, 74.0), panelBotY - loadTop)
+        let height = sp.floatingAnchor == .none ? dMin(availableHeight, mHy(m, 104.0)) : availableHeight
         loadCardRect = DashRect(
             x: rightFreeX0,
-            y: dMax(panelTopY, stage.midLoadSlot.rect.minY),
+            y: loadTop + (availableHeight - height) * 0.5,
             width: rightFreeX1 - rightFreeX0,
-            height: dMax(mHy(m, 74.0), panelBotY - dMax(panelTopY, stage.midLoadSlot.rect.minY))
+            height: height
         )
     } else {
         // Mirrored or bottom-right keepout layout: place compact load strip along lower section of speed panel!

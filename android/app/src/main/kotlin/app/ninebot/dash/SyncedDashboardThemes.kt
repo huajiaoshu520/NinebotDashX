@@ -117,7 +117,7 @@ internal class SyncedDashboardThemes {
             weatherAlertAge = weather?.alertAge
         )
         val surface = drawingSurface ?: AndroidDashCanvas(canvas).also { drawingSurface = it }
-        surface.bind(canvas, wallpaperVisible, adaptiveText)
+        surface.bind(canvas, wallpaperVisible, adaptiveText, nosFrame.screen)
         val usesCenterNOSGlow = nosReleaseStart >= 0 && !hasNOSWallpaper && nosFrame.backdropStrength > 0.0
         val themedCanvas = DashXCanvas(surface, canvas, style, wallpaper, navigation, usesCenterNOSGlow) {
             nos.drawBackdrop(canvas, now, nosFrame, theme == "daylight")

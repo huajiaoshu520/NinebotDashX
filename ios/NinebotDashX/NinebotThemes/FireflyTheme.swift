@@ -246,9 +246,10 @@ private func drawFireflyThemeCore(
                start: 132.0, end: 408.0, labelX: 184.0, labelY: 397.0)
 
     // 6. Right-Bottom Pod (x: 616..834, y: 274..402 — strictly below Ninebot floating box y=48..268)
+    let podY = ctx.screen.floatingAnchor == .none && ctx.fx.navMix <= 0.02 ? 128.0 : 274.0
     drawFireflyRightPod(
         canvas: canvas,
-        rect: DashRect(x: 616.0, y: 274.0, width: 218.0, height: 128.0),
+        rect: DashRect(x: 616.0, y: podY, width: 218.0, height: 128.0),
         s: s,
         maxScale: maxScale,
         anim: anim,

@@ -285,6 +285,12 @@ public final class MainActivity extends Activity {
         updateInstrumentWiFi();
         addProjectionFrameRate();
         card();label("仪表 UI 主题",17);
+        option("全屏布局", Dashboard.USE_RIGHT_SPACE_KEY, false)
+            .setOnCheckedChangeListener((view, enabled) -> {
+                prefs.edit().putBoolean(Dashboard.USE_RIGHT_SPACE_KEY, enabled).apply();
+                preview.requestFrame();
+            });
+        label("仅在车机已隐藏原厂右上角浮窗后开启，顶部状态栏仍会留出空间。", 13);
         themeStoreButton = button("主题商店", v -> showThemeStore());
         themeButtons=new Button[Dashboard.NAMES.length];
         LinearLayout row=null;

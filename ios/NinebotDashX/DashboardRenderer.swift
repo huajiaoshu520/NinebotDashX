@@ -14,12 +14,14 @@ final class DashboardRenderer: @unchecked Sendable {
     static let height = 480
 
     let model: DashboardScreenModel
+    let screenProfile: DashScreenProfile
     private let pixelBufferPool: CVPixelBufferPool?
     private let colorSpace = CGColorSpaceCreateDeviceRGB()
     private let referenceThemes = NinebotThemeRenderer()
 
-    init(model: DashboardScreenModel = .five) {
+    init(model: DashboardScreenModel = .five, fullScreenLayout: Bool = false) {
         self.model = model
+        screenProfile = model.screenProfile(usingTopRightSpace: fullScreenLayout)
         let attrs: [String: Any] = [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
             kCVPixelBufferWidthKey as String: model.width,
@@ -61,7 +63,7 @@ final class DashboardRenderer: @unchecked Sendable {
         UIGraphicsPushContext(ctx)
         defer { UIGraphicsPopContext() }
         let canvas = DashCanvas(ctx: ctx, size: CGSize(width: model.width, height: model.height), wallpaper: theme == .mechaCockpit && downloaded == nil ? nil : wallpaper)
-        canvas.screen = model.screenProfile
+        canvas.screen = screenProfile
         canvas.guidance = guidance
         canvas.themeStyle = style
         draw(theme, downloaded: downloaded, on: canvas, snapshot: snapshot, showsNavigation: showsNavigation)
@@ -120,7 +122,7 @@ final class DashboardRenderer: @unchecked Sendable {
         }
         let image = UIGraphicsImageRenderer(size: size, format: format).image { ctx in
             let canvas = DashCanvas(ctx: ctx.cgContext, size: size, wallpaper: wallpaper)
-            canvas.screen = model.screenProfile
+            canvas.screen = screenProfile
             canvas.guidance = guidance
             canvas.themeStyle = style
             draw(theme, downloaded: downloaded, on: canvas, snapshot: snapshot, showsNavigation: showsNavigation)

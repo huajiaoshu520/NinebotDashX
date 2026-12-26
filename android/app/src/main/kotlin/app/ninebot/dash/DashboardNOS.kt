@@ -25,7 +25,8 @@ internal class DashboardNOS {
         val color: Int,
         val hasWallpaper: Boolean,
         val palette: NitroPalette,
-        val strobeDelayMillis: Long
+        val strobeDelayMillis: Long,
+        val screen: DashScreenProfile
     ) {
         val strobeOnly: Boolean get() = strobeDelayMillis == Dashboard.NOS_STROBE_ONLY_MILLIS
 
@@ -38,12 +39,7 @@ internal class DashboardNOS {
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var glow = GlowPalette(0xf41944)
-    private val keepoutBackgrounds = Path().apply {
-        addRect(0f, 0f, screen.width.toFloat(), screen.topInset.toFloat(), Path.Direction.CW)
-        screen.floatingKeepout?.let {
-            addRect(it.minX.toFloat(), it.minY.toFloat(), it.maxX.toFloat(), it.maxY.toFloat(), Path.Direction.CW)
-        }
-    }
+    private val keepoutBackgrounds = Path()
 
     fun drawBackdrop(canvas: Canvas, now: Long, frame: Frame, light: Boolean) {
         val strength = frame.backdropStrength
@@ -51,6 +47,7 @@ internal class DashboardNOS {
         val intensity = frame.glowIntensity(now)
         if (frame.hasWallpaper && intensity <= 0.0) return
         selectColor(frame.color)
+        val screen = frame.screen
         val bottom = screen.height.toFloat()
         val width = screen.width.toFloat()
         paintBackdrop(canvas) {
@@ -69,7 +66,7 @@ internal class DashboardNOS {
                     drawSide(canvas, width, -0.52f)
                 }
             } else {
-                drawCenterWave(canvas, now, frame.releaseStart, strength, light)
+                drawCenterWave(canvas, now, frame, light)
             }
         }
     }
@@ -77,6 +74,7 @@ internal class DashboardNOS {
     fun drawStrobe(canvas: Canvas, now: Long, frame: Frame) {
         if (frame.strobeStart < 0 || now < frame.strobeStart || frame.strength <= 0.0) return
         selectColor(frame.color)
+        val screen = frame.screen
         val width = screen.width.toFloat()
         val elapsed = (now - frame.strobeStart) / 1000.0
         val pulse = .5 + .5 * cos(elapsed * 2.2 * 2 * Math.PI)
@@ -99,8 +97,16 @@ internal class DashboardNOS {
         if (frame.releaseStart < 0 || now < frame.releaseStart || frame.backdropStrength <= 0.0) return
         selectColor(frame.color)
         paintBackdrop(canvas) {
-            if (!wholeFrame) canvas.clipPath(keepoutBackgrounds)
-            drawCenterWave(canvas, now, frame.releaseStart, frame.backdropStrength, light)
+            if (!wholeFrame) {
+                val screen = frame.screen
+                keepoutBackgrounds.rewind()
+                keepoutBackgrounds.addRect(0f, 0f, screen.width.toFloat(), screen.topInset.toFloat(), Path.Direction.CW)
+                screen.floatingKeepout?.let {
+                    keepoutBackgrounds.addRect(it.minX.toFloat(), it.minY.toFloat(), it.maxX.toFloat(), it.maxY.toFloat(), Path.Direction.CW)
+                }
+                canvas.clipPath(keepoutBackgrounds)
+            }
+            drawCenterWave(canvas, now, frame, light)
         }
     }
 
@@ -127,13 +133,15 @@ internal class DashboardNOS {
         }
     }
 
-    private fun drawCenterWave(canvas: Canvas, now: Long, releaseStart: Long, strength: Double, light: Boolean) {
+    private fun drawCenterWave(canvas: Canvas, now: Long, frame: Frame, light: Boolean) {
+        val screen = frame.screen
         val width = screen.width.toFloat()
         val height = screen.height.toFloat()
         val period = Ride.NOS_GLOW_PERIOD_MILLIS
-        val phase = ((now - releaseStart) % period).toDouble() / period
+        val phase = ((now - frame.releaseStart) % period).toDouble() / period
         val themeOpacity = if (light) DAYLIGHT_OPACITY else 1.0
         val grow = (phase / 0.82).coerceAtMost(1.0)
+        val centerGlowExpansion = hypot(screen.width, screen.height) * 0.82
         val radius = (40 + centerGlowExpansion * grow * (2 - grow)).toFloat()
         val rise = (phase / 0.14).coerceAtMost(1.0)
         val fade = ((phase - 0.58) / 0.42).coerceIn(0.0, 1.0)
@@ -141,7 +149,7 @@ internal class DashboardNOS {
         paint.shader = glow.center
         canvas.translate(width / 2, height / 2)
         canvas.scale(radius, radius)
-        drawGlow(strength) { scale ->
+        drawGlow(frame.backdropStrength) { scale ->
             paint.alpha = (opacity * themeOpacity * scale * 255).roundToInt()
             canvas.drawRect(-1f, -1f, 1f, 1f, paint)
         }
@@ -188,12 +196,10 @@ internal class DashboardNOS {
     }
 
     private companion object {
-        val screen = DashScreenProfile.FIVE_INCH
         const val FLOOR_DEPTH = 116f
         const val DAYLIGHT_OPACITY = 0.78
         const val SIDE_RADIUS = 286f
         val glowStops = floatArrayOf(0f, 0.24f, 0.60f, 1f)
-        val centerGlowExpansion = hypot(screen.width, screen.height) * 0.82
         val fireflyRing = RectF(25f, 99f, 343f, 417f)
         val nosFont: Typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
 

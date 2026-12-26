@@ -34,7 +34,13 @@ fun drawNavHudTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: React
     canvas.drawNOSBackdrop()
 
     // 1. Subtle kinetic light wake behind active hero corridor
-    drawAeroSpeedWake(canvas = canvas, heroSlot = stage.upperHeroSlot, ctx = ctx, pal = pal)
+    val hero = if (ctx.screen.floatingAnchor == KeepoutAnchor.NONE) {
+        val work = stage.workRect
+        val width = work.width - 2.0 * (stage.upperAltSlot.rect.maxX - work.minX + mWx(ctx.metrics, 13.0))
+        val rect = stage.upperHeroSlot.rect.copy(x = work.midX - width / 2.0, width = width)
+        SlotPlacement(rect, 1.0, 1.0)
+    } else stage.upperHeroSlot
+    drawAeroSpeedWake(canvas = canvas, heroSlot = hero, ctx = ctx, pal = pal)
 
     // 2. Pluggable Upper-Side Slot:
     //    - Active navigation -> Seamless OLED `NavViewportWidget`
@@ -43,7 +49,7 @@ fun drawNavHudTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: React
     drawCruiseWingWidget( canvas = canvas, slot = stage.upperAltSlot, ctx = ctx, pal = pal )
 
     // 3. Adaptive Upper Speed Monument (Clock + Twin Fighter Pitch-Ladder Velocity Rails + Hero Speed)
-    drawAeroSpeedMonument(canvas = canvas, slot = stage.upperHeroSlot, ctx = ctx, pal = pal)
+    drawAeroSpeedMonument(canvas = canvas, slot = hero, ctx = ctx, pal = pal)
 
     // 4. Parametric Sweeping Stealth-Wing Power/G Horizon + Unboxed Integer-Watt Readout
     drawAeroStealthWingPower(canvas = canvas, stage = stage, ctx = ctx, pal = pal)
@@ -335,6 +341,35 @@ private fun drawAeroStealthWingPower(canvas: DashCanvas, stage: ResponsiveStage,
 
 // MARK: - 4. Open Wing Sanctuaries (Adaptive Lower Slots + Priority TPMS)
 
+private fun drawAeroEnergyWing(canvas: DashCanvas, stage: ResponsiveStage, ctx: DashThemeContext, pal: DashThemePalette) {
+    val m = ctx.metrics
+    val top = stage.workRect.minY
+    val right = stage.lowerRightSlot.rect.maxX
+    val left = right - stage.upperAltSlot.rect.width
+    val battery = resolveMetricSlot(MetricKind.VEHICLE_BATTERY, MetricKind.PHONE_BATTERY, ctx, pal)
+    val range = resolveMetricSlot(MetricKind.VEHICLE_RANGE, MetricKind.AVG_SPEED, ctx, pal)
+    val headerY = top + mHy(m, 41.0)
+    canvas.drawLine(right - mWx(m, 78.0), top + mHy(m, 12.0), right, top + mHy(m, 12.0),
+        withAlpha(pal.accentPrimary, 0.55), mLine(m, 2.0))
+    canvas.drawText(battery.label, left, headerY, mSp(m, 14.0), DashFontWeight.BOLD, pal.textSecondary, DashTextAlign.LEFT)
+    canvas.drawText(ctx.battery.voltageText ?: "—", right, headerY, mSp(m, 15.0), DashFontWeight.BOLD,
+        pal.textSecondary, DashTextAlign.RIGHT, monoDigits = true)
+    canvas.drawText(battery.value + battery.unit, left, top + mHy(m, 89.0), mSp(m, 38.0), DashFontWeight.HEAVY,
+        battery.color, DashTextAlign.LEFT, monoDigits = true, skew = 0.05)
+    val fraction = dClamp(ctx.fx.batFrac, 0.0, 1.0)
+    val step = (right - left) / 16.0
+    for (i in 0 until 16) {
+        val ink = if (i < fraction * 16.0) battery.color else pal.trackFill
+        canvas.fillRect(DashRect(left + i * step, top + mHy(m, 115.0), step - mWx(m, 3.0), mHy(m, 8.0)), ink)
+    }
+    val dividerY = top + mHy(m, 153.0)
+    canvas.drawLine(left, dividerY, right, dividerY, pal.trackFill, mLine(m, 1.5))
+    val rangeY = top + mHy(m, 178.0)
+    canvas.drawText(range.label, left, rangeY, mSp(m, 14.0), DashFontWeight.BOLD, pal.textSecondary, DashTextAlign.LEFT)
+    canvas.drawText("${range.value} ${range.unit}", right, rangeY, mSp(m, 23.0), DashFontWeight.HEAVY,
+        pal.textPrimary, DashTextAlign.RIGHT, monoDigits = true)
+}
+
 private fun drawAeroWingSanctuaries(canvas: DashCanvas, stage: ResponsiveStage, ctx: DashThemeContext, pal: DashThemePalette) {
     val m = ctx.metrics
     val leftR = stage.lowerLeftSlot.rect
@@ -358,6 +393,18 @@ private fun drawAeroWingSanctuaries(canvas: DashCanvas, stage: ResponsiveStage, 
     canvas.drawText(text = maxSlot.label, x = col2X, y = labelY, size = mSp(m, 13.5), weight = DashFontWeight.BOLD, color = pal.textMuted, align = DashTextAlign.LEFT)
     canvas.drawText(text = maxSlot.value, x = col2X, y = valueY, size = mSp(m, 27.0), weight = DashFontWeight.HEAVY, color = pal.accentWarn, align = DashTextAlign.LEFT, monoDigits = true, skew = 0.05)
 
+    if (ctx.screen.floatingAnchor == KeepoutAnchor.NONE) {
+        val avg = fmt1(dMax(0.0, ctx.s.avgSpeedKmh))
+        canvas.drawText("均速  $avg km/h", leftR.minX, metaY - mHy(m, 10.0), mSp(m, 14.0),
+            DashFontWeight.BOLD, pal.textSecondary, DashTextAlign.LEFT)
+        if (tm > 0.02) {
+            val width = mWx(m, 236.0)
+            val tpRect = DashRect(rightR.maxX - width, valueY - mHy(m, 10.0), width, mHy(m, 32.0))
+            drawTirePressureWidget(canvas, tpRect, ctx, pal, animated = true)
+        }
+        drawAeroEnergyWing(canvas, stage, ctx, pal)
+        return
+    }
     if (tm > 0.02) {
         val tpRect = DashRect( x = leftR.minX, y = valueY + mHy(m, 15.0), width = dMax(leftR.width * 0.94, mWx(m, 214.0)), height = mHy(m, 22.0) )
         drawTirePressureWidget(canvas = canvas, rect = tpRect, ctx = ctx, pal = pal, animated = true)

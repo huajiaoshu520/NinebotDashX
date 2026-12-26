@@ -74,15 +74,16 @@ fun drawHyperdriveTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: R
 
     // Compute adaptive reactor center & outer radius across cruise <-> navigation and 4.3" / 5" / 7"
     val hero = stage.upperHeroSlot.rect
-    val cruiseCx = hero.minX + hero.width * 0.40
+    val noCard = sp.floatingAnchor == KeepoutAnchor.NONE
+    val cruiseCx = if (noCard) work.minX + work.width * 0.36 else hero.minX + hero.width * 0.40
     val cruiseCy = work.minY + work.height * 0.48
-    val navCx = hero.midX
-    val navCy = hero.midY + mHy(m, 14.0)
+    val navCx = if (noCard) work.midX else hero.midX
+    val navCy = if (noCard) work.midY else hero.midY + mHy(m, 14.0)
     val cx = dLerp(cruiseCx, navCx, ease)
     val cy = dLerp(cruiseCy, navCy, ease)
 
     val cruiseMaxR = dMin(hero.width * 0.295, work.height * 0.39)
-    val navMaxR = dMin(hero.width * 0.44, hero.height * 0.44)
+    val navMaxR = if (noCard) work.width * 0.15 else dMin(hero.width * 0.44, hero.height * 0.44)
     val outerR = dMax(56.0, dLerp(cruiseMaxR, navMaxR, ease))
     val rs = outerR / 194.0
 
@@ -146,7 +147,10 @@ private fun drawHyperWarpStreaks(canvas: DashCanvas, stage: ResponsiveStage, cx:
         val y2 = cy + dy * (r + len)
 
         val hitsNav = navVisible && x1 >= navRect.minX && x1 <= navRect.maxX && y1 >= navRect.minY && y1 <= navRect.maxY
-        if (!hitsNav) {
+        val clearsReadings = canvas.screen.floatingAnchor != KeepoutAnchor.NONE ||
+            dMax(x1, x2) < stage.workRect.midX + mWx(m, 100.0) ||
+            dMax(y1, y2) < stage.workRect.minY + mHy(m, 48.0)
+        if (!hitsNav && clearsReadings) {
             val fadeIn = dMin(1.0, (r - innerR) / dMax(24.0, mPx(m, 120.0)))
             val alpha = dMin(0.92, (0.12 + 0.52 * frac) * (1.0 + 0.65 * surge)) * fadeIn * (0.45 + 0.55 * lane)
             val base = if ((i % 3 == 0)) hp.magenta else (if ((i % 3 == 1)) hp.cyan else hp.violet)
@@ -296,7 +300,7 @@ private fun drawHyperReactor(canvas: DashCanvas, cx: Double, cy: Double, rs: Dou
     // Chrome gradient Hero Speed
     val speedText = "${iMax(0, roundInt(s.speedKmh))}"
     val baseDigitPt = if (strLen(speedText) >= 3) 88.0 else 110.0
-    val digitSz = dMax(mSp(m, 40.0), baseDigitPt * rs)
+    val digitSz = baseDigitPt * rs
     val glowCol = hyperSpeedColor(frac, pal = hp)
     canvas.drawGradientText( text = speedText, x = cx - 2.0 * rs, y = cy - 4.0 * rs, size = digitSz, colors = listOf(rgba(255.0, 255.0, 255.0), rgba(214.0, 236.0, 255.0), mixColor(glowCol, rgba(255.0, 255.0, 255.0), 0.25)), glowColor = withAlpha(glowCol, 0.72), skew = 0.12, align = DashTextAlign.CENTER, kern = 0.0, horizontal = false )
     canvas.drawText( text = "KM/H", x = cx, y = cy + 48.0 * rs, size = dMax(9.5, 12.5 * rs), weight = DashFontWeight.HEAVY, color = rgba(176.0, 204.0, 255.0, 0.88), align = DashTextAlign.CENTER, kern = 3.2 * rs )
@@ -419,8 +423,19 @@ private fun drawHyperRightTelemetryPanel(canvas: DashCanvas, stage: ResponsiveSt
     val m = ctx.metrics
     val s = ctx.s
     val rightSlot = stage.lowerRightSlot.rect
-    val topEdge = dMin(stage.midLoadSlot.rect.minY + mHy(m, 8.0), rightSlot.minY - mHy(m, 20.0))
-    val rect = DashRect( x = rightSlot.minX, y = topEdge, width = rightSlot.width, height = dMax(64.0, rightSlot.maxY - topEdge) )
+    val noCard = ctx.screen.floatingAnchor == KeepoutAnchor.NONE
+    val topEdge = if (noCard) {
+        stage.workRect.minY + mHy(m, 70.0)
+    } else {
+        dMin(stage.midLoadSlot.rect.minY + mHy(m, 8.0), rightSlot.minY - mHy(m, 20.0))
+    }
+    val leftEdge = if (noCard) rightSlot.minX + rightSlot.width * dLerp(0.22, 0.32, stage.navMixEase) else rightSlot.minX
+    val panelY = if (noCard) topEdge + mHy(m, 218.0) else topEdge
+    val rect = DashRect(leftEdge, panelY, rightSlot.maxX - leftEdge, dMax(64.0, rightSlot.maxY - panelY))
+    if (noCard) {
+        drawFullscreenPeakMeter(canvas, ctx, pal, rect.midX, topEdge + mHy(m, 112.0),
+            mPx(m, 78.0), segments = 36, gradient = true)
+    }
 
     // Spec v3.2: Frameless open cluster wing — top neon gradient hairline instead of 4-sided chamfered box!
     val topRuleRect = DashRect(x = rect.minX + mWx(m, 4.0), y = rect.minY + mHy(m, 6.0), width = dMax(40.0, rect.width - mWx(m, 8.0)), height = mLine(m, 2.0))

@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.util.LruCache;
 import com.zyfzsi.ninebotdash.renderer.AdaptiveTextContrast;
+import com.zyfzsi.ninebotdash.renderer.DashScreenProfile;
 import org.json.*;
 import java.io.*;
 import java.util.*;
@@ -19,6 +20,7 @@ final class Dashboard {
     static volatile boolean evaSelected;
     static final String WARP_TUNNEL = "warpTunnel";
     static final int[] LIMITS={25,40,60,80,100,120};
+    static final String USE_RIGHT_SPACE_KEY = "useRightSpace";
     static final String NOS_TRIGGER_KEY = "nosTriggerMode";
     static final String NOS_STYLE_KEY = "nosEffectStyle";
     static final String NOS_ENABLED_KEY = "nosVisualEnabled";
@@ -244,35 +246,46 @@ final class Dashboard {
         NitroPalette palette = NitroPalette.fromPreference(prefs.getString(NOS_PALETTE_KEY, ""));
         int nosColor = palette.colorAt(releaseStart < 0 ? 0 : now - releaseStart);
         DashboardNOS.Frame nosFrame = new DashboardNOS.Frame(
-            nosReleaseStart, inStrobe ? releaseStart : -1, nosStrength, backdropStrength, nosColor, hasNOSWallpaper, palette, strobeDelay);
+            nosReleaseStart, inStrobe ? releaseStart : -1, nosStrength, backdropStrength, nosColor, hasNOSWallpaper, palette, strobeDelay,
+            DashScreenProfile.fiveInch(prefs.getBoolean(USE_RIGHT_SPACE_KEY, false)));
         boolean wallpaperVisible = hasWallpaper();
         AdaptiveTextContrast adaptiveText = wallpaperVisible ? new AdaptiveTextContrast(frame) : null;
         Ride.TireReadings tires=r.tires==null?Ride.TireReadings.EMPTY:r.tires;
         boolean hotNitroDrawn = false;
         if (EVA.equals(theme)) {
             if (evaCockpit == null) evaCockpit = new EVACockpit(assets);
-            evaCockpit.draw(canvas, r, false);
+            evaCockpit.draw(canvas, r, false, nosFrame.getScreen().getFloatingKeepout() == null);
             nos.drawBackdrop(canvas, now, nosFrame, false);
         } else if(theme.equals("firefly")){
             prepare(theme,r.limit);
-            canvas.drawBitmap(backdrop,0,0,null);
-            drawWallpaper(canvas);
             RideNavigation nav = RideNavigation.get(context);
             boolean hasNav = nav.enabled() && (nav.car() || nav.frame.active);
+            int podOffset = nosFrame.getScreen().getFloatingKeepout() == null && !hasNav ? -148 : 0;
+            canvas.drawBitmap(backdrop, 0, 0, null);
+            if (podOffset != 0) {
+                // The battery pod is part of the Firefly background. Keep its original bezel and bar together.
+                p.setColor(0xff0d1b1f);
+                p.setStyle(Paint.Style.FILL);
+                canvas.drawRect(614, 272, 836, 404, p);
+            }
+            drawWallpaper(canvas);
             double speedFraction = fireflyUnit(r.speed / r.limit);
             fireflyScene.update(now, speedFraction, r.output());
             drawFireflyBackdrop(canvas, r);
             fireflyScene.backdrop(canvas);
             drawFireflyParticles(canvas, r, now, false);
             nos.drawBackdrop(canvas, now, nosFrame, false);
-            drawFireflyLayers(canvas, r, now, hasNav);
+            drawFireflyLayers(canvas, r, now, hasNav, podOffset);
             fireflyScene.foreground(canvas, speedFraction);
             drawFireflyParticles(canvas, r, now, true);
             if (hasNav) {
                 navHUD.drawMapPanel(canvas, r, nav, new com.zyfzsi.ninebotdash.renderer.DashRect(346, 49, 214, 212), false);
             }
+            canvas.save();
+            canvas.translate(0, podOffset);
             drawFireflyChart(canvas, r);
-            drawFireflyReadings(canvas, r, style, powerDisplay, adaptiveText, tires);
+            canvas.restore();
+            drawFireflyReadings(canvas, r, style, powerDisplay, adaptiveText, tires, podOffset);
             nos.drawFireflyArc(canvas, r.nosPercent(now), nosReleaseStart >= 0, nosColor);
         }else{
             RideNavigation nav=RideNavigation.get(context);
@@ -346,7 +359,7 @@ final class Dashboard {
     }
     private void drawFireflyReadings(Canvas canvas, Ride ride, ThemeResources.Style style,
                                      LivePowerDisplay powerDisplay, AdaptiveTextContrast adaptiveText,
-                                     Ride.TireReadings tires) {
+                                     Ride.TireReadings tires, int podOffset) {
         boolean hasTires = tires.hasSample();
         boolean hasVoltage = Double.isFinite(ride.batteryVoltage);
         for (Slot slot : slots) {
@@ -356,7 +369,14 @@ final class Dashboard {
                 if (slot.value.equals("续航")) text = "电压";
                 if (slot.value.equals("{range}")) text = Ride.fmt("%.1fV", ride.batteryVoltage);
             }
-            drawSlot(canvas, ride, style, slot, text, adaptiveText);
+            if (podOffset != 0 && slot.x >= 616 && slot.y >= 274 && slot.y < 402) {
+                canvas.save();
+                canvas.translate(0, podOffset);
+                drawSlot(canvas, ride, style, slot, text, adaptiveText);
+                canvas.restore();
+            } else {
+                drawSlot(canvas, ride, style, slot, text, adaptiveText);
+            }
         }
 
         p.setStyle(Paint.Style.FILL);
@@ -505,7 +525,7 @@ final class Dashboard {
         }
     }
 
-    private void drawFireflyLayers(Canvas canvas, Ride r, long now, boolean compact) throws Exception {
+    private void drawFireflyLayers(Canvas canvas, Ride r, long now, boolean compact, int podOffset) throws Exception {
         canvas.save();
         if (compact) {
             canvas.clipRect(320, 263, 616, 413);
@@ -520,7 +540,16 @@ final class Dashboard {
             layer(canvas,"p"+(r.power<0?-Math.round(r.recovery()*8):Math.round(r.output()*20)));
         long level = Math.round(Math.abs(r.g) * 10);
         layer(canvas, "g" + (r.g < 0 ? -level : level));
+        canvas.save();
+        canvas.translate(0, podOffset);
+        if (podOffset != 0) {
+            canvas.save();
+            canvas.clipRect(614, 272, 836, 404);
+            canvas.drawBitmap(backdrop, 0, 0, null);
+            canvas.restore();
+        }
         if(Double.isFinite(r.battery))layer(canvas,"b"+Math.round(r.battery/5));
+        canvas.restore();
         drawFireflyRingDetail(canvas, r);
     }
     private void drawSlot(Canvas canvas,Ride r,ThemeResources.Style style,Slot s,String text,

@@ -109,15 +109,16 @@ func drawHyperdriveTheme(
 
     // Compute adaptive reactor center & outer radius across cruise <-> navigation and 4.3" / 5" / 7"
     let hero = stage.upperHeroSlot.rect
-    let cruiseCx = hero.minX + hero.width * 0.40
+    let fullWidth = ctx.screen.floatingAnchor == .none
+    let cruiseCx = fullWidth ? work.minX + work.width * 0.36 : hero.minX + hero.width * 0.40
     let cruiseCy = work.minY + work.height * 0.48
-    let navCx = hero.midX
-    let navCy = hero.midY + mHy(m, 14.0)
+    let navCx = fullWidth ? work.midX : hero.midX
+    let navCy = fullWidth ? work.midY : hero.midY + mHy(m, 14.0)
     let cx = dLerp(cruiseCx, navCx, ease)
     let cy = dLerp(cruiseCy, navCy, ease)
 
     let cruiseMaxR = dMin(hero.width * 0.295, work.height * 0.39)
-    let navMaxR = dMin(hero.width * 0.44, hero.height * 0.44)
+    let navMaxR = fullWidth ? work.width * 0.15 : dMin(hero.width * 0.44, hero.height * 0.44)
     let outerR = dMax(56.0, dLerp(cruiseMaxR, navMaxR, ease))
     let rs = outerR / 194.0
 
@@ -215,7 +216,10 @@ private func drawHyperWarpStreaks(
         let hitsNav = navVisible
             && x1 >= navRect.minX && x1 <= navRect.maxX
             && y1 >= navRect.minY && y1 <= navRect.maxY
-        if !hitsNav {
+        let clearsReadings = canvas.screen.floatingAnchor != .none
+            || dMax(x1, x2) < stage.workRect.midX + mWx(m, 100)
+            || dMax(y1, y2) < stage.workRect.minY + mHy(m, 48)
+        if !hitsNav && clearsReadings {
             let fadeIn = dMin(1.0, (r - innerR) / dMax(24.0, mPx(m, 120.0)))
             let alpha = dMin(0.92, (0.12 + 0.52 * frac) * (1.0 + 0.65 * surge)) * fadeIn * (0.45 + 0.55 * lane)
             let base = (i % 3 == 0) ? hp.magenta : ((i % 3 == 1) ? hp.cyan : hp.violet)
@@ -462,7 +466,7 @@ private func drawHyperReactor(
     // Chrome gradient Hero Speed
     let speedText = "\(iMax(0, roundInt(s.speedKmh)))"
     let baseDigitPt = strLen(speedText) >= 3 ? 88.0 : 110.0
-    let digitSz = dMax(mSp(m, 40.0), baseDigitPt * rs)
+    let digitSz = baseDigitPt * rs
     let glowCol = hyperSpeedColor(frac, pal: hp)
     canvas.drawGradientText(
         text: speedText, x: cx - 2.0 * rs, y: cy - 4.0 * rs, size: digitSz,
@@ -621,14 +625,40 @@ private func drawHyperRightTelemetryPanel(
     let m = ctx.metrics
     let s = ctx.s
     let rightSlot = stage.lowerRightSlot.rect
-    let topEdge = dMin(stage.midLoadSlot.rect.minY + mHy(m, 8.0), rightSlot.minY - mHy(m, 20.0))
+    let fullWidth = ctx.screen.floatingAnchor == .none
+    let topEdge = fullWidth ? stage.workRect.minY + mHy(m, 70.0)
+        : dMin(stage.midLoadSlot.rect.minY + mHy(m, 8.0), rightSlot.minY - mHy(m, 20.0))
+    let panelInset = fullWidth ? rightSlot.width * dLerp(0.22, 0.32, stage.navMixEase) : 0.0
+    let panelTop = fullWidth ? topEdge + mHy(m, 218) : topEdge
     let rect = DashRect(
-        x: rightSlot.minX,
-        y: topEdge,
-        width: rightSlot.width,
-        height: dMax(64.0, rightSlot.maxY - topEdge)
+        x: rightSlot.minX + panelInset,
+        y: panelTop,
+        width: rightSlot.width - panelInset,
+        height: dMax(64.0, rightSlot.maxY - panelTop)
     )
 
+    if fullWidth {
+        let power = ctx.fx.powerMix >= 0.5
+        let peak = power ? dMax(0, s.peakPowerWatts) : dAbs(ctx.fx.gPeak)
+        let fraction = dClamp(peak / (power ? dMax(1, ctx.power.outputScale) : 0.65), 0, 1)
+        let cx = rect.midX
+        let cy = topEdge + mHy(m, 112)
+        let radius = mPx(m, 78)
+        canvas.drawArc(cx: cx, cy: cy, radius: radius, startDeg: 132, endDeg: 408,
+                       color: rgba(43, 35, 66), lineWidth: mLine(m, 8), cap: .butt)
+        for i in 0..<36 where Double(i) < fraction * 36 {
+            let start = 132 + Double(i) * 276 / 36
+            let color = mixColor(hp.cyan, hp.magenta, Double(i) / 36)
+            canvas.drawArc(cx: cx, cy: cy, radius: radius, startDeg: start, endDeg: start + 5.6,
+                           color: color, lineWidth: mLine(m, 8), cap: .butt)
+        }
+        canvas.drawText(text: power ? "峰值功率" : "峰值 G", x: cx, y: cy - mHy(m, 28), size: mSp(m, 13),
+                        weight: .bold, color: pal.textMuted, align: .center)
+        canvas.drawText(text: power ? fmt0(peak) : fmt2(peak), x: cx, y: cy, size: mSp(m, 32),
+                        weight: .heavy, color: pal.textPrimary, align: .center, monoDigits: true)
+        canvas.drawText(text: power ? "W" : "G", x: cx, y: cy + mHy(m, 29), size: mSp(m, 14),
+                        weight: .heavy, color: hp.cyan, align: .center)
+    }
     // Spec v3.2: Frameless open cluster wing — top neon gradient hairline instead of 4-sided chamfered box!
     let topRuleRect = DashRect(x: rect.minX + mWx(m, 4.0), y: rect.minY + mHy(m, 6.0), width: dMax(40.0, rect.width - mWx(m, 8.0)), height: mLine(m, 2.0))
     canvas.fillLinearGradient(

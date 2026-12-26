@@ -10,6 +10,16 @@ enum DashboardScreenModel: String, CaseIterable {
         }
     }
 
+    func screenProfile(usingTopRightSpace enabled: Bool) -> DashScreenProfile {
+        let profile = screenProfile
+        guard enabled, profile.floatingAnchor == .topRight else { return profile }
+        return DashScreenProfile(
+            id: profile.id, displayName: profile.displayName, width: profile.width, height: profile.height,
+            physicalInches: profile.physicalInches, topInset: profile.topInset, bottomInset: profile.bottomInset,
+            leftInset: profile.leftInset, rightInset: profile.rightInset, extraKeepouts: profile.extraKeepouts
+        )
+    }
+
     case fourThree = "4.3 寸"
     case five = "5 寸"
     case seven = "7 寸"

@@ -40,7 +40,8 @@ fun drawCyberSportTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: R
     canvas.drawWallpaper()
 
     val heroR = stage.upperHeroSlot.rect
-    val dialCx = heroR.midX
+    val noCard = sp.floatingAnchor == KeepoutAnchor.NONE
+    val dialCx = if (noCard) wr.midX else heroR.midX
     val dialCy = wr.minY + wr.height * 0.50
 
     canvas.drawRadialGlow( cx = dialCx, cy = dialCy, radius = mPx(m, 236.0), innerColor = rgba(0.0, 180.0, 255.0, 0.16 + 0.10 * ctx.fx.redlineGlow), outerColor = rgba(0.0, 180.0, 255.0, 0.0) )
@@ -78,7 +79,16 @@ fun drawCyberSportTheme(canvas: DashCanvas, powerFX: PowerFXState, reactiveFX: R
     val rightMaxX = stage.lowerRightSlot.rect.maxX - mWx(m, 2.0)
     val rightCardW = dMin(cardW, dMax(110.0, rightMaxX - (dialCx + mPx(m, 136.0))))
     if (rightCardW >= mWx(m, 140.0)) {
-        val rightCard = DashRect( x = rightMaxX - rightCardW, y = lowTopY, width = rightCardW, height = lowH )
+        val rightTopY = if (noCard) wr.minY + mHy(m, 207.0) else lowTopY
+        val rightHeight = if (noCard) mHy(m, 160.0) else lowH
+        val rightCard = DashRect(x = rightMaxX - rightCardW, y = rightTopY, width = rightCardW, height = rightHeight)
+        if (noCard) {
+            val lineY = wr.minY + mHy(m, 14.0)
+            canvas.drawLine(rightCard.minX + mWx(m, 8.0), lineY, rightCard.maxX - mWx(m, 8.0), lineY,
+                withAlpha(pal.accentPrimary, 0.26), mLine(m, 1.5))
+            drawFullscreenPeakMeter(canvas, ctx, pal, rightCard.midX, wr.minY + mHy(m, 118.0),
+                mPx(m, 62.0), segments = 21, gradient = false)
+        }
         drawCyberStatsAndPriorityTireCard(canvas = canvas, rect = rightCard, ctx = ctx, pal = pal)
     } else if (hasPriorityTirePressure(ctx)) {
         // Bottom-right keepout active -> place compact frameless TPMS strip cleanly below center dial!
@@ -225,15 +235,19 @@ private fun drawCyberLoadArcCard(canvas: DashCanvas, rect: DashRect, alpha: Doub
         val valSz = mSp(m,if (strLen(wStr) >= 4) 26.0 else 30.0)
         canvas.drawText( text = wStr, x = rect.midX, y = arcCy - mHy(m, 2.0), size = valSz, weight = DashFontWeight.HEAVY, color = withAlpha(if (w < -20.0) pal.accentRegen else pal.textPrimary, pm), align = DashTextAlign.CENTER, monoDigits = true )
         canvas.drawText( text = if (w < -20.0) "回收 ${parts.unit}" else parts.unit, x = rect.midX, y = arcCy + mHy(m, 22.0), size = mSp(m, 12.5), weight = DashFontWeight.HEAVY, color = withAlpha(accent, pm), align = DashTextAlign.CENTER )
-        val peakStr = if (ctx.s.peakPowerWatts > 10.0) "${roundInt(ctx.s.peakPowerWatts)}W" else "--"
-        canvas.drawText( text = "峰值 ${peakStr}", x = rect.midX, y = rect.maxY - mHy(m, 14.0), size = mSp(m, 12.5), weight = DashFontWeight.BOLD, color = withAlpha(pal.accentWarn, pm), align = DashTextAlign.CENTER, monoDigits = true )
+        if (ctx.screen.floatingAnchor != KeepoutAnchor.NONE) {
+            val peakStr = if (ctx.s.peakPowerWatts > 10.0) "${roundInt(ctx.s.peakPowerWatts)}W" else "--"
+            canvas.drawText( text = "峰值 ${peakStr}", x = rect.midX, y = rect.maxY - mHy(m, 14.0), size = mSp(m, 12.5), weight = DashFontWeight.BOLD, color = withAlpha(pal.accentWarn, pm), align = DashTextAlign.CENTER, monoDigits = true )
+        }
     }
     if (gm > 0.02) {
         val g = ctx.s.longitudinalG
         val gStr = if (dAbs(g) < 0.03) "0.00" else fmtSigned2(g)
         canvas.drawText( text = gStr, x = rect.midX, y = arcCy - mHy(m, 2.0), size = mSp(m, 28.0), weight = DashFontWeight.HEAVY, color = withAlpha(if (g < -0.04) pal.accentDanger else pal.textPrimary, gm), align = DashTextAlign.CENTER, monoDigits = true )
         canvas.drawText( text = "G", x = rect.midX, y = arcCy + mHy(m, 22.0), size = mSp(m, 12.5), weight = DashFontWeight.HEAVY, color = withAlpha(pal.accentPrimary, gm), align = DashTextAlign.CENTER )
-        canvas.drawText( text = "峰值 ${fmt2(ctx.fx.gPeak)}G", x = rect.midX, y = rect.maxY - mHy(m, 14.0), size = mSp(m, 12.5), weight = DashFontWeight.BOLD, color = withAlpha(pal.textMuted, gm), align = DashTextAlign.CENTER, monoDigits = true )
+        if (ctx.screen.floatingAnchor != KeepoutAnchor.NONE) {
+            canvas.drawText( text = "峰值 ${fmt2(ctx.fx.gPeak)}G", x = rect.midX, y = rect.maxY - mHy(m, 14.0), size = mSp(m, 12.5), weight = DashFontWeight.BOLD, color = withAlpha(pal.textMuted, gm), align = DashTextAlign.CENTER, monoDigits = true )
+        }
     }
 }
 

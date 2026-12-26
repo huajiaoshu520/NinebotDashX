@@ -29,7 +29,7 @@ final class EVACockpit {
         paint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
     }
 
-    void draw(Canvas canvas, Ride ride, boolean nitro) {
+    void draw(Canvas canvas, Ride ride, boolean nitro, boolean fullScreen) {
         canvas.drawColor(0xff0b0910);
         canvas.drawBitmap(nitro ? boosting : cruising, null, bounds, paint);
         canvas.drawColor(0x48000000);
@@ -48,6 +48,10 @@ final class EVACockpit {
         }
         card(canvas, 30, 53, 221, 94, RED);
         text(canvas, "EVA-02  /  " + ride.field("time"), 125, 79, 16, GOLD);
+        if (fullScreen) {
+            drawFullscreenReadings(canvas, ride);
+            return;
+        }
         card(canvas, 317, 302, 607, 360, RED);
         text(canvas, "同步功率", 367, 326, 15, GOLD);
         text(canvas, ride.field("wattsUnit"), 506, 339, 26, 0xffffffff);
@@ -64,6 +68,51 @@ final class EVACockpit {
             text(canvas, "F " + tires.frontPressureText + " bar   R " + tires.rearPressureText + " bar",
                     462, 461, 15, 0xffffffff);
         }
+    }
+
+    private void drawFullscreenReadings(Canvas canvas, Ride ride) {
+        card(canvas, 649, 76, 833, 267, RED);
+        text(canvas, "动力电量", 741, 100, 15, GOLD);
+        int ink = ride.battery <= 15 ? RED : GREEN;
+        text(canvas, ride.field("batteryPct"), 741, 157, 46, ink);
+        for (int i = 0; i < 8; i++) {
+            paint.setColor(i < ride.battery * 0.08 ? ink : 0xff29313a);
+            float x = 663 + 20 * i;
+            canvas.drawRect(x, 166, x + 16, 177, paint);
+        }
+        text(canvas, "续航  " + ride.field("range"), 741, 213, 18, 0xffffffff);
+        String voltage = Double.isFinite(ride.batteryVoltage) ? Ride.fmt("%.1f V", ride.batteryVoltage) : "—";
+        text(canvas, "电压  " + voltage, 741, 246, 17, 0xffffffff);
+
+        card(canvas, 321, 296, 833, 398, RED);
+        text(canvas, ride.field("auxTitle"), 380, 329, 15, GOLD);
+        text(canvas, ride.field("aux") + " " + ride.field("auxUnit"), 504, 329, 24, 0xffffffff);
+        if (Double.isFinite(ride.power)) {
+            text(canvas, "峰值  " + ride.field("peakWattsUnit"), 752, 329, 15, GOLD);
+        }
+        // The Android ride model supplies instantaneous power, not a history of samples.
+        float fraction = (float) (Double.isFinite(ride.power)
+            ? Math.max(ride.output(), ride.recovery()) : Math.min(1, Math.abs(ride.g) / 0.65));
+        paint.setColor(0xff303544);
+        canvas.drawRect(335, 353, 819, 370, paint);
+        paint.setColor(ride.power < 0 ? GREEN : GOLD);
+        canvas.drawRect(335, 353, 335 + fraction * 484, 370, paint);
+        fullscreenMetric(canvas, 321, 444, "本次里程", ride.field("trip2") + " km");
+        fullscreenMetric(canvas, 450, 573, "本次极速", ride.field("peak") + " km/h");
+        fullscreenMetric(canvas, 579, 702, "平均车速", ride.field("mean") + " km/h");
+        fullscreenMetric(canvas, 708, 833, "纵向 G", ride.field("g"));
+        if (ride.tires != null && ride.tires.hasSample()) {
+            card(canvas, 321, 451, 833, 472, GOLD);
+            text(canvas, "F " + ride.tires.frontPressureText + " bar      R " + ride.tires.rearPressureText + " bar",
+                577, 466, 13, 0xffffffff);
+        }
+    }
+
+    private void fullscreenMetric(Canvas canvas, float left, float right, String label, String value) {
+        card(canvas, left, 404, right, 447, RED);
+        float center = (left + right) / 2;
+        text(canvas, label, center, 420, 11, GOLD);
+        text(canvas, value, center, 439, 14, 0xffffffff);
     }
 
     private void metric(Canvas canvas, float left, float right, String label, String value) {

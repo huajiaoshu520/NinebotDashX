@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Fancy (zyfzsi) <https://github.com/zyfzsi/NinebotDash>
 // SPDX-License-Identifier: GPL-3.0-only
 // Licensed under the GNU General Public License v3.0 with additional terms under Section 7 (see NOTICE).
-// Modified for NinebotDashX, 2026-12-10 and 2026-12-12.
+// Modified for NinebotDashX, 2026-12-10, 2026-12-12 and 2026-12-15.
 
 import Foundation
 
@@ -273,7 +273,9 @@ public final class HotThemeStore: @unchecked Sendable {
         validateNitro: Bool = false
     ) throws -> InstalledHotTheme {
         let manifest = parsed.manifest
-        guard ThemeRegistryClient.isAppVersionCompatible(minAppVersion: manifest.minAppVersion, currentAppVersion: "1.7.0") else {
+        guard ThemeRegistryClient.supportsThemeRuntime(minAppVersion: manifest.minAppVersion, id: manifest.id,
+                                                       version: manifest.version,
+                                                       sourceSHA256: FluxCompiler.sha256Hex(parsed.swiftSource)) else {
             throw HotThemePackageError.invalidManifest("主题需要更新的绘制运行时")
         }
         let installId: String

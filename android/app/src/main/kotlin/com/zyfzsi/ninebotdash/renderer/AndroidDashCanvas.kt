@@ -39,6 +39,8 @@ class AndroidDashCanvas(
 
     private val shadowStack = ArrayDeque<ShadowState?>()
     private var currentShadow: ShadowState? = null
+    override var screen = DashScreenProfile.FIVE_INCH
+        private set
     override var hasWallpaper = false
         private set
     private var adaptiveText: AdaptiveTextContrast? = null
@@ -62,8 +64,9 @@ class AndroidDashCanvas(
     private val tempRectF = RectF()
     private val tempTextBounds = Rect()
 
-    fun bind(canvas: Canvas, wallpaperVisible: Boolean, adaptiveText: AdaptiveTextContrast?) {
+    fun bind(canvas: Canvas, wallpaperVisible: Boolean, adaptiveText: AdaptiveTextContrast?, profile: DashScreenProfile) {
         this.canvas = canvas
+        screen = profile
         hasWallpaper = wallpaperVisible
         this.adaptiveText = adaptiveText
         shadowStack.clear()
@@ -117,23 +120,16 @@ class AndroidDashCanvas(
     }
 
     override fun clipOutNinebotKeepouts() {
-        val p = Path()
-        p.addRect(
-            0f,
-            NINEBOT_TOP_BAR.maxY.toFloat(),
-            DASH_WIDTH.toFloat(),
-            DASH_HEIGHT.toFloat(),
-            Path.Direction.CW
+        val sp = screen
+        canvas.clipRect(
+            sp.leftInset.toFloat(), sp.topInset.toFloat(),
+            (sp.width - sp.rightInset).toFloat(), (sp.height - sp.bottomInset).toFloat()
         )
-        p.addRect(
-            NINEBOT_RIGHT_BOX.minX.toFloat(),
-            NINEBOT_RIGHT_BOX.minY.toFloat(),
-            NINEBOT_RIGHT_BOX.maxX.toFloat(),
-            NINEBOT_RIGHT_BOX.maxY.toFloat(),
-            Path.Direction.CW
-        )
-        p.fillType = Path.FillType.EVEN_ODD
-        canvas.clipPath(p)
+        fun subtract(rect: DashRect) {
+            canvas.clipOutRect(rect.minX.toFloat(), rect.minY.toFloat(), rect.maxX.toFloat(), rect.maxY.toFloat())
+        }
+        sp.floatingKeepout?.let { subtract(it) }
+        sp.extraKeepouts.forEach { subtract(it) }
     }
 
     override fun setShadow(blur: Double, color: DashColor) {
