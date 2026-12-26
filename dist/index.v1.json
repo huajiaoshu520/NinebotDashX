@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-20T21:00:38Z",
+  "generatedAt": "2026-12-25T22:26:01Z",
   "registryRepo": "huajiaoshu520/NinebotDashX",
   "themes": [
     {
@@ -2073,7 +2073,7 @@
       "author": "Duang",
       "authorUrl": "https://github.com/Emilitiy",
       "license": "GPL-3.0-only",
-      "version": "1.4.0",
+      "version": "1.5.6",
       "minAppVersion": "1.7.0",
       "appearance": "dark",
       "brands": [
@@ -2090,12 +2090,12 @@
       "subpath": "",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "8480eff5a3598443308e0fb25375a8a5d03cc3d5",
+      "commitSha": "3b4eb45b147f95cdba81b460764f6b5537c9e526",
       "entryFile": "EvaNervConsole.swift",
       "entry": "drawEvaConsoleTheme",
       "nitroEntry": "drawEvaNitroEffect",
       "previewPath": null,
-      "packageSizeBytes": 3415305,
+      "packageSizeBytes": 3429849,
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -2110,13 +2110,13 @@
       "files": [
         {
           "path": "theme.json",
-          "sha256": "7c1b56cc840229368defc16cb18eb1660c0c677cebe8bc70416220ffc4c13e03",
+          "sha256": "23e926df75428634f014be4cbdcef59e68fc06d661060c7d4fb61cf211f32649",
           "size": 1479
         },
         {
           "path": "EvaNervConsole.swift",
-          "sha256": "a323dde2fba39acad091547b53cf0afd1b7770de77eb83c985ce679384612826",
-          "size": 103971
+          "sha256": "0cc3415877b0acf5169229e81488fd3da613e7a0c5975da436defffaffaf39b5",
+          "size": 118515
         },
         {
           "path": "assets/evaconsole_02.png",
