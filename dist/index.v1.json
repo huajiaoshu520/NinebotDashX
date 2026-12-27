@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T21:19:17Z",
+  "generatedAt": "2026-12-27T21:50:16Z",
   "registryRepo": "huajiaoshu520/NinebotDashX",
   "themes": [
     {
@@ -2073,7 +2073,7 @@
       "author": "Duang",
       "authorUrl": "https://github.com/Emilitiy",
       "license": "GPL-3.0-only",
-      "version": "1.6.2",
+      "version": "1.6.3",
       "minAppVersion": "1.7.0",
       "appearance": "dark",
       "brands": [
@@ -2090,12 +2090,12 @@
       "subpath": "",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "a24f778fcadaa32af53415a901261f475c1e86b6",
+      "commitSha": "4c81718db595d64ee4144467b5272a6e45c31c1c",
       "entryFile": "EvaNervConsole.swift",
       "entry": "drawEvaConsoleTheme",
       "nitroEntry": "drawEvaNitroEffect",
       "previewPath": null,
-      "packageSizeBytes": 3432771,
+      "packageSizeBytes": 3432774,
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -2110,13 +2110,13 @@
       "files": [
         {
           "path": "theme.json",
-          "sha256": "c9894fb31183036b50545f5707a6ffaebf47f34027e6ff9a069fc4eb1d337c27",
+          "sha256": "3f2731929f8318738478acdf5bd199d6c59ad73cbac87ee715fe0fd75804ad1f",
           "size": 1517
         },
         {
           "path": "EvaNervConsole.swift",
-          "sha256": "4ae5a5cc3833cad7e70d7386cb138adce9284da1edc08bff6e7f9a6cf0aa91c8",
-          "size": 121399
+          "sha256": "7425c6bf421cfe03dc862aa8a3ad6cd6fdf1d376da30e126234b7b2ecb6e131f",
+          "size": 121402
         },
         {
           "path": "assets/evaconsole_02.png",
@@ -3066,7 +3066,7 @@
       "author": "小刘不柒糖",
       "authorUrl": "https://github.com/wsxlma",
       "license": "GPL-3.0-only",
-      "version": "1.7.2",
+      "version": "1.7.3",
       "minAppVersion": "1.7.0",
       "appearance": "dark",
       "brands": [
@@ -3084,12 +3084,12 @@
       "subpath": "",
       "mirrors": [],
       "ref": "main",
-      "commitSha": "9b7738ee2a999cd822d553765e858f0fb1660bfe",
+      "commitSha": "13608642c073d811b2175895fadeb5e1f5348692",
       "entryFile": "RideDashTheme.swift",
       "entry": "drawRideDashTheme",
       "nitroEntry": "drawRideDashNitroEffect",
       "previewPath": null,
-      "packageSizeBytes": 190376,
+      "packageSizeBytes": 215179,
       "capabilities": {
         "reactive": true,
         "navigation": true,
@@ -3104,18 +3104,18 @@
       "files": [
         {
           "path": "theme.json",
-          "sha256": "e859e7a113bc2b990c978ead166d0f0ad2e30fe8a3e6e157319766ec80ace46e",
+          "sha256": "62b4640ab417e0955c0f33fb55ac822cd0be559fab849535e6e5306af866df8d",
           "size": 1283
         },
         {
           "path": "RideDashTheme.swift",
-          "sha256": "74d498bc8c27ed02ed74cb7564daaa4210d9f776da71a3f97a3e81312b0fbe8d",
-          "size": 95850
+          "sha256": "79d42621a17a73cb4cb6dbc8955b4fb8fa31c415365670345007b5c36c3724c8",
+          "size": 97006
         },
         {
           "path": "preview.jpg",
-          "sha256": "e08011f4ba876b7c748fac10023ea3f790e41b8f027bb13dacde3396da383c79",
-          "size": 93243
+          "sha256": "1f6b3239302888606bdf373daa7ae6f0f7d61084307525019efde9c6ab3ecb62",
+          "size": 116890
         }
       ]
     },
